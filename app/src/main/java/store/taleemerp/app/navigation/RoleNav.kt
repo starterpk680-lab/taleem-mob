@@ -1,0 +1,78 @@
+package store.taleemerp.app.navigation
+
+/**
+ * Builds the app's menu for the signed-in person from what the server says
+ * they may do (permissions + the school's plan modules). Nothing here grants
+ * access — the server checks every request again.
+ *
+ * [phase] tells which update brings that screen fully into the app; until
+ * then it opens a clear "coming to the app" screen with a link to the website.
+ */
+data class NavItem(val key: String, val label: String, val phase: Int, val webPath: String)
+
+enum class Layout { Parent, Student, Teacher, Admin }
+
+object RoleNav {
+    private val adminSignals = listOf("students.create", "fees.view", "employees.view", "settings.view", "reports.view", "users.view")
+
+    fun layout(userType: String, isOwner: Boolean, permissions: Collection<String>): Layout = when {
+        userType == "parent" -> Layout.Parent
+        userType == "student" -> Layout.Student
+        isOwner || permissions.any { it in adminSignals } -> Layout.Admin
+        else -> Layout.Teacher
+    }
+
+    /** All menu items for this person, in order. "home" is always first and "profile" always last. */
+    fun items(userType: String, isOwner: Boolean, permissions: Collection<String>, modules: Collection<String>): List<NavItem> {
+        val has = { list: List<String> -> isOwner || list.any { it in permissions } }
+        val mod = { m: String -> m in modules }
+        val all = when (layout(userType, isOwner, permissions)) {
+            Layout.Parent -> listOfNotNull(
+                NavItem("home", "Home", 1, "portal"),
+                NavItem("diary", "Diary", 2, "portal/homework"),
+                NavItem("homework", "Homework", 2, "portal/homework").takeIf { mod("homework") },
+                NavItem("attendance", "Attendance", 2, "portal/attendance"),
+                NavItem("results", "Results", 2, "portal/results").takeIf { mod("exams") },
+                NavItem("fees", "Fees", 2, "portal/fees").takeIf { mod("fees") },
+                NavItem("notices", "Notices", 2, "portal/notices"),
+            )
+            Layout.Student -> listOfNotNull(
+                NavItem("home", "Home", 1, "portal"),
+                NavItem("timetable", "Timetable", 7, "portal/timetable"),
+                NavItem("diary", "Diary", 7, "portal/homework"),
+                NavItem("homework", "Homework", 7, "portal/homework").takeIf { mod("homework") },
+                NavItem("attendance", "Attendance", 7, "portal/attendance"),
+                NavItem("results", "Results", 7, "portal/results").takeIf { mod("exams") },
+                NavItem("notices", "Notices", 7, "portal/notices"),
+            )
+            Layout.Teacher -> listOfNotNull(
+                NavItem("home", "Dashboard", 1, "dashboard"),
+                NavItem("classes", "My classes", 6, "academics/timetable").takeIf { has(listOf("timetable.view", "attendance.mark")) },
+                NavItem("attendance", "Attendance", 6, "attendance").takeIf { has(listOf("attendance.mark", "attendance.mark_all", "attendance.view")) },
+                NavItem("diary", "Diary", 6, "homework").takeIf { has(listOf("homework.create", "homework.view")) },
+                NavItem("homework", "Homework", 6, "homework").takeIf { mod("homework") && has(listOf("homework.create", "homework.view")) },
+                NavItem("students", "Students", 6, "students").takeIf { has(listOf("students.view")) },
+                NavItem("marks", "Marks", 6, "exams").takeIf { mod("exams") && has(listOf("marks.enter", "marks.enter_all")) },
+                NavItem("notices", "Notices", 6, "notices").takeIf { mod("communication") && has(listOf("notices.view", "notices.create")) },
+            )
+            Layout.Admin -> listOfNotNull(
+                NavItem("home", "Dashboard", 1, "dashboard"),
+                NavItem("students", "Students", 7, "students").takeIf { has(listOf("students.view")) },
+                NavItem("staff", "Staff", 7, "staff").takeIf { has(listOf("employees.view")) },
+                NavItem("attendance", "Attendance", 7, "attendance").takeIf { has(listOf("attendance.view", "attendance.mark", "attendance.mark_all")) },
+                NavItem("academics", "Academics", 7, "academics/classes").takeIf { has(listOf("classes.view", "sessions.view", "subjects.view")) },
+                NavItem("fees", "Fees", 7, "fees/collect").takeIf { mod("fees") && has(listOf("fees.view", "fees.collect")) },
+                NavItem("exams", "Exams", 7, "exams").takeIf { mod("exams") && has(listOf("exams.view", "results.calculate")) },
+                NavItem("reports", "Reports", 7, "reports").takeIf { has(listOf("reports.view", "fees.reports", "attendance.reports")) },
+                NavItem("notices", "Notices", 7, "notices").takeIf { mod("communication") && has(listOf("notices.view", "notices.create")) },
+            )
+        }
+        return all + NavItem("profile", "Profile", 1, "")
+    }
+
+    /** Phones show 4 tabs + "More"; wider screens show everything in the side rail. */
+    fun split(items: List<NavItem>, maxPrimary: Int): Pair<List<NavItem>, List<NavItem>> {
+        if (items.size <= maxPrimary + 1) return items to emptyList()
+        return items.take(maxPrimary) to items.drop(maxPrimary)
+    }
+}
