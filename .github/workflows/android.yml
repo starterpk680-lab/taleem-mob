@@ -14,6 +14,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -39,6 +41,18 @@ jobs:
           name: taleemerp-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 30
+
+      # Screenshots of each screen on several screen sizes, published to the
+      # `screenshots` branch so they can be viewed without downloading anything.
+      - name: Publish screenshots
+        if: github.event_name == 'push' && hashFiles('app/screenshots/*.png') != ''
+        run: |
+          cd app/screenshots
+          git init -q
+          git checkout -q -b screenshots
+          git add .
+          git -c user.name="TaleemERP CI" -c user.email="ci@taleemerp.store" commit -qm "Screenshots for ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
+          git push -fq "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" screenshots
 
       - name: Upload reports
         if: always()

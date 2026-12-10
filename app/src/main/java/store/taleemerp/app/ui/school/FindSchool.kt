@@ -96,7 +96,11 @@ class FindSchoolViewModel(private val session: SessionRepository) : ViewModel() 
 fun FindSchoolScreen(vm: FindSchoolViewModel, initialSlug: String?, onPick: (School) -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
     LaunchedEffect(initialSlug) { initialSlug?.let { vm.openSlug(it, onPick) } }
+    FindSchoolContent(s, vm::onQuery, onPick)
+}
 
+@Composable
+fun FindSchoolContent(s: FindSchoolState, onQuery: (String) -> Unit, onPick: (School) -> Unit) {
     Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxWidth().padding(horizontal = 20.dp)) {
             Spacer(Modifier.height(28.dp))
@@ -106,13 +110,13 @@ fun FindSchoolScreen(vm: FindSchoolViewModel, initialSlug: String?, onPick: (Sch
             Spacer(Modifier.height(20.dp))
             OutlinedTextField(
                 value = s.query,
-                onValueChange = vm::onQuery,
+                onValueChange = onQuery,
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 placeholder = { Text("School name or city") },
                 leadingIcon = { Icon(Icons.Outlined.Search, null) },
                 trailingIcon = {
-                    if (s.query.isNotEmpty()) IconButton(onClick = { vm.onQuery("") }) { Icon(Icons.Outlined.Close, "Clear") }
+                    if (s.query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Outlined.Close, "Clear") }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 shape = MaterialTheme.shapes.medium,

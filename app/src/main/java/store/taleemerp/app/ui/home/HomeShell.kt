@@ -98,7 +98,6 @@ fun openWebsite(context: android.content.Context, base: String?, path: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeShell(
     vm: HomeViewModel,
@@ -109,16 +108,40 @@ fun HomeShell(
     val me by vm.me.collectAsStateWithLifecycle()
     val online by vm.online.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf("home") }
-    var moreOpen by rememberSaveable { mutableStateOf(false) }
 
     val items = me?.let { RoleNav.items(it.user.userType, it.user.isOwner, it.permissions, it.school.modules) }
         ?: listOf(NavItem("home", "Home", 1, ""), NavItem("profile", "Profile", 1, ""))
     if (items.none { it.key == selected }) selected = "home"
 
-    // Phones get a bottom bar; tablets, foldables and landscape get a side rail.
+    ShellFrame(items, selected, { selected = it }, online, me?.school?.name, me?.school?.logoUrl) { key, wide ->
+        val item = items.firstOrNull { it.key == key } ?: items.first()
+        when (key) {
+            "home" -> HomeScreen(vm, items, wide) { selected = it }
+            "profile" -> ProfileScreen(vm, onAddSchool, onChangePassword, onSignedOut)
+            else -> ComingSoon(item, me?.school?.websiteUrl)
+        }
+    }
+}
+
+/**
+ * The app frame: bottom bar on phones (4 tabs + More), side rail on tablets,
+ * foldables and landscape (600dp and wider), plus the offline strip.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ShellFrame(
+    items: List<NavItem>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    online: Boolean,
+    schoolName: String?,
+    schoolLogo: String?,
+    content: @Composable (key: String, wide: Boolean) -> Unit,
+) {
+    var moreOpen by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
-        val content: @Composable (Modifier) -> Unit = { mod ->
+        val body: @Composable (Modifier) -> Unit = { mod ->
             Column(mod) {
                 AnimatedVisibility(!online, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                     Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
@@ -128,14 +151,7 @@ fun HomeShell(
                         }
                     }
                 }
-                AnimatedContent(targetState = selected, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { key ->
-                    val item = items.firstOrNull { it.key == key } ?: items.first()
-                    when (key) {
-                        "home" -> HomeScreen(vm, items, wide) { selected = it }
-                        "profile" -> ProfileScreen(vm, onAddSchool, onChangePassword, onSignedOut)
-                        else -> ComingSoon(item, me?.school?.websiteUrl)
-                    }
-                }
+                AnimatedContent(targetState = selected, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { key -> content(key, wide) }
             }
         }
 
@@ -143,13 +159,13 @@ fun HomeShell(
             Row(Modifier.fillMaxSize()) {
                 NavigationRail(
                     modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
-                    header = { me?.school?.let { SchoolLogo(it.name, it.logoUrl, size = 40.dp, modifier = Modifier.padding(vertical = 8.dp)) } },
+                    header = { schoolName?.let { SchoolLogo(it, schoolLogo, size = 40.dp, modifier = Modifier.padding(vertical = 8.dp)) } },
                 ) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         items.forEach { item ->
                             NavigationRailItem(
                                 selected = selected == item.key,
-                                onClick = { selected = item.key },
+                                onClick = { onSelect(item.key) },
                                 icon = { Icon(iconFor(item.key), null) },
                                 label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             )
@@ -157,7 +173,7 @@ fun HomeShell(
                     }
                 }
                 VerticalDivider()
-                content(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
+                body(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
             }
         } else {
             val (primary, more) = RoleNav.split(items, maxPrimary = 4)
@@ -167,7 +183,7 @@ fun HomeShell(
                         primary.forEach { item ->
                             NavigationBarItem(
                                 selected = selected == item.key,
-                                onClick = { selected = item.key },
+                                onClick = { onSelect(item.key) },
                                 icon = { Icon(iconFor(item.key), null) },
                                 label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             )
@@ -182,7 +198,7 @@ fun HomeShell(
                         }
                     }
                 },
-            ) { padding -> content(Modifier.fillMaxSize().padding(padding)) }
+            ) { padding -> body(Modifier.fillMaxSize().padding(padding)) }
 
             if (moreOpen) {
                 ModalBottomSheet(onDismissRequest = { moreOpen = false }) {
@@ -191,7 +207,7 @@ fun HomeShell(
                             ListItem(
                                 headlineContent = { Text(item.label) },
                                 leadingContent = { Icon(iconFor(item.key), null, tint = MaterialTheme.colorScheme.primary) },
-                                modifier = Modifier.fillMaxWidth().clickable { selected = item.key; moreOpen = false }.padding(horizontal = 8.dp),
+                                modifier = Modifier.fillMaxWidth().clickable { onSelect(item.key); moreOpen = false }.padding(horizontal = 8.dp),
                             )
                         }
                     }

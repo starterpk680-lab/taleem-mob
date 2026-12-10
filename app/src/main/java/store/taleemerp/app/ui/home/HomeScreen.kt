@@ -70,8 +70,13 @@ fun HomeScreen(vm: HomeViewModel, items: List<NavItem>, wide: Boolean, onOpen: (
     val me by vm.me.collectAsStateWithLifecycle()
     val ui by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    HomeContent(me, ui, items, wide, vm::refresh, onOpen) { openWebsite(context, me?.school?.websiteUrl, "") }
+}
 
-    PullToRefreshBox(isRefreshing = ui.refreshing && me != null, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun HomeContent(me: Me?, ui: HomeUi, items: List<NavItem>, wide: Boolean, onRefresh: () -> Unit, onOpen: (String) -> Unit, onOpenWebsite: () -> Unit) {
+    PullToRefreshBox(isRefreshing = ui.refreshing && me != null, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 900.dp).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 val m = me
@@ -121,7 +126,7 @@ fun HomeScreen(vm: HomeViewModel, items: List<NavItem>, wide: Boolean, onOpen: (
                         Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.primary)
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("This is the first version of the TaleemERP app. More screens arrive in each update. Everything is already available on the website with the same sign-in.", style = MaterialTheme.typography.bodyMedium)
-                            OutlinedButton(onClick = { openWebsite(context, m.school.websiteUrl, "") }) { Text("Open the website") }
+                            OutlinedButton(onClick = onOpenWebsite) { Text("Open the website") }
                         }
                     }
                 }

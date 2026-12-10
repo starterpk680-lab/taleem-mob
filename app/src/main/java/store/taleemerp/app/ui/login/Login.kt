@@ -99,6 +99,11 @@ class LoginViewModel(private val session: SessionRepository, private val school:
 @Composable
 fun LoginScreen(vm: LoginViewModel, school: School, onChangeSchool: () -> Unit, onSignedIn: (Boolean) -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
+    LoginContent(s, school, vm::onLogin, vm::onPassword, { vm.submit(onSignedIn) }, onChangeSchool)
+}
+
+@Composable
+fun LoginContent(s: LoginState, school: School, onLogin: (String) -> Unit, onPassword: (String) -> Unit, onSubmit: () -> Unit, onChangeSchool: () -> Unit) {
     var show by remember { mutableStateOf(false) }
     val passwordFocus = remember { FocusRequester() }
     val focus = LocalFocusManager.current
@@ -127,7 +132,7 @@ fun LoginScreen(vm: LoginViewModel, school: School, onChangeSchool: () -> Unit, 
             )
             OutlinedTextField(
                 value = s.login,
-                onValueChange = vm::onLogin,
+                onValueChange = onLogin,
                 label = { Text(LoginInput.hint(s.login)) },
                 leadingIcon = { Icon(Icons.Outlined.Badge, null) },
                 singleLine = true,
@@ -140,7 +145,7 @@ fun LoginScreen(vm: LoginViewModel, school: School, onChangeSchool: () -> Unit, 
             )
             OutlinedTextField(
                 value = s.password,
-                onValueChange = vm::onPassword,
+                onValueChange = onPassword,
                 label = { Text("Password") },
                 leadingIcon = { Icon(Icons.Outlined.Lock, null) },
                 trailingIcon = {
@@ -153,12 +158,12 @@ fun LoginScreen(vm: LoginViewModel, school: School, onChangeSchool: () -> Unit, 
                 supportingText = s.passwordError?.let { { Text(it) } },
                 visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); vm.submit(onSignedIn) }),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); onSubmit() }),
                 modifier = Modifier.fillMaxWidth().focusRequester(passwordFocus),
                 shape = MaterialTheme.shapes.medium,
             )
             s.error?.let { ErrorNote(it) }
-            PrimaryButton("Sign in", onClick = { focus.clearFocus(); vm.submit(onSignedIn) }, loading = s.loading)
+            PrimaryButton("Sign in", onClick = { focus.clearFocus(); onSubmit() }, loading = s.loading)
             Text(
                 "Forgot your password? Ask your school office to reset it.",
                 style = MaterialTheme.typography.bodySmall,
