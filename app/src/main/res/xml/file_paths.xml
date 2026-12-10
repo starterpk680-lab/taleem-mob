@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only downloaded attachments are shared with viewer apps. -->
+<!-- Downloaded attachments are shared with viewer apps; the camera app writes new homework photos to "camera". -->
 <paths>
     <cache-path name="attachments" path="attachments/" />
+    <cache-path name="camera" path="camera/" />
 </paths>

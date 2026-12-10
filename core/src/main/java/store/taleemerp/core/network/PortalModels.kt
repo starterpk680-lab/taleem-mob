@@ -68,7 +68,36 @@ data class HomeworkItem(
     @SerialName("due_on") val dueOn: String,
     val check: String? = null,
     val attachments: List<Attachment> = emptyList(),
+    /** What the family may hand in: none, text, photo, document or any. */
+    @SerialName("submission_type") val submissionType: String = "none",
+    @SerialName("allow_resubmit") val allowResubmit: Boolean = true,
+    val submission: Submission? = null,
+) {
+    val takesHandIn: Boolean get() = submissionType != "none"
+
+    /** Whether the family can (still) send work for this homework. */
+    val canHandIn: Boolean get() = takesHandIn && when (submission?.status) {
+        null, "returned" -> true
+        "completed" -> false
+        else -> allowResubmit
+    }
+}
+
+/** A hand-in as the teacher sees it: submitted, resubmitted, returned or completed. */
+@Serializable
+data class Submission(
+    val id: Long,
+    val status: String,
+    val body: String? = null,
+    val attachments: List<Attachment> = emptyList(),
+    val version: Int = 1,
+    @SerialName("submitted_at") val submittedAt: String? = null,
+    val feedback: String? = null,
+    @SerialName("reviewed_at") val reviewedAt: String? = null,
 )
+
+@Serializable
+data class SubmissionResponse(val submission: Submission)
 
 @Serializable
 data class DiaryItem(

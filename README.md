@@ -55,4 +55,4 @@ The Play Store version is scanned and trusted automatically. The sideloaded SMS 
 
 ## Phases
 
-See `docs/PHASE_0_AUDIT_AND_PLAN.md` for the full plan and `docs/PHASE_1.md` for what Phase 1 delivered.
+See `docs/PHASE_0_AUDIT_AND_PLAN.md` for the full plan and `docs/PHASE_1.md`, `docs/PHASE_2.md` and `docs/PHASE_3.md` for what each phase delivered.

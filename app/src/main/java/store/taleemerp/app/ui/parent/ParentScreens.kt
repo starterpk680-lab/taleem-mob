@@ -175,7 +175,7 @@ fun DiaryScreen(res: Resource<List<DiaryItem>>, hasMore: Boolean, onRefresh: () 
 /* -------------------------------------------------------------- Homework */
 
 @Composable
-fun HomeworkCard(h: HomeworkItem, onOpen: (Attachment) -> Unit) {
+fun HomeworkCard(h: HomeworkItem, onOpen: (Attachment) -> Unit, hasDraft: Boolean = false, onHandIn: ((HomeworkItem) -> Unit)? = null) {
     var open by rememberSaveable(h.id) { mutableStateOf(false) }
     val days = Formats.daysFromToday(h.dueOn)
     InfoCard(Modifier.animateContentSize(), onClick = { open = !open }) {
@@ -184,7 +184,9 @@ fun HomeworkCard(h: HomeworkItem, onOpen: (Attachment) -> Unit) {
                 Text(h.title, style = MaterialTheme.typography.titleSmall, maxLines = if (open) 6 else 2, overflow = TextOverflow.Ellipsis)
                 Text("${h.subject ?: "General"} · given ${Formats.dayShort(h.assignedOn)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            when (h.check) {
+            val sub = h.submission
+            if (sub != null) Chip(store.taleemerp.core.util.HandInRules.statusLabel(sub.status), submissionTone(sub.status))
+            else when (h.check) {
                 "done" -> Chip("Done", Tone.Good)
                 "late" -> Chip("Done late", Tone.Warn)
                 "not_done" -> Chip("Not done", Tone.Bad)
@@ -194,22 +196,27 @@ fun HomeworkCard(h: HomeworkItem, onOpen: (Attachment) -> Unit) {
         if (open) {
             h.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Attachments(h.attachments, onOpen)
+            h.submission?.let { sub ->
+                sub.body?.takeIf { it.isNotBlank() }?.let { Text("Sent: $it", style = MaterialTheme.typography.bodySmall, maxLines = 6, overflow = TextOverflow.Ellipsis) }
+                Attachments(sub.attachments, onOpen)
+            }
         } else if (!h.description.isNullOrBlank() || h.attachments.isNotEmpty()) {
             Text("Tap for details" + if (h.attachments.isNotEmpty()) " · ${h.attachments.size} file(s)" else "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
         }
+        if (onHandIn != null) SubmissionBlock(h, hasDraft, onHandIn = { onHandIn(h) }, onOpen = onOpen)
     }
 }
 
 @Composable
-fun HomeworkScreen(res: Resource<HomeworkPage>, onRefresh: () -> Unit, onOpen: (Attachment) -> Unit, header: @Composable () -> Unit) {
+fun HomeworkScreen(res: Resource<HomeworkPage>, onRefresh: () -> Unit, onOpen: (Attachment) -> Unit, header: @Composable () -> Unit, pending: Set<Long> = emptySet(), onHandIn: ((HomeworkItem) -> Unit)? = null) {
     ScreenFrame(res, onRefresh, header = { header() }, empty = { it.upcoming.isEmpty() && it.past.isEmpty() }, emptyContent = {
         NothingHere(Icons.AutoMirrored.Outlined.Assignment, "No homework", "Homework set by teachers appears here.")
     }) { p ->
         SectionTitle("Due")
-        if (p.upcoming.isEmpty()) Text("Nothing due.", color = MaterialTheme.colorScheme.onSurfaceVariant) else p.upcoming.forEach { HomeworkCard(it, onOpen) }
+        if (p.upcoming.isEmpty()) Text("Nothing due.", color = MaterialTheme.colorScheme.onSurfaceVariant) else p.upcoming.forEach { HomeworkCard(it, onOpen, it.id in pending, onHandIn) }
         if (p.past.isNotEmpty()) {
             SectionTitle("Last 30 days")
-            p.past.forEach { HomeworkCard(it, onOpen) }
+            p.past.forEach { HomeworkCard(it, onOpen, it.id in pending, onHandIn) }
         }
     }
 }
