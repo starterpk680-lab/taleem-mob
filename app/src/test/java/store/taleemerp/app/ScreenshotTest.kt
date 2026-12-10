@@ -93,7 +93,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun parentHome_tallPhone() = shot("03_parent_home_tall_phone") { home(parent) }
 
-    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi-night")
+    @Test @Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
     fun parentHome_dark() = shot("04_parent_home_dark", dark = true) { home(parent) }
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
