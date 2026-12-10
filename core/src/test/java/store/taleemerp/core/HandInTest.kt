@@ -120,9 +120,10 @@ class HandInTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AFTER_REQUEST))
         server.enqueue(MockResponse().setResponseCode(503))
         server.enqueue(MockResponse().setResponseCode(201).setBody(ok))
-        val client = OkHttpClient.Builder().retryOnConnectionFailure(false).readTimeout(2, TimeUnit.SECONDS).build()
+        // Same settings as the app's client (stale connections are re-dialled by OkHttp itself).
+        val client = OkHttpClient.Builder().readTimeout(2, TimeUnit.SECONDS).build()
         val r = SubmissionUploader(client, server.url("/").toString(), listOf(1, 1)).send(SubmissionDraft(5, 21, key = "same-key-1", body = "hi"))
-        assertTrue(r.isSuccess)
+        assertTrue("failed: ${r.exceptionOrNull()} after ${server.requestCount} requests", r.isSuccess)
         assertEquals(3, server.requestCount)
         repeat(3) { assertEquals("same-key-1", server.takeRequest().getHeader("Idempotency-Key")) }
     }
