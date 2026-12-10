@@ -68,7 +68,7 @@ object RoleNav {
                 NavItem("notices", "Notices", 7, "notices").takeIf { mod("communication") && has(listOf("notices.view", "notices.create")) },
             )
         }
-        return all + NavItem("profile", "Profile", 1, "")
+        return all + NavItem("notifications", "Notifications", 4, "") + NavItem("profile", "Profile", 1, "")
     }
 
     /** Phones show 4 tabs + "More"; wider screens show everything in the side rail. */

@@ -40,9 +40,12 @@ import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Workspaces
 import androidx.compose.material.icons.outlined.WorkspacePremium
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -57,6 +60,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -68,7 +72,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.MutableStateFlow
 import store.taleemerp.app.navigation.NavItem
+import store.taleemerp.app.push.OpenRequest
+import store.taleemerp.app.ui.notifications.NotificationsScreen
+import store.taleemerp.app.ui.notifications.NotificationsViewModel
+import store.taleemerp.app.ui.notifications.PushPrompt
 import store.taleemerp.app.navigation.RoleNav
 import store.taleemerp.app.ui.profile.ProfileScreen
 import store.taleemerp.core.designsystem.EmptyState
@@ -89,6 +98,7 @@ fun iconFor(key: String): ImageVector = when (key) {
     "academics" -> Icons.AutoMirrored.Outlined.MenuBook
     "reports" -> Icons.Outlined.BarChart
     "profile" -> Icons.Outlined.AccountCircle
+    "notifications" -> Icons.Outlined.Notifications
     else -> Icons.Outlined.Workspaces
 }
 
@@ -105,19 +115,43 @@ fun HomeShell(
     onAddSchool: () -> Unit,
     onChangePassword: () -> Unit,
     onSignedOut: (anotherAccountLeft: Boolean) -> Unit,
+    notifVm: NotificationsViewModel? = null,
+    openRequests: MutableStateFlow<OpenRequest?>? = null,
 ) {
     val me by vm.me.collectAsStateWithLifecycle()
     val online by vm.online.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableStateOf("home") }
+    val unread by (notifVm?.unread ?: MutableStateFlow(0)).collectAsStateWithLifecycle()
+    val request by (openRequests ?: MutableStateFlow<OpenRequest?>(null)).collectAsStateWithLifecycle()
 
     val items = me?.let { RoleNav.items(it.user.userType, it.user.isOwner, it.permissions, it.school.modules) }
         ?: listOf(NavItem("home", "Home", 1, ""), NavItem("profile", "Profile", 1, ""))
     if (items.none { it.key == selected }) selected = "home"
 
-    ShellFrame(items, selected, { selected = it }, online, me?.school?.name, me?.school?.logoUrl) { key, wide ->
+    // A tapped notification: switch to its school if needed, then open its screen (and child).
+    LaunchedEffect(request, me?.school?.slug) {
+        val r = request ?: return@LaunchedEffect
+        val m = me ?: return@LaunchedEffect
+        if (r.school != null && r.school != m.school.slug) {
+            val target = vm.accounts.value.first.firstOrNull { it.schoolSlug == r.school }
+            if (target != null) {
+                vm.switchTo(target.key) {}
+                return@LaunchedEffect // runs again once that school's profile is loaded
+            }
+        }
+        openRequests?.value = null
+        r.child?.let { parentVm.selectChild(it) }
+        selected = r.screen.takeIf { k -> items.any { it.key == k } } ?: "notifications".takeIf { k -> items.any { it.key == k } } ?: "home"
+        notifVm?.load()
+    }
+
+    PushPrompt(available = me?.push?.available == true)
+
+    ShellFrame(items, selected, { selected = it }, online, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread)) { key, wide ->
         val item = items.firstOrNull { it.key == key } ?: items.first()
         val family = me?.user?.userType == "parent" || me?.user?.userType == "student"
         when {
+            key == "notifications" && notifVm != null -> NotificationsScreen(notifVm, me?.push) { n -> openRequests?.value = OpenRequest(me?.school?.slug, n.type, n.child) }
             family && key in store.taleemerp.app.ui.parent.PARENT_KEYS -> store.taleemerp.app.ui.parent.ParentTab(parentVm, key, wide) { selected = it }
             key == "home" -> HomeScreen(vm, items, wide) { selected = it }
             key == "profile" -> ProfileScreen(vm, onAddSchool, onChangePassword, onSignedOut)
@@ -139,8 +173,13 @@ fun ShellFrame(
     online: Boolean,
     schoolName: String?,
     schoolLogo: String?,
+    badges: Map<String, Int> = emptyMap(),
     content: @Composable (key: String, wide: Boolean) -> Unit,
 ) {
+    val navIcon: @Composable (String) -> Unit = { key ->
+        val n = badges[key] ?: 0
+        if (n > 0) BadgedBox(badge = { Badge { Text(if (n > 99) "99+" else n.toString()) } }) { Icon(iconFor(key), null) } else Icon(iconFor(key), null)
+    }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 600.dp
@@ -169,7 +208,7 @@ fun ShellFrame(
                             NavigationRailItem(
                                 selected = selected == item.key,
                                 onClick = { onSelect(item.key) },
-                                icon = { Icon(iconFor(item.key), null) },
+                                icon = { navIcon(item.key) },
                                 label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             )
                         }
@@ -187,15 +226,16 @@ fun ShellFrame(
                             NavigationBarItem(
                                 selected = selected == item.key,
                                 onClick = { onSelect(item.key) },
-                                icon = { Icon(iconFor(item.key), null) },
+                                icon = { navIcon(item.key) },
                                 label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             )
                         }
                         if (more.isNotEmpty()) {
+                            val hidden = more.sumOf { badges[it.key] ?: 0 }
                             NavigationBarItem(
                                 selected = more.any { it.key == selected },
                                 onClick = { moreOpen = true },
-                                icon = { Icon(Icons.Outlined.MoreHoriz, null) },
+                                icon = { if (hidden > 0) BadgedBox(badge = { Badge() }) { Icon(Icons.Outlined.MoreHoriz, null) } else Icon(Icons.Outlined.MoreHoriz, null) },
                                 label = { Text("More") },
                             )
                         }
@@ -210,6 +250,7 @@ fun ShellFrame(
                             ListItem(
                                 headlineContent = { Text(item.label) },
                                 leadingContent = { Icon(iconFor(item.key), null, tint = MaterialTheme.colorScheme.primary) },
+                                trailingContent = { (badges[item.key] ?: 0).takeIf { it > 0 }?.let { Badge { Text(if (it > 99) "99+" else it.toString()) } } },
                                 modifier = Modifier.fillMaxWidth().clickable { onSelect(item.key); moreOpen = false }.padding(horizontal = 8.dp),
                             )
                         }

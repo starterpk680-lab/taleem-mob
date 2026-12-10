@@ -24,6 +24,9 @@ import store.taleemerp.app.ui.parent.AttendanceScreen
 import store.taleemerp.app.ui.parent.ChildSwitcher
 import store.taleemerp.app.ui.parent.DiaryScreen
 import store.taleemerp.app.ui.parent.FeesScreen
+import store.taleemerp.app.ui.notifications.NotificationsContent
+import store.taleemerp.app.ui.notifications.PushProblem
+import store.taleemerp.core.network.NotificationItem
 import store.taleemerp.app.ui.parent.HandInSheet
 import store.taleemerp.app.ui.parent.HandInUi
 import store.taleemerp.app.ui.parent.HomeworkScreen
@@ -147,7 +150,7 @@ class ScreenshotTest {
     @Composable
     private fun parentFrame(selected: String, body: @Composable () -> Unit) {
         val items = RoleNav.items("parent", false, parent.permissions, parent.school.modules)
-        ShellFrame(items, selected, {}, online = true, schoolName = parent.school.name, schoolLogo = null) { _, _ -> body() }
+        ShellFrame(items, selected, {}, online = true, schoolName = parent.school.name, schoolLogo = null, badges = mapOf("notifications" to 2)) { _, _ -> body() }
     }
 
     @Composable
@@ -243,5 +246,24 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
     fun handInSheet_sent() = shot("17_hand_in_sent") {
         sheet(HandInUi(handInItems.upcoming[0], SubmissionDraft(1, 21), sent = Submission(10, "submitted", "x")))
+    }
+
+    /* Phase 4: notifications */
+
+    private val notes = listOf(
+        NotificationItem(1, "homework", "Homework returned: Exercise 4.2", "Ahmed Raza — Question 6 is wrong. Please redo it.", createdAt = "2026-12-10T09:55:00+00:00"),
+        NotificationItem(2, "diary", "Diary: Mathematics · 10 Dec", "Fractions — Exercise 3.1 done in class. Revise page 34.", createdAt = "2026-12-10T08:00:00+00:00"),
+        NotificationItem(3, "notice", "Winter vacation from 22 December", "School will reopen on 2 January.", read = true, createdAt = "2026-12-08T05:00:00+00:00"),
+        NotificationItem(4, "result", "Result published: Mid-term 2026", null, read = true, createdAt = "2026-12-01T05:00:00+00:00"),
+    )
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun notifications_permissionOff() = shot("18_notifications") {
+        parentFrame("notifications") { NotificationsContent(Resource(notes), false, PushProblem.PermissionOff, {}, {}, {}, {}) }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-night-xhdpi")
+    fun notifications_dark_serverNotSetUp() = shot("19_notifications_dark", dark = true) {
+        parentFrame("notifications") { NotificationsContent(Resource(notes), true, PushProblem.ServerNotSetUp, {}, {}, {}, {}) }
     }
 }

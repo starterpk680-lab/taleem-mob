@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import store.taleemerp.app.navigation.AppNavHost
+import store.taleemerp.app.push.OpenRequest
 import store.taleemerp.core.designsystem.TaleemTheme
 import store.taleemerp.core.designsystem.ThemeMode
 
@@ -54,8 +55,9 @@ class MainActivity : ComponentActivity() {
         handleLink(intent)
     }
 
-    /** taleemerp://school/<school-address> opens that school's sign-in page. */
+    /** taleemerp://school/<school-address> opens that school's sign-in page; a tapped notification opens its screen. */
     private fun handleLink(intent: Intent?) {
+        OpenRequest.from(intent)?.let { (application as TaleemApp).container.openRequests.value = it }
         val data = intent?.data ?: return
         if (data.scheme == "taleemerp" && data.host == "school") {
             data.pathSegments.firstOrNull()?.takeIf { it.matches(Regex("[a-z0-9][a-z0-9-]{1,58}[a-z0-9]")) }?.let { deepLinkSlug.value = it }

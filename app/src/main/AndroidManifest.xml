@@ -2,11 +2,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Only what Phase 1 needs: internet. Notification, camera and file
-         permissions are added in the phases that use them, and asked only
-         when the person uses that feature. -->
+    <!-- Internet, and showing notifications (asked on Android 13+ with an
+         explanation first). No camera, storage, contacts or location
+         permission: photos come through the system camera and pickers. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".TaleemApp"
@@ -40,7 +41,33 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="taleemerp" android:host="school" />
             </intent-filter>
+            <!-- Tapping a school notification (sent with click_action store.taleemerp.OPEN). -->
+            <intent-filter>
+                <action android:name="store.taleemerp.OPEN" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
+
+        <!-- Instant notifications (Firebase Cloud Messaging). -->
+        <service
+            android:name=".push.TaleemMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="general" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_notification" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_color"
+            android:resource="@color/brand_primary" />
+        <!-- No advertising id or analytics are collected. -->
+        <meta-data android:name="firebase_analytics_collection_deactivated" android:value="true" />
+        <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
 
         <!-- Lets a PDF viewer or gallery open a downloaded homework/diary attachment. -->
         <provider

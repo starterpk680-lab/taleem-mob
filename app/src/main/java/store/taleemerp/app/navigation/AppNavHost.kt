@@ -21,6 +21,7 @@ import store.taleemerp.app.ui.home.HomeShell
 import store.taleemerp.app.ui.home.HomeViewModel
 import store.taleemerp.app.ui.login.LoginScreen
 import store.taleemerp.app.ui.parent.ParentViewModel
+import store.taleemerp.app.ui.notifications.NotificationsViewModel
 import store.taleemerp.app.ui.login.LoginViewModel
 import store.taleemerp.app.ui.password.ChangePasswordScreen
 import store.taleemerp.app.ui.password.ChangePasswordViewModel
@@ -105,6 +106,8 @@ fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: St
                 onAddSchool = { nav.navigate(FindSchoolRoute()) },
                 onChangePassword = { nav.navigate(ChangePasswordRoute(firstTime = false)) },
                 onSignedOut = { another -> if (another) nav.goHomeFresh() else nav.goFindSchoolFresh() },
+                notifVm = viewModel { NotificationsViewModel(container.session, container.portal, container.api, container.push, container.pushArrived) },
+                openRequests = container.openRequests,
             )
         }
     }

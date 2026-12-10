@@ -13,7 +13,7 @@ class RoleNavTest {
     @Test
     fun parentSeesFamilyScreensOnlyForEnabledModules() {
         val items = RoleNav.items("parent", false, listOf("portal.access"), listOf("fees", "portal")).map { it.key }
-        assertEquals(listOf("home", "diary", "attendance", "fees", "timetable", "profile"), items)
+        assertEquals(listOf("home", "diary", "attendance", "fees", "timetable", "notifications", "profile"), items)
     }
 
     @Test
@@ -40,7 +40,9 @@ class RoleNavTest {
         val (primary, more) = RoleNav.split(items, 4)
         assertEquals(4, primary.size)
         assertEquals(items.size - 4, more.size)
-        val small = RoleNav.items("parent", false, emptyList(), emptyList())
-        assertTrue(RoleNav.split(small, 4).second.isEmpty())
+        val tiny = listOf("home", "diary", "notifications", "profile").map { store.taleemerp.app.navigation.NavItem(it, it, 1, "") }
+        assertTrue(RoleNav.split(tiny, 4).second.isEmpty())
+        // Everyone can reach notifications.
+        assertTrue(RoleNav.items("staff", false, emptyList(), emptyList()).any { it.key == "notifications" })
     }
 }

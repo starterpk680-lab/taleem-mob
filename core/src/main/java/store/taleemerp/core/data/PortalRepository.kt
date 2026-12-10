@@ -74,4 +74,5 @@ class PortalRepository(private val raw: RawApi, private val snapshots: SnapshotS
     fun fees(child: Long) = load("api/v1/portal/children/$child/fees", FeesPage.serializer())
     fun timetable(child: Long) = load("api/v1/portal/children/$child/timetable", ListOf.serializer(Period.serializer()))
     fun notices() = load("api/v1/portal/notices", ListOf.serializer(NoticeItem.serializer()))
+    fun notifications(beforeId: Long? = null) = load("api/v1/notifications" + (beforeId?.let { "?before_id=$it" } ?: ""), store.taleemerp.core.network.NotificationsPage.serializer())
 }
