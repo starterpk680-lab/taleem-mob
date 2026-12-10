@@ -1,0 +1,94 @@
+package store.taleemerp.core.util
+
+import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
+
+/**
+ * Dates and money as people in Pakistan read them. Uses java.util/java.text
+ * on purpose: java.time needs Android 8+, and the app supports Android 6.
+ */
+object Formats {
+    private val tz: TimeZone = TimeZone.getTimeZone("Asia/Karachi")
+    private fun fmt(p: String) = SimpleDateFormat(p, Locale.ENGLISH).apply { timeZone = tz }
+
+    fun parseDate(ymd: String): Calendar? = runCatching {
+        Calendar.getInstance(tz, Locale.ENGLISH).apply { time = fmt("yyyy-MM-dd").parse(ymd.take(10))!! }
+    }.getOrNull()
+
+    /** "2026-12-10" → "10 Dec 2026". */
+    fun date(ymd: String?): String = ymd?.let { d -> parseDate(d)?.let { fmt("d MMM yyyy").format(it.time) } } ?: ""
+
+    /** "2026-12-10" → "Thu, 10 Dec". */
+    fun dayShort(ymd: String): String = parseDate(ymd)?.let { fmt("EEE, d MMM").format(it.time) } ?: ymd
+
+    /** "2026-12" → "December 2026". */
+    fun month(ym: String): String = parseDate("$ym-01")?.let { fmt("MMMM yyyy").format(it.time) } ?: ym
+
+    /** "2026-12" + delta months → "2027-01". */
+    fun shiftMonth(ym: String, delta: Int): String {
+        val c = parseDate("$ym-01") ?: return ym
+        c.add(Calendar.MONTH, delta)
+        return fmt("yyyy-MM").format(c.time)
+    }
+
+    fun today(): String = fmt("yyyy-MM-dd").format(Calendar.getInstance(tz).time)
+
+    fun thisMonth(): String = today().take(7)
+
+    /** Days from today to [ymd] (negative = past). */
+    fun daysFromToday(ymd: String): Int? {
+        val a = parseDate(today()) ?: return null
+        val b = parseDate(ymd) ?: return null
+        return ((b.timeInMillis - a.timeInMillis) / 86_400_000L).toInt()
+    }
+
+    /** "Due today", "Due tomorrow", "Due in 3 days", "Was due 2 days ago". */
+    fun due(ymd: String): String = when (val d = daysFromToday(ymd)) {
+        null -> date(ymd)
+        0 -> "Due today"
+        1 -> "Due tomorrow"
+        -1 -> "Was due yesterday"
+        else -> if (d > 1) "Due in $d days" else "Was due ${-d} days ago"
+    }
+
+    /** 3750.0 → "Rs 3,750"; keeps paisa only when present. */
+    fun money(amount: Double): String {
+        val nf = NumberFormat.getNumberInstance(Locale("en", "PK")).apply {
+            maximumFractionDigits = if (amount % 1.0 == 0.0) 0 else 2
+            minimumFractionDigits = 0
+        }
+        return "Rs " + nf.format(amount)
+    }
+
+    fun percent(p: Double?): String = p?.let { if (it % 1.0 == 0.0) "${it.toInt()}%" else "${"%.1f".format(Locale.ENGLISH, it)}%" } ?: "—"
+
+    /** Calendar grid for a month: leading blanks (null) then day numbers; week starts Monday. */
+    fun monthGrid(ym: String): List<Int?> {
+        val c = parseDate("$ym-01") ?: return emptyList()
+        val first = (c.get(Calendar.DAY_OF_WEEK) + 5) % 7 // Monday = 0
+        val days = c.getActualMaximum(Calendar.DAY_OF_MONTH)
+        return List(first) { null } + (1..days).toList()
+    }
+
+    /** "Good morning" / "Good afternoon" / "Good evening" in Pakistan time. */
+    fun greeting(): String = when (Calendar.getInstance(tz).get(Calendar.HOUR_OF_DAY)) {
+        in 0..11 -> "Good morning"
+        in 12..16 -> "Good afternoon"
+        else -> "Good evening"
+    }
+
+    /** "Updated 5 min ago" style text for saved data. */
+    fun ago(millis: Long?, now: Long = System.currentTimeMillis()): String {
+        if (millis == null) return ""
+        val m = (now - millis) / 60_000
+        return when {
+            m < 1 -> "just now"
+            m < 60 -> "$m min ago"
+            m < 24 * 60 -> "${m / 60} h ago"
+            else -> "${m / (24 * 60)} days ago"
+        }
+    }
+}

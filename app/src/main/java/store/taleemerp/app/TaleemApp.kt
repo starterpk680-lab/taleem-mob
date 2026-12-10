@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import okhttp3.OkHttpClient
 import store.taleemerp.core.data.AccountStore
 import store.taleemerp.core.data.DeviceInfo
+import store.taleemerp.core.data.PortalRepository
+import store.taleemerp.core.data.SnapshotStore
 import store.taleemerp.core.data.SessionRepository
 import store.taleemerp.core.network.ApiClient
 import store.taleemerp.core.util.NetworkMonitor
@@ -68,5 +70,12 @@ class AppContainer(app: Application) {
 
     val api = ApiClient.api(BuildConfig.API_BASE_URL, http)
 
-    val session: SessionRepository = SessionRepository(api, accounts, device).also { sessionRef = it }
+    /** Saved copy of each screen (instant start, works offline). */
+    val snapshots = SnapshotStore(app.filesDir.resolve("snapshots"))
+
+    val session: SessionRepository = SessionRepository(api, accounts, device, snapshots).also { sessionRef = it }
+
+    val portal = PortalRepository(ApiClient.raw(BuildConfig.API_BASE_URL, http), snapshots) { accounts.active()?.key }
+
+    val attachments = AttachmentOpener(app, http)
 }

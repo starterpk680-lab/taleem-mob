@@ -28,22 +28,23 @@ object RoleNav {
         val mod = { m: String -> m in modules }
         val all = when (layout(userType, isOwner, permissions)) {
             Layout.Parent -> listOfNotNull(
-                NavItem("home", "Home", 1, "portal"),
-                NavItem("diary", "Diary", 2, "portal/homework"),
+                NavItem("home", "Home", 2, "portal"),
+                NavItem("diary", "Diary", 2, "portal/diary"),
                 NavItem("homework", "Homework", 2, "portal/homework").takeIf { mod("homework") },
                 NavItem("attendance", "Attendance", 2, "portal/attendance"),
                 NavItem("results", "Results", 2, "portal/results").takeIf { mod("exams") },
                 NavItem("fees", "Fees", 2, "portal/fees").takeIf { mod("fees") },
-                NavItem("notices", "Notices", 2, "portal/notices"),
+                NavItem("timetable", "Timetable", 2, "portal/timetable"),
+                NavItem("notices", "Notices", 2, "portal/notices").takeIf { mod("communication") },
             )
             Layout.Student -> listOfNotNull(
-                NavItem("home", "Home", 1, "portal"),
-                NavItem("timetable", "Timetable", 7, "portal/timetable"),
-                NavItem("diary", "Diary", 7, "portal/homework"),
-                NavItem("homework", "Homework", 7, "portal/homework").takeIf { mod("homework") },
-                NavItem("attendance", "Attendance", 7, "portal/attendance"),
-                NavItem("results", "Results", 7, "portal/results").takeIf { mod("exams") },
-                NavItem("notices", "Notices", 7, "portal/notices"),
+                NavItem("home", "Home", 2, "portal"),
+                NavItem("diary", "Diary", 2, "portal/diary"),
+                NavItem("homework", "Homework", 2, "portal/homework").takeIf { mod("homework") },
+                NavItem("timetable", "Timetable", 2, "portal/timetable"),
+                NavItem("attendance", "Attendance", 2, "portal/attendance"),
+                NavItem("results", "Results", 2, "portal/results").takeIf { mod("exams") },
+                NavItem("notices", "Notices", 2, "portal/notices").takeIf { mod("communication") },
             )
             Layout.Teacher -> listOfNotNull(
                 NavItem("home", "Dashboard", 1, "dashboard"),

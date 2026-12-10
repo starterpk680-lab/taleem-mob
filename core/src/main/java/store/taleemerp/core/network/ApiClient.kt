@@ -57,6 +57,13 @@ object ApiClient {
             .build()
     }
 
+    /** Untyped GETs used by the saved-copy cache (see PortalRepository). */
+    fun raw(baseUrl: String, client: OkHttpClient): store.taleemerp.core.data.RawApi = Retrofit.Builder()
+        .baseUrl(if (baseUrl.endsWith('/')) baseUrl else "$baseUrl/")
+        .client(client)
+        .build()
+        .create(store.taleemerp.core.data.RawApi::class.java)
+
     fun api(baseUrl: String, client: OkHttpClient): TaleemApi = Retrofit.Builder()
         .baseUrl(if (baseUrl.endsWith('/')) baseUrl else "$baseUrl/")
         .client(client)

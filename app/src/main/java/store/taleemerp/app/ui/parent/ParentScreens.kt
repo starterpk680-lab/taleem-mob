@@ -1,0 +1,471 @@
+package store.taleemerp.app.ui.parent
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Campaign
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.PushPin
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.WorkspacePremium
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.network.Attachment
+import store.taleemerp.core.network.AttendanceMonth
+import store.taleemerp.core.network.DiaryItem
+import store.taleemerp.core.network.ExamResult
+import store.taleemerp.core.network.FeesPage
+import store.taleemerp.core.network.HomeworkItem
+import store.taleemerp.core.network.HomeworkPage
+import store.taleemerp.core.network.Invoice
+import store.taleemerp.core.network.NoticeItem
+import store.taleemerp.core.network.Period
+import store.taleemerp.core.network.PortalSummary
+import store.taleemerp.core.network.Totals
+import store.taleemerp.core.util.Formats
+
+/* ------------------------------------------------------------------ Home */
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ParentHome(res: Resource<PortalSummary>, wide: Boolean, onRefresh: () -> Unit, onOpenTab: (String) -> Unit, onOpen: (Attachment) -> Unit, header: @Composable () -> Unit) {
+    ScreenFrame(res, onRefresh, header = { header() }) { s ->
+        val att = s.summary.attendance
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = if (wide) 3 else 2) {
+            Stat("Today", when (att.today) { null -> "Not marked"; else -> att.today!!.replaceFirstChar { it.uppercase() } }, attendanceTone(att.today), Modifier.weight(1f)) { onOpenTab("attendance") }
+            Stat("This month", Formats.percent(att.percent), if ((att.percent ?: 100.0) >= 75) Tone.Good else Tone.Warn, Modifier.weight(1f), sub = "${att.present} of ${att.total} days") { onOpenTab("attendance") }
+            if (s.modules.fees) s.summary.fees?.let { f ->
+                Stat("Fee due", if (f.balance > 0) Formats.money(f.balance) else "Paid up", if (f.overdue > 0) Tone.Bad else if (f.balance > 0) Tone.Warn else Tone.Good, Modifier.weight(1f),
+                    sub = when { f.overdue > 0 -> "${Formats.money(f.overdue)} overdue"; f.nextDue != null && f.balance > 0 -> "by ${Formats.date(f.nextDue)}"; else -> null }) { onOpenTab("fees") }
+            }
+            if (s.modules.exams) s.summary.result?.let { r ->
+                Stat("Last result", Formats.percent(r.percentage) + (r.grade?.let { " · $it" } ?: ""), if (r.result == "fail") Tone.Bad else Tone.Good, Modifier.weight(1f), sub = r.exam + (r.position?.let { " · Position $it" } ?: "")) { onOpenTab("results") }
+            }
+        }
+
+        if (s.modules.homework) {
+            SectionTitle("Homework due (${s.homeworkDueCount})") { if (s.homeworkDueCount > 0) TextButton(onClick = { onOpenTab("homework") }) { Text("See all") } }
+            if (s.homeworkDue.isEmpty()) Text("Nothing due. 🎉", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            else s.homeworkDue.take(3).forEach { HomeworkCard(it, onOpen) }
+        }
+
+        SectionTitle("Today’s diary") { TextButton(onClick = { onOpenTab("diary") }) { Text("Diary") } }
+        val todays = s.diary.filter { it.date == s.today }
+        if (todays.isEmpty()) Text(if (s.diary.isEmpty()) "Teachers have not written the diary yet." else "Nothing written for today yet. Last entry: ${Formats.dayShort(s.diary.first().date)}.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else todays.forEach { DiaryCard(it, onOpen) }
+
+        if (s.timetableToday.isNotEmpty()) {
+            SectionTitle("Today’s classes")
+            InfoCard {
+                s.timetableToday.forEachIndexed { i, p ->
+                    if (i > 0) HorizontalDivider()
+                    PeriodRow(p)
+                }
+            }
+        }
+
+        if (s.modules.notices && s.notices.isNotEmpty()) {
+            SectionTitle("Notices") { TextButton(onClick = { onOpenTab("notices") }) { Text("See all") } }
+            s.notices.forEach { NoticeCard(it, onOpen) }
+        }
+        Spacer(Modifier.size(8.dp))
+    }
+}
+
+@Composable
+private fun Stat(label: String, value: String, tone: Tone, modifier: Modifier, sub: String? = null, onClick: () -> Unit) {
+    InfoCard(modifier, onClick = onClick) {
+        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = toneColor(tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        sub?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+    }
+}
+
+@Composable
+private fun toneColor(t: Tone) = when (t) {
+    Tone.Good -> LocalTaleemColors.current.success
+    Tone.Warn -> LocalTaleemColors.current.warning
+    Tone.Bad -> MaterialTheme.colorScheme.error
+    Tone.Info -> MaterialTheme.colorScheme.primary
+    Tone.Muted -> MaterialTheme.colorScheme.onSurface
+}
+
+@Composable
+private fun PeriodRow(p: Period) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(p.time ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(92.dp))
+        Column(Modifier.weight(1f)) {
+            Text(p.subject ?: p.period ?: "Period", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            p.teacher?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+    }
+}
+
+/* ----------------------------------------------------------------- Diary */
+
+@Composable
+fun DiaryCard(d: DiaryItem, onOpen: (Attachment) -> Unit) {
+    InfoCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Outlined.EditNote, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Text(listOfNotNull(d.subject ?: "General", d.title).joinToString(" · "), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+        }
+        Text(d.body, style = MaterialTheme.typography.bodyMedium)
+        d.teacher?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        Attachments(d.attachments, onOpen)
+    }
+}
+
+@Composable
+fun DiaryScreen(res: Resource<List<DiaryItem>>, hasMore: Boolean, onRefresh: () -> Unit, onMore: () -> Unit, onOpen: (Attachment) -> Unit, header: @Composable () -> Unit) {
+    ScreenFrame(res, onRefresh, header = { header() }, empty = { it.isEmpty() }, emptyContent = {
+        NothingHere(Icons.Outlined.EditNote, "No diary yet", "What teachers write about each day’s classwork appears here.")
+    }) { list ->
+        list.groupBy { it.date }.forEach { (date, items) ->
+            Text(if (date == Formats.today()) "Today" else Formats.dayShort(date), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            items.forEach { DiaryCard(it, onOpen) }
+        }
+        if (hasMore) OutlinedButton(onClick = onMore, modifier = Modifier.fillMaxWidth()) { Text("Show older entries") }
+    }
+}
+
+/* -------------------------------------------------------------- Homework */
+
+@Composable
+fun HomeworkCard(h: HomeworkItem, onOpen: (Attachment) -> Unit) {
+    var open by rememberSaveable(h.id) { mutableStateOf(false) }
+    val days = Formats.daysFromToday(h.dueOn)
+    InfoCard(Modifier.animateContentSize(), onClick = { open = !open }) {
+        Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(h.title, style = MaterialTheme.typography.titleSmall, maxLines = if (open) 6 else 2, overflow = TextOverflow.Ellipsis)
+                Text("${h.subject ?: "General"} · given ${Formats.dayShort(h.assignedOn)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            when (h.check) {
+                "done" -> Chip("Done", Tone.Good)
+                "late" -> Chip("Done late", Tone.Warn)
+                "not_done" -> Chip("Not done", Tone.Bad)
+                else -> Chip(Formats.due(h.dueOn), if (days != null && days < 0) Tone.Muted else if (days != null && days <= 1) Tone.Warn else Tone.Info)
+            }
+        }
+        if (open) {
+            h.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+            Attachments(h.attachments, onOpen)
+        } else if (!h.description.isNullOrBlank() || h.attachments.isNotEmpty()) {
+            Text("Tap for details" + if (h.attachments.isNotEmpty()) " · ${h.attachments.size} file(s)" else "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+@Composable
+fun HomeworkScreen(res: Resource<HomeworkPage>, onRefresh: () -> Unit, onOpen: (Attachment) -> Unit, header: @Composable () -> Unit) {
+    ScreenFrame(res, onRefresh, header = { header() }, empty = { it.upcoming.isEmpty() && it.past.isEmpty() }, emptyContent = {
+        NothingHere(Icons.AutoMirrored.Outlined.Assignment, "No homework", "Homework set by teachers appears here.")
+    }) { p ->
+        SectionTitle("Due")
+        if (p.upcoming.isEmpty()) Text("Nothing due.", color = MaterialTheme.colorScheme.onSurfaceVariant) else p.upcoming.forEach { HomeworkCard(it, onOpen) }
+        if (p.past.isNotEmpty()) {
+            SectionTitle("Last 30 days")
+            p.past.forEach { HomeworkCard(it, onOpen) }
+        }
+    }
+}
+
+/* ------------------------------------------------------------ Attendance */
+
+@Composable
+fun AttendanceScreen(res: Resource<AttendanceMonth>, month: String, onRefresh: () -> Unit, onShift: (Int) -> Unit, header: @Composable () -> Unit) {
+    ScreenFrame(res, onRefresh, header = {
+        header()
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = { onShift(-1) }) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, "Previous month") }
+            Text(Formats.month(month), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            IconButton(onClick = { onShift(1) }, enabled = month < Formats.thisMonth()) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Next month") }
+        }
+    }) { a ->
+        TotalsRow(a.monthTotals)
+        CalendarGrid(a)
+        Legend()
+        a.sessionTotals?.let { t ->
+            InfoCard {
+                Text("Whole session ${a.session ?: ""}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(Formats.percent(t.percent), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                LinearProgressIndicator(progress = { ((t.percent ?: 0.0) / 100).toFloat() }, modifier = Modifier.fillMaxWidth().clip(CircleShape))
+                Text("${t.present} present · ${t.absent} absent · ${t.leave} leave · ${t.late} late", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        a.missedPeriods?.takeIf { it.isNotEmpty() }?.let { missed ->
+            SectionTitle("Classes missed this month")
+            InfoCard {
+                missed.forEach { m -> Text("${Formats.dayShort(m.date)} · ${m.period ?: ""}${m.subject?.let { " · $it" } ?: ""}", style = MaterialTheme.typography.bodyMedium) }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TotalsRow(t: Totals) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Chip("${Formats.percent(t.percent)} attendance", if ((t.percent ?: 100.0) >= 75) Tone.Good else Tone.Warn)
+        Chip("${t.present} present", Tone.Good)
+        Chip("${t.absent} absent", Tone.Bad)
+        if (t.leave > 0) Chip("${t.leave} leave", Tone.Info)
+        if (t.late > 0) Chip("${t.late} late", Tone.Warn)
+    }
+}
+
+@Composable
+private fun CalendarGrid(a: AttendanceMonth) {
+    val cells = Formats.monthGrid(a.month)
+    val c = LocalTaleemColors.current
+    val err = MaterialTheme.colorScheme.error
+    val info = MaterialTheme.colorScheme.primary
+    InfoCard {
+        Row(Modifier.fillMaxWidth()) {
+            listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEach {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+            }
+        }
+        cells.chunked(7).forEach { week ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                (0 until 7).forEach { i ->
+                    val day = week.getOrNull(i)
+                    Box(Modifier.weight(1f).aspectRatio(1f).padding(1.dp), contentAlignment = Alignment.Center) {
+                        if (day != null) {
+                            val ymd = "${a.month}-${day.toString().padStart(2, '0')}"
+                            val mark = a.days[ymd]
+                            val color = attendanceColor(mark?.status, c, err, info)
+                            val isToday = ymd == a.today
+                            Box(
+                                Modifier.fillMaxWidth().aspectRatio(1f).clip(CircleShape)
+                                    .background(color?.copy(alpha = 0.18f) ?: androidx.compose.ui.graphics.Color.Transparent)
+                                    .then(if (isToday) Modifier.border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape) else Modifier),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Text(day.toString(), style = MaterialTheme.typography.bodySmall, fontWeight = if (mark != null) FontWeight.SemiBold else null, color = color ?: MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Legend() {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        listOf("present" to "Present", "absent" to "Absent", "leave" to "Leave", "late" to "Late").forEach { (k, l) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val col = attendanceColor(k, LocalTaleemColors.current, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.primary)!!
+                Box(Modifier.size(10.dp).clip(CircleShape).background(col))
+                Text(" $l", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/* --------------------------------------------------------------- Results */
+
+@Composable
+fun ResultsScreen(res: Resource<List<ExamResult>>, onRefresh: () -> Unit, header: @Composable () -> Unit) {
+    ScreenFrame(res, onRefresh, header = { header() }, empty = { it.isEmpty() }, emptyContent = {
+        NothingHere(Icons.Outlined.WorkspacePremium, "No results yet", "Results appear here when the school publishes them.")
+    }) { list -> list.forEachIndexed { i, r -> ResultCard(r, startOpen = i == 0) } }
+}
+
+@Composable
+private fun ResultCard(r: ExamResult, startOpen: Boolean) {
+    var open by rememberSaveable(r.examId) { mutableStateOf(startOpen) }
+    InfoCard(Modifier.animateContentSize(), onClick = { open = !open }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(r.exam, style = MaterialTheme.typography.titleMedium)
+                Text(listOfNotNull(r.session, r.date?.let { Formats.date(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(Formats.percent(r.percentage), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    r.grade?.let { Chip("Grade $it", Tone.Info) }
+                    r.result?.let { Chip(it.replaceFirstChar { c -> c.uppercase() }, if (it == "fail") Tone.Bad else Tone.Good) }
+                }
+            }
+        }
+        r.positionClass?.let { Text("Position in class: $it" + (r.positionSection?.let { s -> " · in section: $s" } ?: ""), style = MaterialTheme.typography.bodySmall) }
+        if (open) {
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            r.subjects.forEach { s ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(s.subject, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(
+                        when { s.absent -> "Absent"; !s.entered -> "—"; else -> "${fmtNum(s.obtained)}/${fmtNum(s.total)}" },
+                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
+                        color = if (s.pass == false || s.absent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(s.grade ?: "", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(36.dp), textAlign = TextAlign.End)
+                }
+            }
+            r.obtained?.let { Text("Total ${fmtNum(it)} / ${fmtNum(r.total)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp)) }
+            r.remarks?.let { Text("Remarks: $it", style = MaterialTheme.typography.bodySmall) }
+        } else {
+            Text("Tap to see subject marks", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}
+
+private fun fmtNum(d: Double?): String = d?.let { if (it % 1.0 == 0.0) it.toInt().toString() else "%.1f".format(it) } ?: "—"
+
+/* ------------------------------------------------------------------ Fees */
+
+@Composable
+fun FeesScreen(res: Resource<FeesPage>, onRefresh: () -> Unit, header: @Composable () -> Unit) {
+    ScreenFrame(res, onRefresh, header = { header() }) { f ->
+        val t = f.totals
+        InfoCard {
+            Text("Balance due", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (t.balance > 0) Formats.money(t.balance) else "Paid up", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+                color = if (t.overdue > 0) MaterialTheme.colorScheme.error else if (t.balance > 0) LocalTaleemColors.current.warning else LocalTaleemColors.current.success)
+            if (t.overdue > 0) Text("${Formats.money(t.overdue)} is overdue", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            if (t.balance > 0 && t.nextDue != null) Text("Next due date: ${Formats.date(t.nextDue)}", style = MaterialTheme.typography.bodySmall)
+            t.lastPaid?.let { Text("Last payment ${Formats.money(it.amount)} on ${Formats.date(it.paidOn)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        SectionTitle("Fee vouchers")
+        if (f.invoices.isEmpty()) Text("No fee vouchers yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) else f.invoices.forEach { InvoiceCard(it) }
+        if (f.receipts.isNotEmpty()) {
+            SectionTitle("Payments received")
+            InfoCard {
+                f.receipts.forEachIndexed { i, r ->
+                    if (i > 0) HorizontalDivider()
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(r.receiptNo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                            Text(listOfNotNull(Formats.date(r.paidOn), r.method).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Text(Formats.money(r.amount), style = MaterialTheme.typography.titleSmall, color = LocalTaleemColors.current.success)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InvoiceCard(i: Invoice) {
+    var open by rememberSaveable(i.id) { mutableStateOf(false) }
+    InfoCard(Modifier.animateContentSize(), onClick = { open = !open }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(i.title ?: i.invoiceNo, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("${i.invoiceNo}${i.dueDate?.let { " · due ${Formats.date(it)}" } ?: ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(Formats.money(i.total), style = MaterialTheme.typography.titleSmall)
+                when (i.status) {
+                    "paid" -> Chip("Paid", Tone.Good)
+                    "overdue" -> Chip("Overdue", Tone.Bad)
+                    "partial" -> Chip("Part paid", Tone.Warn)
+                    else -> Chip("Unpaid", Tone.Warn)
+                }
+            }
+        }
+        if (open) {
+            HorizontalDivider()
+            i.items.forEach { line ->
+                Row(Modifier.fillMaxWidth()) {
+                    Text(line.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Text(Formats.money(line.amount), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+            if (i.paid > 0) Text("Paid ${Formats.money(i.paid)} · balance ${Formats.money(i.balance)}", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+/* --------------------------------------------------------------- Notices */
+
+@Composable
+fun NoticeCard(n: NoticeItem, onOpen: (Attachment) -> Unit) {
+    var open by rememberSaveable(n.id) { mutableStateOf(false) }
+    InfoCard(Modifier.animateContentSize(), onClick = { open = !open }) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(if (n.isPinned) Icons.Outlined.PushPin else Icons.Outlined.Campaign, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+            Text(n.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(Formats.dayShort(n.publishOn), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        n.body?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis) }
+        n.attachment?.let { Attachments(listOf(it), onOpen) }
+    }
+}
+
+@Composable
+fun NoticesScreen(res: Resource<List<NoticeItem>>, onRefresh: () -> Unit, onOpen: (Attachment) -> Unit) {
+    ScreenFrame(res, onRefresh, empty = { it.isEmpty() }, emptyContent = {
+        NothingHere(Icons.Outlined.Campaign, "No notices", "School announcements appear here.")
+    }) { list -> list.forEach { NoticeCard(it, onOpen) } }
+}
+
+/* ------------------------------------------------------------- Timetable */
+
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun TimetableScreen(res: Resource<List<Period>>, onRefresh: () -> Unit, header: @Composable () -> Unit) {
+    val today = (java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Karachi")).get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7 + 1
+    var day by rememberSaveable { mutableStateOf(today.coerceIn(1, 6)) }
+    ScreenFrame(res, onRefresh, header = {
+        header()
+        PrimaryTabRow(selectedTabIndex = day - 1) {
+            listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat").forEachIndexed { i, l -> Tab(selected = day == i + 1, onClick = { day = i + 1 }, text = { Text(l) }) }
+        }
+    }, empty = { it.isEmpty() }, emptyContent = {
+        NothingHere(Icons.Outlined.Schedule, "No timetable", "The school has not published the timetable yet.")
+    }) { list ->
+        val rows = list.filter { it.day == day }
+        if (rows.isEmpty()) Text("No classes on this day.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        else InfoCard { rows.forEachIndexed { i, p -> if (i > 0) HorizontalDivider(); PeriodRow(p) } }
+    }
+}

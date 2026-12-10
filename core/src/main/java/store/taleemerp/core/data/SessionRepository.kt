@@ -25,6 +25,7 @@ class SessionRepository(
     private val api: TaleemApi,
     private val store: AccountStore,
     private val device: DeviceInfo,
+    private val snapshots: SnapshotStore? = null,
 ) {
     private val _me = MutableStateFlow<Me?>(null)
     val me: StateFlow<Me?> = _me.asStateFlow()
@@ -143,6 +144,7 @@ class SessionRepository(
     }
 
     private suspend fun forget(key: String) {
+        snapshots?.clear(key)
         store.remove(key)
         currentToken = null
         currentBranch = null

@@ -101,6 +101,7 @@ fun openWebsite(context: android.content.Context, base: String?, path: String) {
 @Composable
 fun HomeShell(
     vm: HomeViewModel,
+    parentVm: store.taleemerp.app.ui.parent.ParentViewModel,
     onAddSchool: () -> Unit,
     onChangePassword: () -> Unit,
     onSignedOut: (anotherAccountLeft: Boolean) -> Unit,
@@ -115,9 +116,11 @@ fun HomeShell(
 
     ShellFrame(items, selected, { selected = it }, online, me?.school?.name, me?.school?.logoUrl) { key, wide ->
         val item = items.firstOrNull { it.key == key } ?: items.first()
-        when (key) {
-            "home" -> HomeScreen(vm, items, wide) { selected = it }
-            "profile" -> ProfileScreen(vm, onAddSchool, onChangePassword, onSignedOut)
+        val family = me?.user?.userType == "parent" || me?.user?.userType == "student"
+        when {
+            family && key in store.taleemerp.app.ui.parent.PARENT_KEYS -> store.taleemerp.app.ui.parent.ParentTab(parentVm, key, wide) { selected = it }
+            key == "home" -> HomeScreen(vm, items, wide) { selected = it }
+            key == "profile" -> ProfileScreen(vm, onAddSchool, onChangePassword, onSignedOut)
             else -> ComingSoon(item, me?.school?.websiteUrl)
         }
     }

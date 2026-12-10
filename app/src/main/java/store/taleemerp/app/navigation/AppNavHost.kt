@@ -20,6 +20,7 @@ import store.taleemerp.app.AppContainer
 import store.taleemerp.app.ui.home.HomeShell
 import store.taleemerp.app.ui.home.HomeViewModel
 import store.taleemerp.app.ui.login.LoginScreen
+import store.taleemerp.app.ui.parent.ParentViewModel
 import store.taleemerp.app.ui.login.LoginViewModel
 import store.taleemerp.app.ui.password.ChangePasswordScreen
 import store.taleemerp.app.ui.password.ChangePasswordViewModel
@@ -97,8 +98,10 @@ fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: St
         }
         composable<HomeRoute> {
             val vm = viewModel { HomeViewModel(container.session, container.accounts, container.network) }
+            val parentVm = viewModel { ParentViewModel(container.session, container.accounts, container.portal, container.attachments) }
             HomeShell(
                 vm,
+                parentVm,
                 onAddSchool = { nav.navigate(FindSchoolRoute()) },
                 onChangePassword = { nav.navigate(ChangePasswordRoute(firstTime = false)) },
                 onSignedOut = { another -> if (another) nav.goHomeFresh() else nav.goFindSchoolFresh() },
