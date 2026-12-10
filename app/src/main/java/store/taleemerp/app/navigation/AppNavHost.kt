@@ -98,7 +98,7 @@ fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: St
         }
         composable<HomeRoute> {
             val vm = viewModel { HomeViewModel(container.session, container.accounts, container.network) }
-            val parentVm = viewModel { ParentViewModel(container.session, container.accounts, container.portal, container.attachments) }
+            val parentVm = viewModel { ParentViewModel(container.session, container.accounts, container.portal, container.attachments, container.drafts, container.uploader, container.handInFiles) }
             HomeShell(
                 vm,
                 parentVm,

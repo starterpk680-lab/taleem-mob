@@ -16,6 +16,8 @@ import store.taleemerp.core.data.DeviceInfo
 import store.taleemerp.core.data.PortalRepository
 import store.taleemerp.core.data.SnapshotStore
 import store.taleemerp.core.data.SessionRepository
+import store.taleemerp.core.data.SubmissionDrafts
+import store.taleemerp.core.data.SubmissionUploader
 import store.taleemerp.core.network.ApiClient
 import store.taleemerp.core.util.NetworkMonitor
 
@@ -73,9 +75,20 @@ class AppContainer(app: Application) {
     /** Saved copy of each screen (instant start, works offline). */
     val snapshots = SnapshotStore(app.filesDir.resolve("snapshots"))
 
-    val session: SessionRepository = SessionRepository(api, accounts, device, snapshots).also { sessionRef = it }
+    /** Homework hand-ins not sent yet (kept until they reach the school). */
+    val drafts = SubmissionDrafts(app.filesDir.resolve("handins"))
+
+    val session: SessionRepository = SessionRepository(api, accounts, device, snapshots, drafts).also { sessionRef = it }
 
     val portal = PortalRepository(ApiClient.raw(BuildConfig.API_BASE_URL, http), snapshots) { accounts.active()?.key }
 
     val attachments = AttachmentOpener(app, http)
+
+    /** Uploads get longer timeouts than normal screens (photos on 2G). */
+    val uploader = SubmissionUploader(
+        http.newBuilder().writeTimeout(120, java.util.concurrent.TimeUnit.SECONDS).callTimeout(300, java.util.concurrent.TimeUnit.SECONDS).build(),
+        BuildConfig.API_BASE_URL,
+    )
+
+    val handInFiles = HandInFiles(app, drafts)
 }

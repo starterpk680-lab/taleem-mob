@@ -24,6 +24,9 @@ import store.taleemerp.app.ui.parent.AttendanceScreen
 import store.taleemerp.app.ui.parent.ChildSwitcher
 import store.taleemerp.app.ui.parent.DiaryScreen
 import store.taleemerp.app.ui.parent.FeesScreen
+import store.taleemerp.app.ui.parent.HandInSheet
+import store.taleemerp.app.ui.parent.HandInUi
+import store.taleemerp.app.ui.parent.HomeworkScreen
 import store.taleemerp.app.ui.parent.ParentHome
 import store.taleemerp.app.ui.parent.ResultsScreen
 import store.taleemerp.app.ui.login.LoginState
@@ -41,6 +44,11 @@ import store.taleemerp.core.network.ExamResult
 import store.taleemerp.core.network.FeeTotals
 import store.taleemerp.core.network.FeesPage
 import store.taleemerp.core.network.HomeworkItem
+import store.taleemerp.core.network.HomeworkPage
+import store.taleemerp.core.network.Attachment
+import store.taleemerp.core.network.Submission
+import store.taleemerp.core.data.DraftFile
+import store.taleemerp.core.data.SubmissionDraft
 import store.taleemerp.core.network.Invoice
 import store.taleemerp.core.network.InvoiceLine
 import store.taleemerp.core.network.LastPaid
@@ -195,5 +203,44 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
     fun comingSoon() = shot("08_coming_soon") {
         ComingSoon(RoleNav.items("parent", false, emptyList(), listOf("fees")).first { it.key == "fees" }, null)
+    }
+
+    /* Phase 3: homework hand-in */
+
+    private val handInItems = HomeworkPage(
+        today = today,
+        upcoming = listOf(
+            HomeworkItem(21, "Write 5 sentences about your school", "Use full sentences. Neat handwriting.", "English", today, today, submissionType = "any"),
+            HomeworkItem(22, "Exercise 4.2, questions 1–10", null, "Mathematics", today, today, submissionType = "photo",
+                submission = Submission(7, "returned", null, listOf(Attachment("page1.jpg", "https://x/1", "image/jpeg")), 1, feedback = "Question 6 is wrong. Please redo it and send again.")),
+            HomeworkItem(23, "Learn the poem on page 12", null, "Urdu", today, today, submissionType = "text",
+                submission = Submission(8, "submitted", "Done, I can say it by heart.")),
+        ),
+        past = listOf(
+            HomeworkItem(24, "Map of Pakistan: provinces", null, "Social Studies", today, today, submissionType = "document",
+                submission = Submission(9, "completed", null, listOf(Attachment("map.pdf", "https://x/2", "application/pdf")), 2, feedback = "Well done!")),
+        ),
+    )
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun homework_handInStatuses() = shot("14_homework_hand_in") {
+        parentFrame("homework") { HomeworkScreen(Resource(handInItems), {}, {}, header, pending = setOf(21L), onHandIn = {}) }
+    }
+
+    private fun sheet(ui: HandInUi) = HandInSheet(ui, {}, {}, {}, {}, {}, {}, {})
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun handInSheet_sending() = shot("15_hand_in_sending") {
+        sheet(HandInUi(handInItems.upcoming[0], SubmissionDraft(1, 21, body = "My school is big and clean. We have a library and a playground.", files = listOf(DraftFile("/missing/a.jpg", "photo-1.jpg", "image/jpeg", 284_000), DraftFile("/missing/b.pdf", "Essay.pdf", "application/pdf", 1_400_000))), sending = true, progress = 0.42f))
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-night-xhdpi")
+    fun handInSheet_returnedOffline_dark() = shot("16_hand_in_returned_offline_dark", dark = true) {
+        sheet(HandInUi(handInItems.upcoming[1], SubmissionDraft(1, 22, files = listOf(DraftFile("/missing/c.jpg", "photo-2.jpg", "image/jpeg", 310_000))), error = "Not sent: the connection is too weak. Your work is saved on this phone — tap Send again when you have signal."))
+    }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun handInSheet_sent() = shot("17_hand_in_sent") {
+        sheet(HandInUi(handInItems.upcoming[0], SubmissionDraft(1, 21), sent = Submission(10, "submitted", "x")))
     }
 }

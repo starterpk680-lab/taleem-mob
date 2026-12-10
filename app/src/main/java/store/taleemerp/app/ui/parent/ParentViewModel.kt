@@ -13,7 +13,21 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import android.net.Uri
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import store.taleemerp.app.AttachmentOpener
+import store.taleemerp.app.HandInFiles
+import store.taleemerp.core.data.DraftFile
+import store.taleemerp.core.data.SubmissionDraft
+import store.taleemerp.core.data.SubmissionDrafts
+import store.taleemerp.core.data.SubmissionUploader
+import store.taleemerp.core.network.ApiError
+import store.taleemerp.core.network.HomeworkItem
+import store.taleemerp.core.network.Submission
+import store.taleemerp.core.util.HandInRules
+import java.io.File
 import store.taleemerp.core.data.AccountStore
 import store.taleemerp.core.data.PortalRepository
 import store.taleemerp.core.data.Resource
@@ -42,6 +56,9 @@ class ParentViewModel(
     private val store: AccountStore,
     private val repo: PortalRepository,
     private val opener: AttachmentOpener,
+    private val drafts: SubmissionDrafts? = null,
+    private val uploader: SubmissionUploader? = null,
+    private val files: HandInFiles? = null,
 ) : ViewModel() {
     val children: StateFlow<List<Child>> = session.me.map { me -> me?.children.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, session.me.value?.children.orEmpty())
@@ -121,11 +138,166 @@ class ParentViewModel(
     }
 
     init {
+        viewModelScope.launch { childId.collect { refreshPending() } }
         // Another child chosen: start the attendance calendar at this month again.
         viewModelScope.launch { childId.collect { month.value = Formats.thisMonth() } }
+    }
+
+    /* ------------------------------------------------------------ Hand-in */
+
+    /** The hand-in sheet that is open (null when closed). */
+    val handIn = MutableStateFlow<HandInUi?>(null)
+
+    /** Homework of the selected child with unsent work saved on this phone. */
+    val pendingDrafts = MutableStateFlow<Set<Long>>(emptySet())
+
+    private val draftLock = Mutex()
+    private var bodySave: Job? = null
+
+    fun refreshPending() {
+        val d = drafts ?: return
+        viewModelScope.launch {
+            val account = store.active()?.key ?: return@launch
+            val child = childId.value ?: return@launch
+            pendingDrafts.value = d.pending(account, child)
+        }
+    }
+
+    fun startHandIn(h: HomeworkItem) {
+        val d = drafts ?: return
+        val child = childId.value ?: return
+        viewModelScope.launch {
+            val account = store.active()?.key ?: return@launch
+            val draft = d.read(account, child, h.id) ?: SubmissionDraft(child, h.id)
+            handIn.value = HandInUi(h, draft)
+        }
+    }
+
+    fun closeHandIn() {
+        val ui = handIn.value ?: return
+        if (ui.sending) return
+        handIn.value = null
+        viewModelScope.launch {
+            bodySave?.join()
+            val account = store.active()?.key ?: return@launch
+            if (ui.draft.isEmpty) drafts?.delete(account, ui.draft.childId, ui.draft.homeworkId)
+            refreshPending()
+        }
+    }
+
+    /** Changes the open draft, saves it on the phone, and starts a new retry key (the content changed). */
+    private suspend fun change(block: suspend (SubmissionDraft) -> SubmissionDraft) = draftLock.withLock {
+        val ui = handIn.value ?: return@withLock
+        val account = store.active()?.key ?: return@withLock
+        val next = block(ui.draft).copy(key = SubmissionDrafts.newKey())
+        val saved = drafts?.write(account, next) ?: next
+        handIn.value = handIn.value?.takeIf { it.homework.id == saved.homeworkId }?.copy(draft = saved, error = null)
+    }
+
+    fun setBody(text: String) {
+        val ui = handIn.value ?: return
+        handIn.value = ui.copy(draft = ui.draft.copy(body = text.take(5000)), error = null)
+        bodySave?.cancel()
+        bodySave = viewModelScope.launch {
+            delay(400)
+            change { it.copy(body = handIn.value?.draft?.body ?: it.body) }
+        }
+    }
+
+    private fun addFiles(importer: suspend (account: String, child: Long, homework: Long) -> List<DraftFile>) {
+        val ui = handIn.value ?: return
+        val room = SubmissionDrafts.MAX_FILES - ui.draft.files.size
+        if (room <= 0) {
+            handIn.value = ui.copy(error = "You can attach up to ${SubmissionDrafts.MAX_FILES} files.")
+            return
+        }
+        handIn.value = ui.copy(busy = true, error = null)
+        viewModelScope.launch {
+            val account = store.active()?.key
+            val added = if (account == null) Result.success(emptyList()) else runCatching { importer(account, ui.draft.childId, ui.draft.homeworkId) }
+            val list = added.getOrNull()
+            if (list == null) {
+                handIn.value = handIn.value?.copy(busy = false, error = added.exceptionOrNull()?.message ?: "This file could not be added.")
+                return@launch
+            }
+            val keep = list.take(room)
+            for (extra in list.drop(room)) drafts?.removeFile(extra)
+            change { d -> d.copy(files = d.files + keep) }
+            handIn.value = handIn.value?.copy(busy = false, error = if (list.size > room) "Only ${SubmissionDrafts.MAX_FILES} files can be sent. The extra ones were left out." else null)
+        }
+    }
+
+    fun addPhotos(uris: List<Uri>) {
+        val f = files ?: return
+        if (uris.isEmpty()) return
+        addFiles { a, c, h -> uris.map { f.importPhoto(a, c, h, it) } }
+    }
+
+    fun addCameraPhoto(file: File) {
+        val f = files ?: return
+        addFiles { a, c, h -> listOf(f.importCameraPhoto(a, c, h, file)) }
+    }
+
+    fun addPdf(uri: Uri) {
+        val f = files ?: return
+        addFiles { a, c, h -> listOf(f.importPdf(a, c, h, uri)) }
+    }
+
+    fun removeFile(file: DraftFile) {
+        viewModelScope.launch {
+            change { d -> d.copy(files = d.files - file) }
+            drafts?.removeFile(file)
+        }
+    }
+
+    /** New camera photo target (kept by the screen across Android stopping the app). */
+    fun cameraTarget(): Pair<File, Uri>? = files?.newCameraTarget()
+
+    fun send() {
+        val ui = handIn.value ?: return
+        val up = uploader ?: return
+        if (ui.sending || ui.busy) return
+        HandInRules.problem(ui.homework.submissionType, ui.draft.body, ui.draft.files)?.let {
+            handIn.value = ui.copy(error = it)
+            return
+        }
+        handIn.value = ui.copy(sending = true, progress = 0f, error = null)
+        viewModelScope.launch {
+            bodySave?.join()
+            val draft = handIn.value?.draft ?: return@launch
+            val result = up.send(draft) { p -> handIn.value = handIn.value?.copy(progress = p) }
+            val sub = result.getOrNull()
+            if (sub != null) {
+                    store.active()?.key?.let { k -> drafts?.delete(k, draft.childId, draft.homeworkId) }
+                    handIn.value = handIn.value?.copy(sending = false, progress = 1f, sent = sub)
+                    // Show the new status at once, then refresh quietly.
+                    homework.value = homework.value.copy(data = homework.value.data?.let { p ->
+                        p.copy(upcoming = p.upcoming.map { if (it.id == draft.homeworkId) it.copy(submission = sub) else it }, past = p.past.map { if (it.id == draft.homeworkId) it.copy(submission = sub) else it })
+                    })
+                    refreshPending()
+                    load("homework", force = true)
+                    load("home", force = true)
+            } else {
+                    val e = result.exceptionOrNull()
+                    val offline = e is ApiError.Offline || e is ApiError.Timeout
+                    handIn.value = handIn.value?.copy(sending = false, progress = 0f, error = if (offline) "Not sent: the connection is too weak. Your work is saved on this phone — tap Send again when you have signal." else e?.message)
+                    refreshPending()
+            }
+        }
     }
 
     fun open(a: Attachment) {
         viewModelScope.launch { opener.open(a).onFailure { openError.value = it.message } }
     }
 }
+
+/** State of the hand-in sheet. */
+data class HandInUi(
+    val homework: HomeworkItem,
+    val draft: SubmissionDraft,
+    val busy: Boolean = false,
+    val sending: Boolean = false,
+    val progress: Float = 0f,
+    val error: String? = null,
+    val sent: Submission? = null,
+)
