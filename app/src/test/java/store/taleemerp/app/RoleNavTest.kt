@@ -1,0 +1,46 @@
+package store.taleemerp.app
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import store.taleemerp.app.navigation.Layout
+import store.taleemerp.app.navigation.RoleNav
+
+class RoleNavTest {
+    private val allModules = listOf("fees", "exams", "homework", "communication", "portal", "payroll")
+
+    @Test
+    fun parentSeesFamilyScreensOnlyForEnabledModules() {
+        val items = RoleNav.items("parent", false, listOf("portal.access"), listOf("fees", "portal")).map { it.key }
+        assertEquals(listOf("home", "diary", "attendance", "fees", "notices", "profile"), items)
+    }
+
+    @Test
+    fun teacherMenuFollowsPermissions() {
+        val perms = listOf("attendance.mark", "timetable.view", "homework.create", "marks.enter", "students.view")
+        assertEquals(Layout.Teacher, RoleNav.layout("staff", false, perms))
+        val items = RoleNav.items("staff", false, perms, allModules).map { it.key }
+        assertTrue(items.containsAll(listOf("home", "classes", "attendance", "homework", "marks", "students")))
+        assertFalse("fees" in items)
+    }
+
+    @Test
+    fun ownerGetsTheAdminMenu() {
+        assertEquals(Layout.Admin, RoleNav.layout("staff", true, emptyList()))
+        val items = RoleNav.items("staff", true, emptyList(), allModules).map { it.key }
+        assertEquals("home", items.first())
+        assertEquals("profile", items.last())
+        assertTrue("fees" in items && "exams" in items && "reports" in items)
+    }
+
+    @Test
+    fun phonesShowFourTabsPlusMore() {
+        val items = RoleNav.items("staff", true, emptyList(), allModules)
+        val (primary, more) = RoleNav.split(items, 4)
+        assertEquals(4, primary.size)
+        assertEquals(items.size - 4, more.size)
+        val small = RoleNav.items("parent", false, emptyList(), emptyList())
+        assertTrue(RoleNav.split(small, 4).second.isEmpty())
+    }
+}

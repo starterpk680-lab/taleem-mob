@@ -1,0 +1,72 @@
+package store.taleemerp.app
+
+import android.app.Application
+import android.os.Build
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import coil.disk.DiskCache
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import okhttp3.OkHttpClient
+import store.taleemerp.core.data.AccountStore
+import store.taleemerp.core.data.DeviceInfo
+import store.taleemerp.core.data.SessionRepository
+import store.taleemerp.core.network.ApiClient
+import store.taleemerp.core.util.NetworkMonitor
+
+/**
+ * Application-wide objects, created once (simple manual wiring keeps start-up
+ * fast — no reflection-based dependency injection).
+ */
+class TaleemApp : Application(), ImageLoaderFactory {
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+    }
+
+    /** Images (school logos, student photos) share the API client, so the sign-in token is sent and the cache is reused. */
+    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
+        .okHttpClient(container.http)
+        .diskCache { DiskCache.Builder().directory(cacheDir.resolve("images")).maxSizeBytes(30L * 1024 * 1024).build() }
+        .respectCacheHeaders(false)
+        .crossfade(true)
+        .build()
+}
+
+class AppContainer(app: Application) {
+    val scope = CoroutineScope(SupervisorJob())
+    val accounts = AccountStore(app)
+    val network = NetworkMonitor(app)
+
+    private val device = DeviceInfo(
+        name = listOf(Build.MANUFACTURER.replaceFirstChar { it.uppercase() }, Build.MODEL).distinct().joinToString(" ").take(100),
+        model = "${Build.MANUFACTURER.replaceFirstChar { it.uppercase() }} ${Build.MODEL}".take(100),
+        osVersion = "Android ${Build.VERSION.RELEASE}",
+        appVersion = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+    )
+
+    private val _signedOut = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    /** Fires when the server says the saved sign-in is no longer valid (password changed elsewhere, phone signed out on the website). */
+    val signedOut: SharedFlow<Unit> = _signedOut.asSharedFlow()
+
+    private lateinit var sessionRef: SessionRepository
+
+    val http: OkHttpClient = ApiClient.okHttp(
+        cacheDir = app.cacheDir,
+        userAgent = "TaleemERP-Android/${BuildConfig.VERSION_NAME} (${device.model}; ${device.osVersion})",
+        token = { if (::sessionRef.isInitialized) sessionRef.currentToken else null },
+        branchId = { if (::sessionRef.isInitialized) sessionRef.currentBranch else null },
+        onUnauthorized = { _signedOut.tryEmit(Unit) },
+    )
+
+    val api = ApiClient.api(BuildConfig.API_BASE_URL, http)
+
+    val session: SessionRepository = SessionRepository(api, accounts, device).also { sessionRef = it }
+}
