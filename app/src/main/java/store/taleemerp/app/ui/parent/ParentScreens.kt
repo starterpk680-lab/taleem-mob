@@ -451,6 +451,7 @@ fun NoticesScreen(res: Resource<List<NoticeItem>>, onRefresh: () -> Unit, onOpen
 
 /* ------------------------------------------------------------- Timetable */
 
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun TimetableScreen(res: Resource<List<Period>>, onRefresh: () -> Unit, header: @Composable () -> Unit) {
     val today = (java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("Asia/Karachi")).get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7 + 1
