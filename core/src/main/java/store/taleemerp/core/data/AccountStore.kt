@@ -104,4 +104,11 @@ class AccountStore(private val context: Context, private val cipher: TokenCipher
     }
 
     suspend fun lastSchool(): String? = context.store.data.first()[lastSchoolKey]
+
+    /** The child last chosen by a parent with several children (per school account). */
+    fun selectedChild(accountKey: String): Flow<Long?> = context.store.data.map { it[stringPreferencesKey("child:$accountKey")]?.toLongOrNull() }
+
+    suspend fun setSelectedChild(accountKey: String, childId: Long) {
+        context.store.edit { it[stringPreferencesKey("child:$accountKey")] = childId.toString() }
+    }
 }

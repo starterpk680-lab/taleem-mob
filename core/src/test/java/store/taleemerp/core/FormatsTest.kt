@@ -1,0 +1,34 @@
+package store.taleemerp.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+import store.taleemerp.core.util.Formats
+
+class FormatsTest {
+    @Test
+    fun datesAndMonths() {
+        assertEquals("10 Dec 2026", Formats.date("2026-12-10"))
+        assertEquals("Thu, 10 Dec", Formats.dayShort("2026-12-10"))
+        assertEquals("December 2026", Formats.month("2026-12"))
+        assertEquals("2027-01", Formats.shiftMonth("2026-12", 1))
+        assertEquals("2026-11", Formats.shiftMonth("2026-12", -1))
+    }
+
+    @Test
+    fun moneyAndPercent() {
+        assertEquals("Rs 3,750", Formats.money(3750.0))
+        assertEquals("Rs 1,250.5", Formats.money(1250.5))
+        assertEquals("80.6%", Formats.percent(80.6))
+        assertEquals("75%", Formats.percent(75.0))
+        assertEquals("—", Formats.percent(null))
+    }
+
+    @Test
+    fun monthGridStartsOnMonday() {
+        // 1 December 2026 is a Tuesday → one blank cell.
+        val g = Formats.monthGrid("2026-12")
+        assertEquals(null, g[0])
+        assertEquals(1, g[1])
+        assertEquals(32, g.size)
+    }
+}

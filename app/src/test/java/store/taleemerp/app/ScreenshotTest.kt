@@ -20,12 +20,39 @@ import store.taleemerp.app.ui.home.HomeContent
 import store.taleemerp.app.ui.home.HomeUi
 import store.taleemerp.app.ui.home.ShellFrame
 import store.taleemerp.app.ui.login.LoginContent
+import store.taleemerp.app.ui.parent.AttendanceScreen
+import store.taleemerp.app.ui.parent.ChildSwitcher
+import store.taleemerp.app.ui.parent.DiaryScreen
+import store.taleemerp.app.ui.parent.FeesScreen
+import store.taleemerp.app.ui.parent.ParentHome
+import store.taleemerp.app.ui.parent.ResultsScreen
 import store.taleemerp.app.ui.login.LoginState
 import store.taleemerp.app.ui.school.FindSchoolContent
 import store.taleemerp.app.ui.school.FindSchoolState
 import store.taleemerp.core.designsystem.TaleemTheme
 import store.taleemerp.core.designsystem.ThemeMode
+import store.taleemerp.core.data.Resource
+import store.taleemerp.core.network.AttendanceMonth
 import store.taleemerp.core.network.Child
+import store.taleemerp.core.network.ChildSummaryBlock
+import store.taleemerp.core.network.DayMark
+import store.taleemerp.core.network.DiaryItem
+import store.taleemerp.core.network.ExamResult
+import store.taleemerp.core.network.FeeTotals
+import store.taleemerp.core.network.FeesPage
+import store.taleemerp.core.network.HomeworkItem
+import store.taleemerp.core.network.Invoice
+import store.taleemerp.core.network.InvoiceLine
+import store.taleemerp.core.network.LastPaid
+import store.taleemerp.core.network.LatestResult
+import store.taleemerp.core.network.Modules
+import store.taleemerp.core.network.NoticeItem
+import store.taleemerp.core.network.Period
+import store.taleemerp.core.network.PortalSummary
+import store.taleemerp.core.network.Receipt
+import store.taleemerp.core.network.SubjectMark
+import store.taleemerp.core.network.SummaryChild
+import store.taleemerp.core.network.Totals
 import store.taleemerp.core.network.Me
 import store.taleemerp.core.network.MeSchool
 import store.taleemerp.core.network.MeUser
@@ -72,6 +99,49 @@ class ScreenshotTest {
         compose.onRoot().captureRoboImage("screenshots/$name.png")
     }
 
+    private val today = store.taleemerp.core.util.Formats.today()
+    private val diary = listOf(
+        DiaryItem(1, today, "Mathematics", "Fractions", "Exercise 3.1 done in class. Revise page 34 at home.", "Imran Qureshi"),
+        DiaryItem(2, today, "English", null, "Reading: The Lion and the Mouse. Learn new words on page 12.", "Hina Shah"),
+        DiaryItem(3, "2026-12-09", "Urdu", null, "Imla practice. Write 10 words three times.", "Sana Malik"),
+    )
+    private val summary = PortalSummary(
+        child = SummaryChild(11, "Ahmed Raza", "AN-0012", "Class 5 – A"),
+        modules = Modules(fees = true, exams = true, homework = true, notices = true),
+        today = today,
+        summary = ChildSummaryBlock(Totals(present = 6, absent = 1, leave = 1, total = 8, percent = 75.0, today = "present"), FeeTotals(3750.0, 0.0, "2026-12-15", LastPaid("2026-11-08", 3750.0)), LatestResult("First term exam", 80.6, "A", "pass", 2)),
+        timetableToday = listOf(Period(4, 1, "Period 1", "08:00–08:40", "Islamiyat", "Sana Malik"), Period(4, 2, "Period 2", "08:40–09:20", "English", "Hina Shah"), Period(4, 3, "Period 3", "09:20–10:00", "Mathematics", "Imran Qureshi")),
+        homeworkDue = listOf(HomeworkItem(5, "Exercise 4.2, questions 1–10", "Show all working.", "Mathematics", today, today)),
+        homeworkDueCount = 1,
+        diary = diary.take(2),
+        notices = listOf(NoticeItem(1, "Winter vacation", "The school will remain closed from 22 December to 31 December.", today, true)),
+    )
+    private val attendance = AttendanceMonth(
+        month = "2026-12",
+        days = mapOf("2026-12-01" to DayMark("present"), "2026-12-02" to DayMark("present"), "2026-12-03" to DayMark("absent"), "2026-12-04" to DayMark("present"), "2026-12-05" to DayMark("late"), "2026-12-07" to DayMark("present"), "2026-12-08" to DayMark("leave"), "2026-12-09" to DayMark("present")),
+        monthTotals = Totals(present = 5, absent = 1, late = 1, leave = 1, total = 8, percent = 75.0),
+        sessionTotals = Totals(present = 140, absent = 6, late = 3, leave = 4, total = 153, percent = 93.5),
+        session = "2026-27",
+        today = "2026-12-10",
+    )
+    private val result = ExamResult(1, "First term exam", "2026-27", "2026-10-31", 403.0, 500.0, 80.6, "A", "pass", 2, 2, null, listOf(
+        SubjectMark("English", 100.0, 87.0, grade = "A", pass = true), SubjectMark("Mathematics", 100.0, 87.0, grade = "A", pass = true),
+        SubjectMark("Urdu", 100.0, 74.0, grade = "B", pass = true), SubjectMark("General Science", 100.0, 31.0, grade = "F", pass = false), SubjectMark("Islamiyat", 100.0, null, absent = true),
+    ))
+    private val fees = FeesPage(
+        FeeTotals(3750.0, 3750.0, "2026-12-10", LastPaid("2026-11-08", 3750.0)),
+        listOf(Invoice(17, "INV-000017", "Monthly fee · December 2026", "2026-12", "2026-12-10", 3750.0, 0.0, 3750.0, "overdue", listOf(InvoiceLine("Tuition fee", 3750.0))), Invoice(1, "INV-000001", "Monthly fee · November 2026", "2026-11", "2026-11-10", 3750.0, 3750.0, 0.0, "paid")),
+        listOf(Receipt("RCP-1", "RCP-000001", "2026-11-08", 3750.0, "JazzCash")),
+    )
+    private val kids = listOf(Child(11, "Ahmed Raza", "AN-0012", "Class 5 – A"), Child(12, "Sara Raza", "AN-0031", "Class 2 – B"))
+    private val header: @Composable () -> Unit = { ChildSwitcher(kids, 11) {} }
+
+    @Composable
+    private fun parentFrame(selected: String, body: @Composable () -> Unit) {
+        val items = RoleNav.items("parent", false, parent.permissions, parent.school.modules)
+        ShellFrame(items, selected, {}, online = true, schoolName = parent.school.name, schoolLogo = null) { _, _ -> body() }
+    }
+
     @Composable
     private fun home(me: Me) {
         val items = RoleNav.items(me.user.userType, me.user.isOwner, me.permissions, me.school.modules)
@@ -91,10 +161,25 @@ class ScreenshotTest {
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun parentHome_tallPhone() = shot("03_parent_home_tall_phone") { home(parent) }
+    fun parentHome_tallPhone() = shot("03_parent_home_tall_phone") { parentFrame("home") { ParentHome(Resource(summary), false, {}, {}, {}, header) } }
 
     @Test @Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
-    fun parentHome_dark() = shot("04_parent_home_dark", dark = true) { home(parent) }
+    fun parentHome_dark() = shot("04_parent_home_dark", dark = true) { parentFrame("home") { ParentHome(Resource(summary), false, {}, {}, {}, header) } }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun attendance_smallPhone() = shot("09_attendance_calendar") { parentFrame("attendance") { AttendanceScreen(Resource(attendance), "2026-12", {}, {}, header) } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun results_tallPhone() = shot("10_results") { parentFrame("results") { ResultsScreen(Resource(listOf(result)), {}, header) } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun fees_tallPhone() = shot("11_fees") { parentFrame("fees") { FeesScreen(Resource(fees), {}, header) } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun diary_offlineSaved() = shot("12_diary_offline") { parentFrame("diary") { DiaryScreen(Resource(diary, error = "No internet connection.", savedAt = System.currentTimeMillis() - 3_600_000, fromCache = true), true, {}, {}, {}, header) } }
+
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun parentHome_tablet() = shot("13_parent_home_tablet") { parentFrame("home") { ParentHome(Resource(summary), true, {}, {}, {}, header) } }
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
     fun ownerHome_smallPhone() = shot("05_owner_home_small_phone") { home(owner) }

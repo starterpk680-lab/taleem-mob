@@ -13,7 +13,7 @@ class RoleNavTest {
     @Test
     fun parentSeesFamilyScreensOnlyForEnabledModules() {
         val items = RoleNav.items("parent", false, listOf("portal.access"), listOf("fees", "portal")).map { it.key }
-        assertEquals(listOf("home", "diary", "attendance", "fees", "notices", "profile"), items)
+        assertEquals(listOf("home", "diary", "attendance", "fees", "timetable", "profile"), items)
     }
 
     @Test
