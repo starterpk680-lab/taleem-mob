@@ -21,6 +21,13 @@ android {
         versionName = "1.0.0"
         buildConfigField("String", "API_BASE_URL", "\"${(project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.store/"}\"")
         vectorDrawables.useSupportLibrary = true
+        // Firebase (instant notifications). These identify the app to Firebase; they are not secrets,
+        // but they live in GitHub secrets / gradle properties so each build can point at its own project.
+        // Left empty, the app works normally without phone pushes and says so in Profile.
+        fun prop(name: String) = (project.findProperty(name) as String?) ?: System.getenv(name) ?: ""
+        listOf("FIREBASE_API_KEY", "FIREBASE_APP_ID", "FIREBASE_PROJECT_ID", "FIREBASE_SENDER_ID").forEach { key ->
+            buildConfigField("String", key, "\"${prop(key).replace("\"", "")}\"")
+        }
     }
 
     signingConfigs {
@@ -84,6 +91,8 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.compose.material3.window.size)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)

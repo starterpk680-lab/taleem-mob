@@ -9,6 +9,7 @@ import store.taleemerp.core.network.Device
 import store.taleemerp.core.network.LoginRequest
 import store.taleemerp.core.network.Me
 import store.taleemerp.core.network.PasswordRequest
+import store.taleemerp.core.network.PushTokenRequest
 import store.taleemerp.core.network.School
 import store.taleemerp.core.network.TaleemApi
 import store.taleemerp.core.network.apiCall
@@ -120,6 +121,30 @@ class SessionRepository(
     suspend fun devices(): Result<List<Device>> = apiCall { api.devices().data }
 
     suspend fun signOutDevice(id: Long): Result<Unit> = apiCall { api.signOutDevice(id); Unit }
+
+    /**
+     * Tells every school account's server this phone's Firebase address, so
+     * notifications of all the person's schools arrive. Accounts that already
+     * have it are skipped; failures are tried again at the next start.
+     * Returns how many accounts were updated.
+     */
+    suspend fun registerPush(fcmToken: String): Int {
+        var n = 0
+        for (a in store.all()) {
+            if (a.pushToken == fcmToken) continue
+            val token = store.tokenOf(a) ?: continue
+            apiCall { api.pushToken("Bearer $token", PushTokenRequest(fcmToken)) }.getOrNull() ?: continue
+            store.update(a.key) { it.copy(pushToken = fcmToken) }
+            n++
+        }
+        if (n > 0 && _me.value != null) _me.value = _me.value?.let { it.copy(push = it.push.copy(registered = true)) }
+        return n
+    }
+
+    /** The server no longer has this phone's address for the active account (e.g. another person signed in on it): send it again next time. */
+    suspend fun markPushStale() {
+        store.active()?.let { a -> if (a.pushToken != null) store.update(a.key) { it.copy(pushToken = null) } }
+    }
 
     suspend fun switchTo(key: String) {
         store.setActive(key)

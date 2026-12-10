@@ -16,6 +16,8 @@ import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Key
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.NotificationsOff
 import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
@@ -103,6 +105,28 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
                 }
             }
 
+            Section("Notifications") {
+                val allowed = store.taleemerp.app.ui.notifications.rememberNotificationsAllowed()
+                val context = androidx.compose.ui.platform.LocalContext.current
+                val problem = store.taleemerp.app.ui.notifications.pushProblem(store.taleemerp.app.push.PushManager.inBuild, me?.push, allowed)
+                ListItem(
+                    headlineContent = { Text(if (problem == null) "Instant notifications are on" else "Instant notifications are off") },
+                    supportingContent = {
+                        Text(
+                            when (problem) {
+                                null -> "Diary, homework and notices arrive the moment the school sends them. Choose which kinds make a sound in phone settings."
+                                store.taleemerp.app.ui.notifications.PushProblem.PermissionOff -> "Notifications are turned off for this app on your phone."
+                                store.taleemerp.app.ui.notifications.PushProblem.ServerNotSetUp -> "The school's server has not switched on phone notifications yet."
+                                store.taleemerp.app.ui.notifications.PushProblem.NotInBuild -> "This version of the app was built without notifications."
+                            },
+                        )
+                    },
+                    leadingContent = { Icon(if (problem == null) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff, null) },
+                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+                    modifier = Modifier.clickable { store.taleemerp.app.ui.notifications.openAppNotificationSettings(context) },
+                )
+            }
+
             Section("Security") {
                 ListItem(
                     headlineContent = { Text("Change password") },
@@ -116,7 +140,7 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
                 ui.devices?.forEach { d ->
                     ListItem(
                         headlineContent = { Text(d.deviceModel ?: d.name) },
-                        supportingContent = { Text(listOfNotNull(d.osVersion, d.appVersion?.let { "App $it" }, if (d.current) "This phone" else null).joinToString(" · ")) },
+                        supportingContent = { Text(listOfNotNull(d.osVersion, d.appVersion?.let { "App $it" }, if (d.push) "Notifications on" else null, if (d.current) "This phone" else null).joinToString(" · ")) },
                         leadingContent = { Icon(Icons.Outlined.PhoneAndroid, null) },
                         trailingContent = { if (!d.current) TextButton(onClick = { vm.signOutDevice(d.id) }) { Text("Sign out") } },
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),

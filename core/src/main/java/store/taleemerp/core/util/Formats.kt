@@ -80,6 +80,24 @@ object Formats {
         else -> "Good evening"
     }
 
+    /** Server time like 2026-12-10T10:00:00+00:00 (or …Z) to milliseconds. Works on Android 6 (no java.time). */
+    fun isoMillis(iso: String?): Long? {
+        if (iso == null || iso.length < 19) return null
+        return runCatching {
+            val base = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.ENGLISH).apply { timeZone = TimeZone.getTimeZone("UTC") }.parse(iso.substring(0, 19))!!.time
+            val rest = iso.substring(19).substringAfter('.', iso.substring(19)).trimStart('0', '1', '2', '3', '4', '5', '6', '7', '8', '9')
+            val offset = when {
+                rest.isEmpty() || rest == "Z" -> 0L
+                rest.length >= 6 && (rest[0] == '+' || rest[0] == '-') -> {
+                    val sign = if (rest[0] == '-') -1 else 1
+                    sign * (rest.substring(1, 3).toLong() * 60 + rest.substring(4, 6).toLong()) * 60_000
+                }
+                else -> 0L
+            }
+            base - offset
+        }.getOrNull()
+    }
+
     /** "Updated 5 min ago" style text for saved data. */
     fun ago(millis: Long?, now: Long = System.currentTimeMillis()): String {
         if (millis == null) return ""

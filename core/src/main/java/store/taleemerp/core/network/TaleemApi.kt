@@ -6,6 +6,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.Header
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -35,4 +36,14 @@ interface TaleemApi {
 
     @DELETE("api/v1/devices/{id}")
     suspend fun signOutDevice(@Path("id") id: Long): MessageResponse
+
+    /** Saves this phone's Firebase address on the sign-in whose token is given (each school account has its own). */
+    @PUT("api/v1/devices/current/push-token")
+    suspend fun pushToken(@Header("Authorization") bearer: String, @Body body: PushTokenRequest): PushResponse
+
+    @DELETE("api/v1/devices/current/push-token")
+    suspend fun forgetPushToken(): PushResponse
+
+    @POST("api/v1/notifications/read")
+    suspend fun markRead(@Body body: ReadRequest): ReadResponse
 }

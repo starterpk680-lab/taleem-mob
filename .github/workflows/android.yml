@@ -16,6 +16,12 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
+    # Firebase app ids for instant notifications (empty = app builds without pushes).
+    env:
+      FIREBASE_API_KEY: ${{ secrets.FIREBASE_API_KEY }}
+      FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
+      FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+      FIREBASE_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
     steps:
       - uses: actions/checkout@v4
 

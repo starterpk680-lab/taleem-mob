@@ -8,6 +8,9 @@ import coil.disk.DiskCache
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import store.taleemerp.app.push.OpenRequest
+import store.taleemerp.app.push.PushManager
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import okhttp3.OkHttpClient
@@ -32,6 +35,7 @@ class TaleemApp : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.push.start()
     }
 
     /** Images (school logos, student photos) share the API client, so the sign-in token is sent and the cache is reused. */
@@ -91,4 +95,13 @@ class AppContainer(app: Application) {
     )
 
     val handInFiles = HandInFiles(app, drafts)
+
+    /** Instant notifications (Firebase). */
+    val push = PushManager(app, session, scope)
+
+    /** A notification was tapped: which school, screen and child to open. */
+    val openRequests = MutableStateFlow<OpenRequest?>(null)
+
+    /** A push arrived while the app was open (screens refresh quietly). */
+    val pushArrived = MutableSharedFlow<String>(extraBufferCapacity = 4)
 }

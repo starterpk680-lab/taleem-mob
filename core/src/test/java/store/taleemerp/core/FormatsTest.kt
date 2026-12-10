@@ -31,4 +31,13 @@ class FormatsTest {
         assertEquals(1, g[1])
         assertEquals(32, g.size)
     }
+
+    @Test
+    fun serverTimesAreReadWithTheirOffset() {
+        val utc = Formats.isoMillis("2026-12-10T10:00:00+00:00")!!
+        assertEquals(utc, Formats.isoMillis("2026-12-10T15:00:00+05:00"))
+        assertEquals(utc, Formats.isoMillis("2026-12-10T10:00:00Z"))
+        assertEquals(utc, Formats.isoMillis("2026-12-10T10:00:00.000000Z"))
+        assertEquals(null, Formats.isoMillis("bad"))
+    }
 }

@@ -67,7 +67,43 @@ data class Me(
     val branches: Branches = Branches(),
     val subscription: Subscription = Subscription(),
     val children: List<Child> = emptyList(),
+    val push: PushStatus = PushStatus(),
 )
+
+/** available: the school's server can send phone notifications; registered: this sign-in has the phone's push address. */
+@Serializable
+data class PushStatus(val available: Boolean = false, val registered: Boolean = false)
+
+@Serializable
+data class PushTokenRequest(val token: String)
+
+@Serializable
+data class PushResponse(val push: PushStatus = PushStatus())
+
+@Serializable
+data class NotificationItem(
+    val id: Long,
+    val type: String,
+    val title: String,
+    val body: String? = null,
+    val url: String? = null,
+    val child: Long? = null,
+    val read: Boolean = false,
+    @SerialName("created_at") val createdAt: String? = null,
+)
+
+@Serializable
+data class NotificationsPage(
+    val data: List<NotificationItem> = emptyList(),
+    val unread: Int = 0,
+    @SerialName("next_before_id") val nextBeforeId: Long? = null,
+)
+
+@Serializable
+data class ReadRequest(val ids: List<Long>? = null)
+
+@Serializable
+data class ReadResponse(val marked: Int = 0, val unread: Int = 0)
 
 @Serializable
 data class MeUser(
@@ -131,6 +167,7 @@ data class Device(
     @SerialName("last_used_at") val lastUsedAt: String? = null,
     @SerialName("created_at") val createdAt: String? = null,
     val current: Boolean = false,
+    val push: Boolean = false,
 )
 
 /** Laravel error body: { message, errors: { field: [..] } }. */

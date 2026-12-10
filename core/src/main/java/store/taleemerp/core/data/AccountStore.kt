@@ -35,6 +35,8 @@ data class Account(
     val meJson: String? = null,
     val meEtag: String? = null,
     val branchId: Long? = null,
+    /** The phone's Firebase address last saved on the server for this account. */
+    val pushToken: String? = null,
 )
 
 class AccountStore(private val context: Context, private val cipher: TokenCipher = TokenCipher()) {
