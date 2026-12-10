@@ -227,6 +227,7 @@ class ScreenshotTest {
         parentFrame("homework") { HomeworkScreen(Resource(handInItems), {}, {}, header, pending = setOf(21L), onHandIn = {}) }
     }
 
+    @Composable
     private fun sheet(ui: HandInUi) = HandInSheet(ui, {}, {}, {}, {}, {}, {}, {})
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
