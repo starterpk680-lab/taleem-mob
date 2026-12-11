@@ -17,6 +17,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
+    <!-- Google's code scanner module is downloaded by Play services when first needed. -->
     <application
         android:name=".GatewayApp"
         android:allowBackup="false"
@@ -37,6 +38,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- The QR on the website is a link like https://taleemerp.store/sms-pair?c=12345678 -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="${pairHost}" android:path="/sms-pair" />
+            </intent-filter>
         </activity>
 
         <service
@@ -47,6 +55,8 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Sends the school's SMS (attendance alerts, fee reminders) from this phone's SIM while the school uses it as its SMS phone." />
         </service>
+
+        <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
 
         <receiver android:name=".SmsResultReceiver" android:exported="false" />
 

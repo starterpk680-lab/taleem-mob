@@ -5,6 +5,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -18,12 +19,14 @@ class GatewayLogicTest {
 
     @After fun tearDown() { server.shutdown() }
 
-    @Test fun school_address_is_understood_however_it_is_typed() {
-        assertEquals("al-noor", GatewayText.schoolSlug("al-noor"))
-        assertEquals("al-noor", GatewayText.schoolSlug("  Al-Noor "))
-        assertEquals("al-noor", GatewayText.schoolSlug("https://taleemerp.store/s/al-noor/"))
-        assertEquals("al-noor", GatewayText.schoolSlug("taleemerp.store/s/al-noor?x=1"))
-        assertEquals("al-noor", GatewayText.schoolSlug("al-noor.taleemerp.store"))
+    @Test fun code_is_read_from_the_qr_link_or_typed_text() {
+        assertEquals("90148174", GatewayText.codeFrom("https://taleemerp.store/sms-pair?c=90148174"))
+        assertEquals("90148174", GatewayText.codeFrom("https://taleemerp.store/sms-pair?x=1&c=90148174"))
+        assertEquals("90148174", GatewayText.codeFrom("9014 8174"))
+        assertEquals("90148174", GatewayText.codeFrom(" 9014-8174 "))
+        assertNull(GatewayText.codeFrom("https://example.com/menu"))
+        assertNull(GatewayText.codeFrom("123456")) // old 6-digit codes are not used any more
+        assertNull(GatewayText.codeFrom("https://taleemerp.store/sms-pair?c=901481745"))
     }
 
     @Test fun android_results_become_plain_reasons() {
@@ -47,12 +50,13 @@ class GatewayLogicTest {
     @Test fun pairing_and_collecting_talk_to_the_school_correctly() = runBlocking {
         val api = GatewayApi(server.url("/").toString())
         server.enqueue(MockResponse().setResponseCode(201).setBody("""{"token":"gw_abc","phone":{"id":4,"name":"Samsung A12"},"school":{"name":"Al-Noor","slug":"al-noor"},"poll_seconds":30}"""))
-        val r = api.pair(PairRequest("al-noor", "123456", DeviceInfo("Samsung", "A12", "11", "1.0"), listOf(SimInfo(0, "Jazz"), SimInfo(1, "Zong"))))
+        val r = api.pair(PairRequest("90148174", DeviceInfo("Samsung", "A12", "11", "1.0"), listOf(SimInfo(0, "Jazz"), SimInfo(1, "Zong"))))
         assertEquals("gw_abc", r.token)
         val sent = server.takeRequest()
         assertEquals("/api/v1/gateway/pair", sent.path)
         val body = sent.body.readUtf8()
-        assertTrue(body.contains("\"code\":\"123456\"") && body.contains("\"carrier\":\"Zong\"") && body.contains("\"app_version\":\"1.0\""))
+        assertTrue(body.contains("\"code\":\"90148174\"") && body.contains("\"carrier\":\"Zong\"") && body.contains("\"app_version\":\"1.0\""))
+        assertFalse(body.contains("school")) // the code alone finds the school
 
         server.enqueue(MockResponse().setBody("""{"jobs":[{"id":9,"to":"+923001112233","body":"Ahmed was absent today.","segments":1,"sim_slot":1}],"school":"Al-Noor","paused":false,"active":true,"daily_limit":200,"sent_today":3,"waiting":1,"sim_slot":1,"poll_seconds":5}"""))
         val j = api.jobs("gw_abc", 10)
@@ -65,11 +69,18 @@ class GatewayLogicTest {
         assertTrue(server.takeRequest().body.readUtf8().contains("\"status\":\"failed\""))
     }
 
+    @Test fun heartbeat_tells_the_website_when_sms_is_off() = runBlocking {
+        val api = GatewayApi(server.url("/").toString())
+        server.enqueue(MockResponse().setBody("{}"))
+        api.heartbeat("gw_abc", Heartbeat(50, false, "wifi", emptyList(), "1.1", smsAllowed = false))
+        assertTrue(server.takeRequest().body.readUtf8().contains("\"sms_allowed\":false"))
+    }
+
     @Test fun wrong_code_and_removed_phone_are_explained() = runBlocking {
         val api = GatewayApi(server.url("/").toString())
         server.enqueue(MockResponse().setResponseCode(422).setBody("""{"message":"This code is wrong or has expired."}"""))
         try {
-            api.pair(PairRequest("al-noor", "000000", DeviceInfo("a", "b", "c", "d"), emptyList()))
+            api.pair(PairRequest("00000000", DeviceInfo("a", "b", "c", "d"), emptyList()))
             fail()
         } catch (e: GatewayError.Refused) {
             assertTrue(e.message!!.contains("expired"))

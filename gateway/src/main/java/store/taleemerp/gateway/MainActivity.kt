@@ -19,15 +19,25 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import store.taleemerp.core.designsystem.TaleemTheme
 
 class MainActivity : ComponentActivity() {
+    /** A code that arrived from a scanned link (phone camera → "Open with TaleemERP SMS"). */
+    private val linkCode = MutableStateFlow<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        linkCode.value = codeFromIntent(intent)
         val store = GatewayStore(this)
         val phone = PhoneInfo(this)
         val api = GatewayApi(BuildConfig.API_BASE_URL)
@@ -38,65 +48,95 @@ class MainActivity : ComponentActivity() {
                 var refresh by remember { mutableIntStateOf(0) }
                 val live by GatewayService.status.collectAsStateWithLifecycle()
                 var perms by remember { mutableStateOf(permissions()) }
-                androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-                    refresh++
+                var smsDenied by rememberSaveable { mutableStateOf(false) }
+                LifecycleResumeEffect(Unit) {
+                    refresh++ // back from Settings: check permissions and battery again
                     onPauseOrDispose {}
                 }
-                val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { perms = permissions(); refresh++ }
+                LaunchedEffect(refresh) { perms = permissions() }
+                val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+                    perms = permissions()
+                    if (!perms.sms) smsDenied = true
+                    refresh++
+                }
 
                 // The service clears the pairing when the website removes this phone.
                 LaunchedEffect(live.running, live.problem) { pairing = store.pairing() }
 
                 val p = pairing
                 if (p == null) {
-                    var form by remember { mutableStateOf(PairForm(school = store.lastSchool)) }
-                    val sims = remember(refresh, perms) { phone.sims() }
+                    var form by remember { mutableStateOf(PairForm()) }
+                    val connect: (String) -> Unit = connect@{ code ->
+                        if (form.busy) return@connect
+                        form = form.copy(code = code, busy = true, error = null)
+                        scope.launch {
+                            try {
+                                val r = api.pair(PairRequest(code, phone.device(), phone.simInfo()))
+                                val saved = GatewayStore.Pairing(r.token, r.school.slug, r.school.name, r.phone.name)
+                                if (!store.save(saved)) {
+                                    runCatching { api.unpair(r.token) }
+                                    form = form.copy(busy = false, error = "This phone cannot keep the school's key safely. Please use another phone.")
+                                    return@launch
+                                }
+                                store.lastSchool = r.school.slug
+                                pairing = saved
+                                GatewayService.start(this@MainActivity)
+                                // Connected: now ask for SMS (and SIM / notifications) in one go.
+                                if (!permissions().sms) ask.launch(needed())
+                            } catch (e: Exception) {
+                                form = form.copy(busy = false, error = e.message ?: "Could not connect. Try again.")
+                            }
+                        }
+                    }
+                    // Opened from a scanned link: connect straight away.
+                    val fromLink by linkCode.collectAsStateWithLifecycle()
+                    LaunchedEffect(fromLink) { fromLink?.let { linkCode.value = null; connect(it) } }
+
                     PairScreen(
                         form = form,
                         device = phone.device(),
-                        sims = sims,
-                        perms = perms,
-                        onSchool = { form = form.copy(school = it, error = null) },
-                        onCode = { form = form.copy(code = it.filter(Char::isDigit).take(6), error = null) },
-                        onAllow = { ask.launch(needed()) },
+                        sims = remember(refresh, perms) { phone.sims() },
+                        onScan = {
+                            form = form.copy(error = null)
+                            scan(
+                                onCode = { raw ->
+                                    val code = GatewayText.codeFrom(raw)
+                                    if (code == null) form = form.copy(error = "This QR code is not from TaleemERP. On the website open SMS settings → Connect a phone and scan the code shown there.")
+                                    else connect(code)
+                                },
+                                onUnavailable = { form = form.copy(typing = true, error = "The scanner is not available on this phone. Type the 8-digit code instead.") },
+                            )
+                        },
+                        onType = { form = form.copy(typing = true, error = null) },
+                        onCode = { form = form.copy(code = it.filter(Char::isDigit).take(8), error = null) },
                         onConnect = {
-                            val slug = GatewayText.schoolSlug(form.school)
-                            form = when {
-                                slug.length < 3 -> form.copy(error = "Type the school address shown on the website.")
-                                form.code.length != 6 -> form.copy(error = "Type the 6-digit code shown on the website.")
-                                !perms.sms -> form.copy(error = "Allow SMS first, so this phone can send the school's messages.")
-                                else -> form.copy(busy = true, error = null)
-                            }
-                            if (form.busy) scope.launch {
-                                try {
-                                    val r = api.pair(PairRequest(slug, form.code, phone.device(), phone.simInfo()))
-                                    val saved = GatewayStore.Pairing(r.token, r.school.slug, r.school.name, r.phone.name)
-                                    if (!store.save(saved)) {
-                                        form = form.copy(busy = false, error = "This phone cannot store the key safely. Use another phone.")
-                                        runCatching { api.unpair(r.token) }
-                                        return@launch
-                                    }
-                                    store.lastSchool = r.school.slug
-                                    pairing = saved
-                                    GatewayService.start(this@MainActivity)
-                                } catch (e: Exception) {
-                                    form = form.copy(busy = false, error = e.message ?: "Could not connect. Try again.")
-                                }
-                            }
+                            val code = GatewayText.codeFrom(form.code)
+                            if (code == null) form = form.copy(error = "Type all 8 digits of the code shown on the website.") else connect(code)
                         },
                     )
                 } else {
                     var confirmDisconnect by remember { mutableStateOf(false) }
+                    var startBlocked by rememberSaveable { mutableStateOf(false) }
                     StatusScreen(
                         pairing = p,
                         live = live,
                         sims = remember(refresh, perms) { phone.sims() },
                         perms = perms,
+                        smsHelpOpen = smsDenied || startBlocked,
+                        startBlocked = startBlocked && !perms.sms,
                         batteryFree = remember(refresh) { batteryFree() },
                         stopped = store.stopped && !live.running,
-                        onStart = { if (perms.sms) GatewayService.start(this@MainActivity) else ask.launch(needed()) },
+                        onStart = {
+                            if (perms.sms) {
+                                startBlocked = false
+                                GatewayService.start(this@MainActivity)
+                            } else {
+                                startBlocked = true
+                            }
+                        },
                         onStop = { GatewayService.stop(this@MainActivity); refresh++ },
                         onAllow = { ask.launch(needed()) },
+                        onAppInfo = { openAppInfo() },
                         onBattery = { askBattery() },
                         confirmDisconnect = confirmDisconnect,
                         onDisconnect = { confirmDisconnect = true },
@@ -113,12 +153,29 @@ class MainActivity : ComponentActivity() {
                         },
                     )
                 }
-                // Coming back to the app after Settings: re-check what is allowed.
-                LaunchedEffect(refresh) { perms = permissions() }
             }
         }
-        // Paired and not stopped on purpose: make sure sending is running.
-        if (store.pairing() != null && !store.stopped && permissions().sms) GatewayService.start(this)
+        // Paired and not stopped on purpose: make sure it is running (it waits safely if SMS is not allowed yet).
+        if (store.pairing() != null && !store.stopped) GatewayService.start(this)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        codeFromIntent(intent)?.let { linkCode.value = it }
+    }
+
+    private fun codeFromIntent(i: Intent?): String? = i?.data?.takeIf { it.path == "/sms-pair" }?.toString()?.let(GatewayText::codeFrom)
+
+    /** Google's scanner: no camera permission, the scanning screen is supplied by Play services. */
+    private fun scan(onCode: (String) -> Unit, onUnavailable: () -> Unit) {
+        val options = GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_QR_CODE).build()
+        try {
+            GmsBarcodeScanning.getClient(this, options).startScan()
+                .addOnSuccessListener { b -> b.rawValue?.let(onCode) }
+                .addOnFailureListener { onUnavailable() }
+        } catch (_: Exception) {
+            onUnavailable()
+        }
     }
 
     private fun granted(p: String) = ContextCompat.checkSelfPermission(this, p) == PackageManager.PERMISSION_GRANTED
@@ -135,6 +192,10 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
     }.toTypedArray()
 
+    private fun openAppInfo() {
+        runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
+    }
+
     private fun batteryFree(): Boolean = Build.VERSION.SDK_INT < 23 || getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) == true
 
     @SuppressLint("BatteryLife")
@@ -147,4 +208,4 @@ class MainActivity : ComponentActivity() {
 
 data class Perms(val sms: Boolean, val phone: Boolean, val notifications: Boolean)
 
-data class PairForm(val school: String = "", val code: String = "", val busy: Boolean = false, val error: String? = null)
+data class PairForm(val code: String = "", val typing: Boolean = false, val busy: Boolean = false, val error: String? = null)

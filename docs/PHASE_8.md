@@ -59,3 +59,20 @@ This is a second, small app for an Android phone with a SIM and an SMS package. 
 - Screenshots:
   - 40–42: outbox strip and list, including a small phone with large text and dark mode;
   - 90–94: SMS app on a small phone at 150% text, a tall phone, dark mode and a tablet.
+
+## Update: QR pairing, a simpler SMS app, help with SMS permission
+
+- **Connect by QR:**
+  - The website's "Connect a phone" shows a QR code and an 8-digit code.
+  - The app's **Scan QR code** uses Google's code scanner: no camera permission, and almost no app size, because Play services supplies the scanning screen.
+  - **The code alone identifies the school**, so nobody types a school address. The app shows the school or academy name once connected.
+  - Typing the code still works when the scanner is not available.
+  - Scanning the QR with the normal phone camera opens the app if it is installed. Otherwise a small help page on the website explains what to do and offers the download.
+- **SMS permission:**
+  - Connecting no longer waits for permission. Android asks right after connecting.
+  - If SMS is still off, a red card shows "Allow SMS", with steps for when Allow is missing or does nothing: App info → ⋮ → Allow restricted settings → Permissions → SMS → Allow. It also lists the common reasons the permission is off.
+  - Tapping **Start sending** without permission says so and opens these steps.
+  - The phone never collects SMS while permission is off, so they stay safe on the website.
+  - The website's phone card shows "SMS permission is off on this phone".
+- **Look:** one big status (Sending / Needs attention / Stopped) with numbers, plus clearer sections. Plain Compose only, so it stays light on old phones.
+- Website: `bacon/bacon-qr-code` makes the QR on the server as a ~3 KB SVG (installed by `composer install` in `update.sh`).

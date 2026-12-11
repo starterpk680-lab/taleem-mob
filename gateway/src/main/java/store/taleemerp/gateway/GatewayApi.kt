@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit
 
 @Serializable data class SimInfo(val slot: Int, val carrier: String? = null, val number: String? = null)
 
-@Serializable data class PairRequest(val school: String, val code: String, val device: DeviceInfo, val sims: List<SimInfo>)
+@Serializable data class PairRequest(val code: String, val device: DeviceInfo, val sims: List<SimInfo>)
 
 @Serializable data class PairedSchool(val name: String, val slug: String)
 
@@ -25,7 +25,16 @@ import java.util.concurrent.TimeUnit
 
 @Serializable data class PairResponse(val token: String, val phone: PairedPhone, val school: PairedSchool, @SerialName("poll_seconds") val pollSeconds: Int = 30)
 
-@Serializable data class Heartbeat(val battery: Int?, val charging: Boolean?, val network: String?, val sims: List<SimInfo>, @SerialName("app_version") val appVersion: String)
+@Serializable
+data class Heartbeat(
+    val battery: Int?,
+    val charging: Boolean?,
+    val network: String?,
+    val sims: List<SimInfo>,
+    @SerialName("app_version") val appVersion: String,
+    /** Lets the website show "SMS permission is off on this phone". */
+    @SerialName("sms_allowed") val smsAllowed: Boolean,
+)
 
 @Serializable
 data class GatewayState(

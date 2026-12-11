@@ -25,6 +25,8 @@ class PhoneInfo(private val context: Context) {
         appVersion = BuildConfig.VERSION_NAME.take(20),
     )
 
+    fun smsAllowed() = ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
+
     fun canReadSims() = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED
 
     @SuppressLint("MissingPermission")
@@ -71,6 +73,6 @@ class PhoneInfo(private val context: Context) {
 
     fun heartbeat(): Heartbeat {
         val (b, c) = battery()
-        return Heartbeat(b, c, network(), simInfo(), BuildConfig.VERSION_NAME)
+        return Heartbeat(b, c, network(), simInfo(), BuildConfig.VERSION_NAME, smsAllowed())
     }
 }
