@@ -18,8 +18,9 @@ android {
         applicationId = "store.taleemerp.gateway"
         minSdk = 21
         targetSdk = 36
+        // Each release build gets a higher number (CI run number), so a new APK always installs over the old one.
         versionCode = (System.getenv("TALEEM_VERSION_CODE") ?: "1").toInt()
-        versionName = "1.0.0"
+        versionName = "1.0.$versionCode"
         buildConfigField("String", "API_BASE_URL", "\"${(project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.store/"}\"")
         vectorDrawables.useSupportLibrary = true
         // A phone camera scanning the website's QR can open this app directly.

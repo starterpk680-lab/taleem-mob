@@ -44,7 +44,8 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: taleemerp-debug-apk
+          # Test builds: signed with a temporary key, so they do NOT install over the real app. Use website-downloads for phones.
+          name: taleemerp-debug-apk-testing-only
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 30
 
@@ -97,7 +98,35 @@ jobs:
           TALEEM_KEY_ALIAS: ${{ secrets.TALEEM_KEY_ALIAS }}
           TALEEM_KEY_PASSWORD: ${{ secrets.TALEEM_KEY_PASSWORD }}
           TALEEM_VERSION_CODE: ${{ github.run_number }}
-        run: ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease :gateway:assembleRelease
+        run: ./gradlew --no-daemon :app:assembleRelease :gateway:assembleRelease
+
+      # Ready to upload to public_html/downloads/ on the website: the apps check the .json to update themselves.
+      - name: Prepare website downloads
+        if: steps.key.outputs.file != ''
+        env:
+          CODE: ${{ github.run_number }}
+          NOTES: ${{ github.event.head_commit.message }}
+        run: |
+          mkdir -p website/downloads
+          cp app/build/outputs/apk/release/*.apk website/downloads/taleemerp.apk
+          cp gateway/build/outputs/apk/release/*.apk website/downloads/taleem-sms.apk
+          NOTE=$(printf '%s' "$NOTES" | head -n1 | cut -c1-200)
+          for pair in "taleemerp:6.0" "taleem-sms:5.0"; do
+            name="${pair%%:*}"; minv="${pair##*:}"
+            f="website/downloads/$name.apk"
+            jq -n --argjson code "$CODE" --arg name "1.0.$CODE" --arg sha "$(sha256sum "$f" | cut -d' ' -f1)" --argjson size "$(stat -c%s "$f")" \
+                  --arg min "$minv" --arg notes "$NOTE" --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+                  '{version_code:$code, version_name:$name, sha256:$sha, size:$size, min_android:$min, notes:$notes, released_at:$at}' > "website/downloads/$name.json"
+          done
+          ls -la website/downloads
+
+      - name: Upload website downloads
+        if: steps.key.outputs.file != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-downloads
+          path: website/
+          retention-days: 90
 
       - name: Upload release
         if: steps.key.outputs.file != ''
@@ -106,6 +135,5 @@ jobs:
           name: taleemerp-release
           path: |
             app/build/outputs/apk/release/*.apk
-            app/build/outputs/bundle/release/*.aab
             gateway/build/outputs/apk/release/*.apk
           retention-days: 90

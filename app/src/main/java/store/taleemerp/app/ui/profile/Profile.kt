@@ -1,5 +1,7 @@
 package store.taleemerp.app.ui.profile
 
+import kotlinx.coroutines.launch
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -171,12 +173,24 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
                 )
             }
 
-            Text(
-                "TaleemERP ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp),
-            )
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val updater = (context.applicationContext as? store.taleemerp.app.TaleemApp)?.container?.updater
+            val upd by (updater?.state ?: kotlinx.coroutines.flow.MutableStateFlow(store.taleemerp.core.update.UpdateState.Idle)).collectAsStateWithLifecycle()
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            Column(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text("TaleemERP ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (updater != null) {
+                    androidx.compose.material3.TextButton(onClick = { scope.launch { updater.check(force = true) } }, enabled = upd !is store.taleemerp.core.update.UpdateState.Checking) {
+                        Text(
+                            when (upd) {
+                                is store.taleemerp.core.update.UpdateState.Checking -> "Checking…"
+                                is store.taleemerp.core.update.UpdateState.UpToDate -> "You have the latest version · Check again"
+                                else -> "Check for updates"
+                            },
+                        )
+                    }
+                }
+            }
         }
     }
 

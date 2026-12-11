@@ -30,6 +30,9 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import store.taleemerp.core.designsystem.TaleemTheme
+import store.taleemerp.core.update.AppUpdater
+import store.taleemerp.core.update.UpdateCard
+import store.taleemerp.core.update.UpdateState
 
 class MainActivity : ComponentActivity() {
     /** A code that arrived from a scanned link (phone camera → "Open with TaleemERP SMS"). */
@@ -41,15 +44,29 @@ class MainActivity : ComponentActivity() {
         val store = GatewayStore(this)
         val phone = PhoneInfo(this)
         val api = GatewayApi(BuildConfig.API_BASE_URL)
+        // Updates itself from taleemerp.store (not on Play Store): same key, installs over the old version.
+        val updater = AppUpdater(applicationContext, BuildConfig.API_BASE_URL, "sms", BuildConfig.VERSION_CODE, "$packageName.files")
         setContent {
             TaleemTheme {
                 val scope = rememberCoroutineScope()
+                val upd by updater.state.collectAsStateWithLifecycle()
+                LaunchedEffect(Unit) { if (!BuildConfig.DEBUG) updater.check() }
+                val updateCard: @androidx.compose.runtime.Composable () -> Unit = {
+                    UpdateCard(
+                        upd,
+                        onDownload = { r -> scope.launch { updater.download(r) } },
+                        onInstall = { (upd as? UpdateState.Ready)?.let { runCatching { startActivity(updater.installIntent(it.file)) } } },
+                        onAllow = { runCatching { startActivity(updater.permissionIntent()) } },
+                        onDismiss = updater::dismiss,
+                    )
+                }
                 var pairing by remember { mutableStateOf(store.pairing()) }
                 var refresh by remember { mutableIntStateOf(0) }
                 val live by GatewayService.status.collectAsStateWithLifecycle()
                 var perms by remember { mutableStateOf(permissions()) }
                 var smsDenied by rememberSaveable { mutableStateOf(false) }
                 LifecycleResumeEffect(Unit) {
+                    updater.recheckPermission()
                     refresh++ // back from Settings: check permissions and battery again
                     onPauseOrDispose {}
                 }
@@ -113,6 +130,7 @@ class MainActivity : ComponentActivity() {
                             val code = GatewayText.codeFrom(form.code)
                             if (code == null) form = form.copy(error = "Type all 8 digits of the code shown on the website.") else connect(code)
                         },
+                        update = updateCard,
                     )
                 } else {
                     var confirmDisconnect by remember { mutableStateOf(false) }
@@ -151,6 +169,7 @@ class MainActivity : ComponentActivity() {
                                 pairing = null
                             }
                         },
+                        update = updateCard,
                     )
                 }
             }
