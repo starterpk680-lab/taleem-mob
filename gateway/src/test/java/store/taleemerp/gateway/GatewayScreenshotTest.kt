@@ -62,4 +62,16 @@ class GatewayScreenshotTest {
 
     @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
     fun status_tablet() = shot("95_sms_status_tablet") { status()() }
+
+    /** Battery saver: asleep between wake-ups from the website, with the choice of how it runs. */
+    @Test @Config(qualifiers = "w360dp-h1400dp-xhdpi")
+    fun status_asleep_battery_saver() = shot("96_sms_asleep_battery_saver") {
+        StatusScreen(pairing, live.copy(running = false), sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saver = true)
+    }
+
+    /** Battery saver chosen, but the website cannot wake phones yet: it stays on and says why. */
+    @Test @Config(qualifiers = "w360dp-h1400dp-xhdpi")
+    fun status_saver_not_ready() = shot("97_sms_saver_not_ready") {
+        StatusScreen(pairing, live, sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saverBlocked = "The website cannot wake phones yet (phone notifications are not set up there), so it stays on.")
+    }
 }

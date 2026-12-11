@@ -37,12 +37,37 @@ class GatewayStore(private val context: Context) {
         return true
     }
 
-    fun clear() = prefs.edit().clear().apply()
+    /** Forgets the school but keeps the phone's Firebase address and the chosen mode. */
+    fun clear() {
+        val push = pushToken
+        val on = alwaysOn
+        prefs.edit().clear().apply()
+        pushToken = push
+        alwaysOn = on
+    }
 
     /** The person switched sending off on this phone (kept across restarts). */
     var stopped: Boolean
         get() = prefs.getBoolean("stopped", false)
         set(v) = prefs.edit().putBoolean("stopped", v).apply()
+
+    /** Firebase address of this phone, so the website can wake it. */
+    var pushToken: String?
+        get() = prefs.getString("push_token", null)
+        set(v) = prefs.edit().putString("push_token", v).apply()
+
+    /** Stay awake all day instead of sleeping until the school sends SMS. */
+    var alwaysOn: Boolean
+        get() = prefs.getBoolean("always_on", false)
+        set(v) = prefs.edit().putBoolean("always_on", v).apply()
+
+    /** The website said it can wake this phone (Firebase is set up there). */
+    var serverCanWake: Boolean
+        get() = prefs.getBoolean("server_can_wake", false)
+        set(v) = prefs.edit().putBoolean("server_can_wake", v).apply()
+
+    /** Battery saver is in effect: chosen, and both sides can do wake-ups. Otherwise the app stays on. */
+    val saver: Boolean get() = !alwaysOn && !pushToken.isNullOrBlank() && serverCanWake
 
     var lastSchool: String
         get() = prefs.getString("last_school", "").orEmpty()

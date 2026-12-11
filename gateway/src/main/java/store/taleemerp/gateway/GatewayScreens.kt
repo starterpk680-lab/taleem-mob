@@ -26,6 +26,8 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Keyboard
 import androidx.compose.material.icons.outlined.PauseCircle
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.SimCard
 import androidx.compose.material.icons.outlined.Sms
@@ -225,6 +227,13 @@ fun StatusScreen(
     onCancelDisconnect: () -> Unit,
     onConfirmDisconnect: () -> Unit,
     update: @Composable () -> Unit = {},
+    /** Battery saver is in effect (sleeps until the website wakes it). */
+    saver: Boolean = false,
+    /** The person chose "Always on". */
+    alwaysOn: Boolean = false,
+    /** Why battery saver cannot work yet, or null when it can. */
+    saverBlocked: String? = null,
+    onAlwaysOn: (Boolean) -> Unit = {},
 ) = Page {
     val colors = LocalTaleemColors.current
     val s = live.state
@@ -239,6 +248,7 @@ fun StatusScreen(
     val (icon, tint, title, line) = when {
         stopped -> Quad(Icons.Outlined.PauseCircle, MaterialTheme.colorScheme.onSurfaceVariant, "Stopped on this phone", "SMS wait on the website until you start again.")
         problem != null -> Quad(Icons.Outlined.ErrorOutline, colors.warning, "Needs your attention", problem)
+        saver && !live.running -> Quad(Icons.Outlined.Bedtime, colors.success, "Ready · asleep to save battery", "Wakes up by itself when the school sends SMS, then sleeps again. You can close the app.")
         !live.running -> Quad(Icons.Outlined.PauseCircle, MaterialTheme.colorScheme.onSurfaceVariant, "Not running", "Tap Start sending.")
         else -> Quad(Icons.Outlined.CheckCircle, colors.success, "Sending is on", GatewayText.summary(s, live.sentHere))
     }
@@ -269,6 +279,8 @@ fun StatusScreen(
         Notice(Icons.Outlined.BatteryAlert, colors.warning, "Let it run in the background", "Some phones stop apps to save battery. Allow TaleemERP SMS to run without battery limits.", "Allow", onBattery)
     }
 
+    if (perms.sms) RunModeCard(saver, alwaysOn, saverBlocked, onAlwaysOn)
+
     if (perms.sms) ScreenOffHelp()
 
     Section("SIM cards")
@@ -277,7 +289,7 @@ fun StatusScreen(
         Text("Choose the SIM, the daily limit or pause from the website (SMS settings).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
-    if (live.running && !stopped) {
+    if ((live.running || saver) && !stopped) {
         OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Stop sending on this phone") }
     } else {
         BigButton("Start sending", null, onStart)
@@ -292,6 +304,45 @@ fun StatusScreen(
             confirmButton = { TextButton(onClick = onConfirmDisconnect) { Text("Disconnect", color = MaterialTheme.colorScheme.error) } },
             dismissButton = { TextButton(onClick = onCancelDisconnect) { Text("Cancel") } },
         )
+    }
+}
+
+/** Battery saver (sleep until the school sends SMS) or Always on. */
+@Composable
+private fun RunModeCard(saver: Boolean, alwaysOn: Boolean, blocked: String?, onAlwaysOn: (Boolean) -> Unit) {
+    Section("How it runs")
+    SoftCard {
+        ModeRow(
+            selected = !alwaysOn,
+            title = "Battery saver (recommended)",
+            line = "Sleeps and wakes up only when the school sends SMS, like WhatsApp does for a new message.",
+            onClick = { onAlwaysOn(false) },
+        )
+        HorizontalDivider()
+        ModeRow(
+            selected = alwaysOn,
+            title = "Always on",
+            line = "Stays awake and checks every few seconds. Fastest, but uses more battery — keep the phone on charge.",
+            onClick = { onAlwaysOn(true) },
+        )
+        if (!alwaysOn && !saver && blocked != null) {
+            Text(blocked, style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.warning)
+        }
+    }
+}
+
+@Composable
+private fun ModeRow(selected: Boolean, title: String, line: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).clickable(role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        androidx.compose.material3.RadioButton(selected = selected, onClick = null, modifier = Modifier.padding(top = 2.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

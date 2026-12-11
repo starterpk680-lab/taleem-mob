@@ -57,6 +57,15 @@
                 android:value="Sends the school's SMS (attendance alerts, fee reminders) from this phone's SIM while the school uses it as its SMS phone." />
         </service>
 
+        <!-- Silent wake-ups from the website (battery saver), through Firebase like WhatsApp. -->
+        <service
+            android:name=".GatewayMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
 
         <receiver android:name=".SmsResultReceiver" android:exported="false" />

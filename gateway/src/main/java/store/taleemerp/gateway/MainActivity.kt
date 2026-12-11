@@ -170,6 +170,22 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         update = updateCard,
+                        saver = remember(refresh, live) { store.saver },
+                        alwaysOn = remember(refresh) { store.alwaysOn },
+                        saverBlocked = remember(refresh, live) {
+                            when {
+                                !GatewayPush.inBuild -> "This copy of the app cannot receive wake-ups, so it stays on. Install the app from the website's download page."
+                                store.pushToken.isNullOrBlank() -> "Getting ready for wake-ups (needs Google Play services and internet). Until then it stays on."
+                                !store.serverCanWake -> "The website cannot wake phones yet (phone notifications are not set up there), so it stays on."
+                                else -> null
+                            }
+                        },
+                        onAlwaysOn = { on ->
+                            store.alwaysOn = on
+                            refresh++
+                            // Tell the website the new mode; always on starts the service (battery saver lets it stop by itself).
+                            if (!store.stopped && perms.sms) GatewayService.start(this@MainActivity)
+                        },
                     )
                 }
             }
