@@ -101,10 +101,14 @@ class ScreenshotTest {
         subscription = Subscription(status = "trial", expiring = true, daysLeft = 5),
     )
 
-    private fun shot(name: String, dark: Boolean = false, content: @Composable () -> Unit) {
+    /** [fontScale] = the phone's text-size setting (2.0 = largest), to prove nothing is squeezed or cut. */
+    private fun shot(name: String, dark: Boolean = false, fontScale: Float = 1f, content: @Composable () -> Unit) {
         compose.setContent {
-            TaleemTheme(if (dark) ThemeMode.Dark else ThemeMode.Light) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, fontScale)) {
+                TaleemTheme(if (dark) ThemeMode.Dark else ThemeMode.Light) {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
+                }
             }
         }
         compose.onRoot().captureRoboImage("screenshots/$name.png")
@@ -265,5 +269,115 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w360dp-h640dp-night-xhdpi")
     fun notifications_dark_serverNotSetUp() = shot("19_notifications_dark", dark = true) {
         parentFrame("notifications") { NotificationsContent(Resource(notes), true, PushProblem.ServerNotSetUp, {}, {}, {}, {}) }
+    }
+
+    /* Phase 6: teacher app + every screen size and text size */
+
+    private val teacherItems = RoleNav.items("staff", false, listOf("attendance.mark", "timetable.view", "homework.create", "diary.create", "students.view"), listOf("homework", "exams", "communication", "attendance"))
+
+    @Composable
+    private fun teacherFrame(selected: String, body: @Composable () -> Unit) =
+        ShellFrame(teacherItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> body() }
+
+    private val tHome = store.taleemerp.core.network.TeacherHome(
+        date = today, handInsWaiting = 3, diaryToday = 0,
+        registers = listOf(
+            store.taleemerp.core.network.Register(11, "Class 3 A", 32),
+            store.taleemerp.core.network.Register(12, "Class 5 B (Science group)", 28, store.taleemerp.core.network.SheetCounts(present = 25, absent = 2, late = 1)),
+        ),
+        periods = listOf(
+            store.taleemerp.core.network.TeacherPeriod("1", "08:00", "08:40", "Mathematics", "Class 3 A", 11, "12"),
+            store.taleemerp.core.network.TeacherPeriod("3", "09:20", "10:00", "General Science", "Class 5 B", 12),
+        ),
+        can = store.taleemerp.core.network.TeacherCan(attendance = true, diary = true, homework = true),
+    )
+
+    private val roster = store.taleemerp.core.network.RegisterSheet(
+        date = today, section = store.taleemerp.core.network.IdLabel(11, "Class 3 A"),
+        students = listOf(
+            store.taleemerp.core.network.RosterStudent(1, "Ahmed Raza", 1, "Muhammad Raza"),
+            store.taleemerp.core.network.RosterStudent(2, "Ayesha Siddiqa Chaudhry", 2, "Abdul Rehman Chaudhry"),
+            store.taleemerp.core.network.RosterStudent(3, "Bilal Khan", 3, "Imran Khan"),
+            store.taleemerp.core.network.RosterStudent(4, "Fatima Noor", 4, "Noor Ahmed"),
+        ),
+    )
+    private val someMarks = mapOf(1L to "present", 2L to "absent", 3L to "late")
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun teacher_home() = shot("20_teacher_home") {
+        teacherFrame("home") { store.taleemerp.app.ui.teacher.TeacherHomeScreen(Resource(tHome), "Sana Malik", null, {}, {}, {}, {}, {}) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun teacher_register() = shot("21_teacher_register") {
+        teacherFrame("attendance") { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}) }
+    }
+
+    /** Smallest common phone with the biggest text: buttons wrap, names stay whole. */
+    @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
+    fun teacher_register_smallPhone_largestText() = shot("22_register_small_phone_text_200", fontScale = 2f) {
+        teacherFrame("attendance") { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", store.taleemerp.app.ui.teacher.SaveState(error = "Mark every student before saving (1 left)."), null, true, {}, {}, { _, _ -> }, {}, {}, {}) }
+    }
+
+    @Test @Config(qualifiers = "w891dp-h411dp-night-xxhdpi")
+    fun teacher_home_landscape_dark() = shot("23_teacher_home_landscape_dark", dark = true) {
+        teacherFrame("home") { store.taleemerp.app.ui.teacher.TeacherHomeScreen(Resource(tHome), "Sana Malik", "Attendance saved: 25 present, 2 absent, 1 late.", {}, {}, {}, {}, {}) }
+    }
+
+    private val tOptions = store.taleemerp.core.network.TeacherOptions(
+        today = today,
+        diaryClasses = listOf(store.taleemerp.core.network.ClassOption(5, "Class 3", listOf(store.taleemerp.core.network.IdName(11, "A"), store.taleemerp.core.network.IdName(13, "B")))),
+        homeworkClasses = listOf(store.taleemerp.core.network.ClassOption(5, "Class 3", listOf(store.taleemerp.core.network.IdName(11, "A"), store.taleemerp.core.network.IdName(13, "B")))),
+        subjects = listOf(store.taleemerp.core.network.IdName(1, "Mathematics")),
+        submissionTypes = listOf(store.taleemerp.core.network.ValueLabel("none", "No hand-in (checked in class)"), store.taleemerp.core.network.ValueLabel("photo", "Photo of the work")),
+    )
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun teacher_homework_editor() = shot("24_set_homework") {
+        store.taleemerp.app.ui.teacher.HomeworkEditorForm(
+            store.taleemerp.app.ui.teacher.HomeworkEditor(store.taleemerp.core.data.HomeworkDraft(classId = 5, sectionId = 11, subjectId = 1, title = "Exercise 4.2, questions 1–10", assignedOn = today, dueOn = store.taleemerp.core.util.Formats.addDays(today, 1), submissionType = "photo")),
+            tOptions, {}, { }, {}, {},
+        )
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun teacher_diary_editor_largeText() = shot("25_write_diary_text_150", fontScale = 1.5f) {
+        store.taleemerp.app.ui.teacher.DiaryEditorForm(
+            store.taleemerp.app.ui.teacher.DiaryEditor(store.taleemerp.core.data.DiaryDraft(classId = 5, sectionId = 11, subjectId = 1, date = today, body = "Fractions — Exercise 3.1 done in class. Revise page 34 at home.")),
+            tOptions, {}, { }, {}, {},
+        )
+    }
+
+    private val checkData = store.taleemerp.core.network.CheckData(
+        homework = store.taleemerp.core.network.CheckHomework(7, "Write 5 sentences about your school", null, "Class 3", "A", "English", today, "any"),
+        students = listOf(
+            store.taleemerp.core.network.CheckStudent(1, "Ahmed Raza", 1, "A", submission = store.taleemerp.core.network.TeacherSubmission(31, "submitted", "My school is big and clean.", by = "Muhammad Raza")),
+            store.taleemerp.core.network.CheckStudent(2, "Ayesha Siddiqa", 2, "A", status = "done"),
+            store.taleemerp.core.network.CheckStudent(3, "Bilal Khan", 3, "A", submission = store.taleemerp.core.network.TeacherSubmission(32, "returned", "Done", feedback = "Use full stops")),
+        ),
+        counts = store.taleemerp.core.network.SubmissionCounts(waiting = 1, returned = 1, completed = 0, total = 2),
+        canCheck = true,
+    )
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun teacher_check() = shot("26_check_hand_ins") {
+        teacherFrame("homework") { store.taleemerp.app.ui.teacher.CheckScreen(Resource(checkData), mapOf(2L to "late"), store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun teacher_review() = shot("27_review_hand_in") {
+        store.taleemerp.app.ui.teacher.ReviewForm(store.taleemerp.app.ui.teacher.ReviewUi(checkData.students[0], "Good work, check spelling of 'beautiful'."), true, {}, {}, {})
+    }
+
+    /** Tablet: side rail, content kept at a readable width. */
+    @Test @Config(qualifiers = "w1280dp-h800dp-xhdpi")
+    fun teacher_check_tablet() = shot("28_check_tablet") {
+        teacherFrame("homework") { store.taleemerp.app.ui.teacher.CheckScreen(Resource(checkData), emptyMap(), store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}) }
+    }
+
+    /** Parent home on a small phone with large text: stat cards stack instead of squeezing. */
+    @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
+    fun parent_home_smallPhone_largeText() = shot("29_parent_home_small_phone_text_150", fontScale = 1.5f) {
+        parentFrame("home") { ParentHome(Resource(summary), false, {}, {}, {}, header) }
     }
 }

@@ -96,6 +96,13 @@ class AppContainer(app: Application) {
 
     val handInFiles = HandInFiles(app, drafts)
 
+    /** Teacher screens: same saved-copy reading as parents, saving with safe retries. */
+    val teacher = store.taleemerp.core.data.TeacherRepository(
+        portal,
+        store.taleemerp.core.data.ApiWriter(http.newBuilder().writeTimeout(90, java.util.concurrent.TimeUnit.SECONDS).callTimeout(180, java.util.concurrent.TimeUnit.SECONDS).build(), BuildConfig.API_BASE_URL),
+    )
+    val teacherFiles = TeacherFiles(app)
+
     /** Instant notifications (Firebase). */
     val push = PushManager(app, session, scope)
 

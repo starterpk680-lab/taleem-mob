@@ -50,11 +50,11 @@ object RoleNav {
                 NavItem("home", "Dashboard", 1, "dashboard"),
                 NavItem("classes", "My classes", 6, "academics/timetable").takeIf { has(listOf("timetable.view", "attendance.mark")) },
                 NavItem("attendance", "Attendance", 6, "attendance").takeIf { has(listOf("attendance.mark", "attendance.mark_all", "attendance.view")) },
-                NavItem("diary", "Diary", 6, "homework").takeIf { has(listOf("homework.create", "homework.view")) },
+                NavItem("diary", "Diary", 6, "diary").takeIf { has(listOf("diary.create", "diary.view")) },
                 NavItem("homework", "Homework", 6, "homework").takeIf { mod("homework") && has(listOf("homework.create", "homework.view")) },
-                NavItem("students", "Students", 6, "students").takeIf { has(listOf("students.view")) },
-                NavItem("marks", "Marks", 6, "exams").takeIf { mod("exams") && has(listOf("marks.enter", "marks.enter_all")) },
-                NavItem("notices", "Notices", 6, "notices").takeIf { mod("communication") && has(listOf("notices.view", "notices.create")) },
+                NavItem("students", "Students", 9, "students").takeIf { has(listOf("students.view")) },
+                NavItem("marks", "Marks", 9, "exams").takeIf { mod("exams") && has(listOf("marks.enter", "marks.enter_all")) },
+                NavItem("notices", "Notices", 9, "notices").takeIf { mod("communication") && has(listOf("notices.view", "notices.create")) },
             )
             Layout.Admin -> listOfNotNull(
                 NavItem("home", "Dashboard", 1, "dashboard"),
