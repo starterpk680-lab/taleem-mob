@@ -117,6 +117,12 @@ class AppContainer(app: Application) {
     /** Owner / admin screens. */
     val admin = store.taleemerp.core.data.AdminRepository(portal, store.taleemerp.core.data.ApiWriter(http, BuildConfig.API_BASE_URL))
 
+    /** Marks, period attendance, leave, calendar, library, owner views. */
+    val school = store.taleemerp.core.data.SchoolRepository(portal, store.taleemerp.core.data.ApiWriter(http, BuildConfig.API_BASE_URL))
+
+    /** Parent ↔ teacher chat (live; no saved copy). */
+    val chat = store.taleemerp.core.data.ChatRepository(store.taleemerp.core.data.ApiWriter(http, BuildConfig.API_BASE_URL))
+
     /** Instant notifications (Firebase). */
     val push = PushManager(app, session, scope)
 

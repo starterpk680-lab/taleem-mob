@@ -479,4 +479,92 @@ class ScreenshotTest {
     fun outbox_list_dark() = shot("42_outbox_list_dark", dark = true) {
         androidx.compose.material3.Surface { store.taleemerp.app.outbox.OutboxList(waitingItems.take(2), {}, {}, {}, {}) }
     }
+
+    /* ------------------------------------------------------------ Phase 9: chat */
+
+    private val chatThreads = listOf(
+        store.taleemerp.core.network.ChatThread(1, store.taleemerp.core.network.ChatPerson(11, "Ahmed Raza"), store.taleemerp.core.network.ChatPerson(1, "Muhammad Raza"), store.taleemerp.core.network.ChatPerson(5, "Sana Malik"), with = "Sana Malik", lastMessageAt = "${today}T13:55:00+05:00", lastPreview = "Thank you. See you on Monday.", unread = 2, canSend = true),
+        store.taleemerp.core.network.ChatThread(2, store.taleemerp.core.network.ChatPerson(12, "Sara Raza"), store.taleemerp.core.network.ChatPerson(1, "Muhammad Raza"), store.taleemerp.core.network.ChatPerson(6, "Imran Qureshi"), with = "Imran Qureshi", lastMessageAt = "2026-12-08T10:20:00+05:00", lastPreview = "Sara did very well in today's maths test, MashaAllah.", canSend = true),
+    )
+    private val chatMessages = listOf(
+        store.taleemerp.core.network.ChatMessage(1, 1, mine = true, body = "Assalam o Alaikum Miss, Ahmed was not well yesterday, that is why the homework is incomplete.", at = "${today}T13:50:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(2, 5, body = "Walaikum Assalam. No problem, please make sure it is done by Monday.", at = "${today}T13:52:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(3, 1, mine = true, body = "JazakAllah, he is fine now.", at = "${today}T13:54:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(4, 5, body = "Thank you. See you on Monday.", at = "${today}T13:55:00+05:00"),
+    )
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun chat_list_parent() = shot("50_chat_list") {
+        store.taleemerp.app.ui.chat.ChatListScreen(store.taleemerp.app.ui.chat.ChatListUi(chatThreads, loading = false, canStart = true, schoolCanRead = true), "parent", {}, {}, {}, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun chat_conversation() = shot("51_chat_conversation") {
+        store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, chatThreads[0], chatMessages, loading = false, draft = "Ji, we will", pending = listOf(store.taleemerp.app.ui.chat.PendingMessage("k", "Sent without signal"))), {}, {}, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
+    fun chat_conversation_small_large_text_dark() = shot("52_chat_small_text_150_dark", dark = true, fontScale = 1.5f) {
+        store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, chatThreads[0], chatMessages, loading = false), {}, {}, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun chat_owner_reading() = shot("53_chat_owner_reading") {
+        val t = chatThreads[0].copy(with = null, mine = false, canSend = false)
+        store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, t, chatMessages.map { it.copy(mine = false) }, loading = false), {}, {}, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun chat_new_teacher_list() = shot("54_chat_list_teacher_empty") {
+        store.taleemerp.app.ui.chat.ChatListScreen(store.taleemerp.app.ui.chat.ChatListUi(emptyList(), loading = false, canStart = true, canMonitor = true, schoolCanRead = true), "teacher", {}, {}, {}, {}, {})
+    }
+
+    /* ------------------------------------------------------------ Phase 9: marks, periods, leave, calendar, library, reports */
+
+    private val marksSheet = store.taleemerp.core.network.MarksSheet(store.taleemerp.core.network.MarksExam(1, "First term"), store.taleemerp.core.network.MarksPaper(3, "Class 5", "English", 50.0, 20.0, "2026-12-02"), listOf(
+        store.taleemerp.core.network.MarksStudent(11, "Ahmed Raza", 1, "A", 42.0), store.taleemerp.core.network.MarksStudent(12, "Bilal Khan", 2, "A", null, isAbsent = true), store.taleemerp.core.network.MarksStudent(13, "Fatima Noor", 3, "B", null), store.taleemerp.core.network.MarksStudent(14, "Muhammad Abdullah Siddiqui", 4, "B", 38.5),
+    ))
+
+    @Test @Config(qualifiers = "w320dp-h900dp-mdpi")
+    fun marks_entry_small_large_text() = shot("60_marks_entry_small_text_130", fontScale = 1.3f) {
+        store.taleemerp.app.ui.school.MarksEntryScreen(Resource(marksSheet), store.taleemerp.app.ui.school.MarksUi(1, 3, mapOf(13L to store.taleemerp.core.data.MarkEntry(30.0, false))), null, {}, {}, { _, _ -> }, { _, _ -> }, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun marks_papers() = shot("61_marks_papers") {
+        store.taleemerp.app.ui.school.TeacherMarksScreen(Resource(store.taleemerp.core.network.TeacherExams(listOf(store.taleemerp.core.network.TeacherExam(1, "First term", from = "2026-12-01", to = "2026-12-08", papers = listOf(store.taleemerp.core.network.TeacherPaper(3, "Class 5", "English", "2026-12-02", 50.0, 18, 32), store.taleemerp.core.network.TeacherPaper(4, "Class 6", "English", "2026-12-03", 50.0, 0, 28)))))), null, {}, { _, _ -> })
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun period_register() = shot("62_period_register") {
+        val sheet = store.taleemerp.core.network.PeriodSheet("2026-12-10", store.taleemerp.core.network.IdLabel(1, "Class 5 A"), store.taleemerp.core.network.PeriodInfo(2, "Period 2", "08:40–09:20", "Maths"), listOf(store.taleemerp.core.network.PeriodStudent(11, "Ahmed Raza", 1, daily = "present"), store.taleemerp.core.network.PeriodStudent(12, "Bilal Khan", 2, daily = "absent"), store.taleemerp.core.network.PeriodStudent(13, "Sara Ali", 3)), canMark = true)
+        store.taleemerp.app.ui.school.PeriodRegisterScreen(Resource(sheet), store.taleemerp.app.ui.school.PeriodUi(1, 2, "2026-12-10", mapOf(11L to "present", 12L to "absent")), {}, {}, { _, _ -> }, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun leave_teacher() = shot("63_leave") {
+        val page = store.taleemerp.core.network.LeavePage(
+            items = listOf(store.taleemerp.core.network.LeaveItem(1, null, "Casual leave", "2026-12-14", "2026-12-15", 2.0, reason = "Family wedding in Multan", status = "pending", mine = true), store.taleemerp.core.network.LeaveItem(2, null, "Sick leave", "2026-11-03", "2026-11-03", 1.0, reason = "Fever", status = "approved", decidedBy = "Ayesha Khan", mine = true)),
+            me = store.taleemerp.core.network.LeaveMe(1, "Sana Malik", listOf(store.taleemerp.core.network.LeaveBalance("Casual leave", 10.0, 3.0, 2.0, 5.0), store.taleemerp.core.network.LeaveBalance("Sick leave", 8.0, 1.0, 0.0, 7.0), store.taleemerp.core.network.LeaveBalance("Unpaid leave", 0.0, 0.0, 0.0, 0.0, false))),
+            can = store.taleemerp.core.network.LeaveCan(apply = true),
+        )
+        store.taleemerp.app.ui.school.LeaveScreen(Resource(page), null, {}, {}, { _, _, _ -> }, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun calendar_family_dark() = shot("64_calendar_dark", dark = true) {
+        val page = store.taleemerp.core.network.EventsPage("2026-12", listOf(store.taleemerp.core.network.EventItem(1, "Parent-teacher meeting", "ptm", "Meet the class teacher about first-term results.", "2026-12-19", "2026-12-19", "09:00", "12:00", "School hall"), store.taleemerp.core.network.EventItem(2, "Quaid-e-Azam Day", "holiday", null, "2026-12-25", "2026-12-25"), store.taleemerp.core.network.EventItem(3, "Winter vacation", "holiday", null, "2026-12-22", "2026-12-31")), mapOf("holiday" to "Holiday", "ptm" to "Parent-teacher meeting"))
+        store.taleemerp.app.ui.school.CalendarScreen(Resource(page), "2026-12", {}, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun report_table() = shot("65_report_table") {
+        val rows = listOf(
+            kotlinx.serialization.json.buildJsonObject { put("class", kotlinx.serialization.json.JsonPrimitive("Class 1")); put("section", kotlinx.serialization.json.JsonPrimitive("A")); put("boys", kotlinx.serialization.json.JsonPrimitive(18)); put("girls", kotlinx.serialization.json.JsonPrimitive(14)); put("total", kotlinx.serialization.json.JsonPrimitive(32)) },
+            kotlinx.serialization.json.buildJsonObject { put("class", kotlinx.serialization.json.JsonPrimitive("Class 2")); put("section", kotlinx.serialization.json.JsonPrimitive("A")); put("boys", kotlinx.serialization.json.JsonPrimitive(15)); put("girls", kotlinx.serialization.json.JsonPrimitive(17)); put("total", kotlinx.serialization.json.JsonPrimitive(32)) },
+        )
+        val totals = kotlinx.serialization.json.buildJsonObject { put("class", kotlinx.serialization.json.JsonPrimitive("Total")); put("boys", kotlinx.serialization.json.JsonPrimitive(33)); put("girls", kotlinx.serialization.json.JsonPrimitive(31)); put("total", kotlinx.serialization.json.JsonPrimitive(64)) }
+        val cols = listOf(store.taleemerp.core.network.ReportColumn("class", "Class"), store.taleemerp.core.network.ReportColumn("section", "Section"), store.taleemerp.core.network.ReportColumn("boys", "Boys", "number"), store.taleemerp.core.network.ReportColumn("girls", "Girls", "number"), store.taleemerp.core.network.ReportColumn("total", "Total", "number"))
+        store.taleemerp.app.ui.school.ReportScreen(Resource(store.taleemerp.core.network.ReportPage(store.taleemerp.core.network.ReportMeta("student-strength", "Student strength", "Boys and girls in each class and section."), store.taleemerp.core.network.ReportResult(cols, rows, totals))), {}, {})
+    }
 }
