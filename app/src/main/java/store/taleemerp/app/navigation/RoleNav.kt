@@ -57,15 +57,15 @@ object RoleNav {
                 NavItem("notices", "Notices", 9, "notices").takeIf { mod("communication") && has(listOf("notices.view", "notices.create")) },
             )
             Layout.Admin -> listOfNotNull(
-                NavItem("home", "Dashboard", 1, "dashboard"),
+                NavItem("home", "Dashboard", 7, "dashboard"),
                 NavItem("students", "Students", 7, "students").takeIf { has(listOf("students.view")) },
-                NavItem("staff", "Staff", 7, "staff").takeIf { has(listOf("employees.view")) },
                 NavItem("attendance", "Attendance", 7, "attendance").takeIf { has(listOf("attendance.view", "attendance.mark", "attendance.mark_all")) },
-                NavItem("academics", "Academics", 7, "academics/classes").takeIf { has(listOf("classes.view", "sessions.view", "subjects.view")) },
-                NavItem("fees", "Fees", 7, "fees/collect").takeIf { mod("fees") && has(listOf("fees.view", "fees.collect")) },
-                NavItem("exams", "Exams", 7, "exams").takeIf { mod("exams") && has(listOf("exams.view", "results.calculate")) },
-                NavItem("reports", "Reports", 7, "reports").takeIf { has(listOf("reports.view", "fees.reports", "attendance.reports")) },
+                NavItem("fees", "Fees", 7, "fees/collect").takeIf { mod("fees") && has(listOf("fees.view", "fees.collect", "fees.reports")) },
+                NavItem("staff", "Staff", 7, "staff").takeIf { has(listOf("employees.view")) },
                 NavItem("notices", "Notices", 7, "notices").takeIf { mod("communication") && has(listOf("notices.view", "notices.create")) },
+                NavItem("academics", "Academics", 9, "academics/classes").takeIf { has(listOf("classes.view", "sessions.view", "subjects.view")) },
+                NavItem("exams", "Exams", 9, "exams").takeIf { mod("exams") && has(listOf("exams.view", "results.calculate")) },
+                NavItem("reports", "Reports", 9, "reports").takeIf { has(listOf("reports.view", "fees.reports", "attendance.reports")) },
             )
         }
         return all + NavItem("notifications", "Notifications", 4, "") + NavItem("profile", "Profile", 1, "")

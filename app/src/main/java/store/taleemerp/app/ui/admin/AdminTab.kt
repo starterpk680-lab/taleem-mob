@@ -1,0 +1,56 @@
+package store.taleemerp.app.ui.admin
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import store.taleemerp.app.ui.teacher.TeacherTab
+import store.taleemerp.app.ui.teacher.TeacherViewModel
+import store.taleemerp.core.data.Resource
+
+/** Screens the owner/admin app shows itself (the rest open "coming to the app"). */
+val ADMIN_KEYS = setOf("home", "students", "staff", "attendance", "fees", "notices")
+
+@Composable
+fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name: String?, schoolName: String?, onOpenTab: (String) -> Unit) {
+    val notice by vm.notice.collectAsStateWithLifecycle()
+    when (key) {
+        "home" -> {
+            val d by vm.dashboard.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { vm.loadDashboard() }
+            AdminHomeScreen(d, name, notice, vm::loadDashboard, onOpenTab)
+        }
+        "students" -> {
+            val res by vm.students.collectAsStateWithLifecycle()
+            val q by vm.query.collectAsStateWithLifecycle()
+            val cls by vm.classFilter.collectAsStateWithLifecycle()
+            val classes by vm.classes.collectAsStateWithLifecycle()
+            val total by vm.studentsTotal.collectAsStateWithLifecycle()
+            val more by vm.studentsMore.collectAsStateWithLifecycle()
+            val open by vm.profileFor.collectAsStateWithLifecycle()
+            val profile by vm.profile.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { if (vm.students.value.data == null) vm.search() }
+            StudentsScreen(res, q, cls, classes, total, more, { vm.search(q = it, debounce = true) }, { vm.search(classId = it) }, { vm.search() }, vm::moreStudents, vm::openStudent)
+            if (open != null) StudentProfileSheet(profile, schoolName) { vm.openStudent(null) }
+        }
+        "staff" -> {
+            val s by vm.staff.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { vm.loadStaff() }
+            StaffScreen(Resource(s.data?.data, s.loading, s.error, s.savedAt, s.fromCache), vm::loadStaff)
+        }
+        // Owners take any register with the same screen teachers use.
+        "attendance" -> if (teacherVm != null) TeacherTab(teacherVm, "attendance", name, onOpenTab)
+        "fees" -> {
+            val f by vm.fees.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { vm.loadFees() }
+            FeesBoardScreen(f, schoolName, vm::loadFees)
+        }
+        "notices" -> {
+            val n by vm.notices.collectAsStateWithLifecycle()
+            val ed by vm.noticeEditor.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { vm.loadNotices() }
+            AdminNoticesScreen(n, notice, vm::loadNotices, vm::newNotice, vm::deleteNotice, vm::open)
+            ed?.let { NoticeEditorSheet(it, n.data, vm::updateNotice, vm::postNotice, vm::closeNotice) }
+        }
+    }
+}

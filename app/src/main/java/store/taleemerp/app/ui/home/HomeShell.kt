@@ -118,6 +118,7 @@ fun HomeShell(
     notifVm: NotificationsViewModel? = null,
     openRequests: MutableStateFlow<OpenRequest?>? = null,
     teacherVm: store.taleemerp.app.ui.teacher.TeacherViewModel? = null,
+    adminVm: store.taleemerp.app.ui.admin.AdminViewModel? = null,
 ) {
     val me by vm.me.collectAsStateWithLifecycle()
     val online by vm.online.collectAsStateWithLifecycle()
@@ -154,6 +155,8 @@ fun HomeShell(
         when {
             key == "notifications" && notifVm != null -> NotificationsScreen(notifVm, me?.push) { n -> openRequests?.value = OpenRequest(me?.school?.slug, n.type, n.child) }
             family && key in store.taleemerp.app.ui.parent.PARENT_KEYS -> store.taleemerp.app.ui.parent.ParentTab(parentVm, key, wide) { selected = it }
+            adminVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Admin && key in store.taleemerp.app.ui.admin.ADMIN_KEYS ->
+                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name) { selected = it }
             teacherVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Teacher && key in store.taleemerp.app.ui.teacher.TEACHER_KEYS ->
                 store.taleemerp.app.ui.teacher.TeacherTab(teacherVm, key, me?.user?.name) { selected = it }
             key == "home" -> HomeScreen(vm, items, wide) { selected = it }
