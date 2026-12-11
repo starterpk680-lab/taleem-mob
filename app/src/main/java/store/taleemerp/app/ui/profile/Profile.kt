@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.NotificationsOff
@@ -31,6 +32,9 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Switch
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -125,6 +129,16 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.clickable { store.taleemerp.app.ui.notifications.openAppNotificationSettings(context) },
                 )
+                me?.let { m ->
+                    val r = m.reminders
+                    if (r.evening || r.morning) {
+                        HorizontalDivider()
+                        Text("Homework reminders", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp))
+                        if (r.evening) ReminderSwitch("Evening · ${clock(r.eveningTime)}", if (m.user.userType == "parent" || m.user.userType == "student") "Homework due tomorrow" else "Hand-ins waiting to be checked", m.preferences.remindersEvening) { vm.setReminders(evening = it) }
+                        if (r.morning && (m.user.userType == "parent" || m.user.userType == "student")) ReminderSwitch("Morning · ${clock(r.morningTime)}", "Homework due today", m.preferences.remindersMorning) { vm.setReminders(morning = it) }
+                        ui.prefsError?.let { ErrorNote(it, Modifier.padding(12.dp)) }
+                    }
+                }
             }
 
             Section("Security") {
@@ -185,4 +199,23 @@ private fun Section(title: String?, content: @Composable () -> Unit) {
             Column { content() }
         }
     }
+}
+
+@Composable
+private fun ReminderSwitch(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(subtitle) },
+        leadingContent = { Icon(Icons.Outlined.Alarm, null) },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
+        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+    )
+}
+
+/** "20:00" → "8:00 PM". */
+internal fun clock(hhmm: String): String {
+    val (h, m) = hhmm.split(":").let { (it.getOrNull(0)?.toIntOrNull() ?: 0) to (it.getOrNull(1) ?: "00") }
+    val h12 = if (h % 12 == 0) 12 else h % 12
+    return "$h12:$m ${if (h < 12) "AM" else "PM"}"
 }

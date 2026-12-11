@@ -68,7 +68,28 @@ data class Me(
     val subscription: Subscription = Subscription(),
     val children: List<Child> = emptyList(),
     val push: PushStatus = PushStatus(),
+    val preferences: Preferences = Preferences(),
+    val reminders: ReminderTimes = ReminderTimes(),
 )
+
+/** The person's own switches (all on by default). */
+@Serializable
+data class Preferences(
+    @SerialName("reminders_evening") val remindersEvening: Boolean = true,
+    @SerialName("reminders_morning") val remindersMorning: Boolean = true,
+)
+
+/** The school's reminder settings (Pakistan time, "HH:mm"). */
+@Serializable
+data class ReminderTimes(
+    val evening: Boolean = false,
+    @SerialName("evening_time") val eveningTime: String = "20:00",
+    val morning: Boolean = false,
+    @SerialName("morning_time") val morningTime: String = "06:00",
+)
+
+@Serializable
+data class PreferencesResponse(val preferences: Preferences = Preferences())
 
 /** available: the school's server can send phone notifications; registered: this sign-in has the phone's push address. */
 @Serializable

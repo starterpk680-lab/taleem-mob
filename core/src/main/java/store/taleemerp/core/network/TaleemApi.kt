@@ -46,4 +46,7 @@ interface TaleemApi {
 
     @POST("api/v1/notifications/read")
     suspend fun markRead(@Body body: ReadRequest): ReadResponse
+
+    @PUT("api/v1/me/preferences")
+    suspend fun preferences(@Body body: Preferences): PreferencesResponse
 }
