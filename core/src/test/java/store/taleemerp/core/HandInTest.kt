@@ -67,11 +67,16 @@ class HandInTest {
     }
 
     @Test fun photo_size_math() {
-        assertEquals(2, ImageShrinker.sampleSize(4000, 3000))
-        assertEquals(1, ImageShrinker.sampleSize(1600, 1200))
-        assertEquals(4, ImageShrinker.sampleSize(8000, 6000))
-        assertEquals(1600 to 1200, ImageShrinker.target(2000, 1500))
-        assertEquals(900 to 1600, ImageShrinker.target(1800, 3200))
+        assertEquals(2, ImageShrinker.sampleSize(4000, 3000, 1600))
+        assertEquals(1, ImageShrinker.sampleSize(1600, 1200, 1600))
+        assertEquals(4, ImageShrinker.sampleSize(8000, 6000, 1600))
+        assertEquals(1600 to 1200, ImageShrinker.target(2000, 1500, 1600))
+        assertEquals(900 to 1600, ImageShrinker.target(1800, 3200, 1600))
+        // Default: a 12 MP camera photo keeps 2400 px so a full page stays readable;
+        // a phone screenshot (1080×2400) is not shrunk at all.
+        assertEquals(1, ImageShrinker.sampleSize(4000, 3000))
+        assertEquals(2400 to 1800, ImageShrinker.target(4000, 3000))
+        assertEquals(1080 to 2400, ImageShrinker.target(1080, 2400))
         assertEquals(800 to 600, ImageShrinker.target(800, 600))
     }
 

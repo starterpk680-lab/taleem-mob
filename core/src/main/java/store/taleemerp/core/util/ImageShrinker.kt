@@ -10,14 +10,15 @@ import kotlin.math.max
 import kotlin.math.roundToInt
 
 /**
- * Makes a phone photo small enough to send on a slow connection: longest side
- * 1600 px, JPEG quality 75, turned the right way up (EXIF orientation), with
- * location and other photo details left out. A 4 MB camera photo usually
- * becomes 200–400 KB.
+ * Makes a phone photo small enough to send on a slow connection while keeping
+ * writing readable: longest side 2400 px (a full A4 page at about 200 dpi, so
+ * small print and handwriting stay sharp), JPEG quality 82, turned the right way
+ * up (EXIF orientation), with location and other photo details left out.
+ * A 4 MB camera photo usually becomes 500–900 KB.
  */
 object ImageShrinker {
-    const val MAX_SIDE = 1600
-    const val QUALITY = 75
+    const val MAX_SIDE = 2400
+    const val QUALITY = 82
 
     /** Largest power-of-two step that still keeps the longest side at least [maxSide]. */
     fun sampleSize(width: Int, height: Int, maxSide: Int = MAX_SIDE): Int {
