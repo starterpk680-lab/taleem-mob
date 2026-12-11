@@ -140,6 +140,7 @@ fun TeacherMarksScreen(res: Resource<TeacherExams>, notice: String?, onRefresh: 
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MarksEntryScreen(res: Resource<MarksSheet>, ui: MarksUi, notice: String?, onBack: () -> Unit, onRefresh: () -> Unit, onMark: (Long, String) -> Unit, onAbsent: (Long, Boolean) -> Unit, onSave: () -> Unit) {
     ScreenFrame(res, onRefresh, header = {
@@ -164,7 +165,8 @@ fun MarksEntryScreen(res: Resource<MarksSheet>, ui: MarksUi, notice: String?, on
                     listOfNotNull(s.rollNo?.let { "Roll $it" }, s.section?.let { "Section $it" }).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
                         Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Wraps as whole pieces on narrow screens (never splits "Absent").
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(
                             value = if (absent) "" else text,
                             onValueChange = { v -> text = v; onMark(s.id, v) },
@@ -173,10 +175,10 @@ fun MarksEntryScreen(res: Resource<MarksSheet>, ui: MarksUi, notice: String?, on
                             textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
                             modifier = Modifier.widthIn(min = 88.dp, max = 120.dp).semantics { contentDescription = "Marks for ${s.name}" },
                         )
-                        Text("/ ${Formats.number(d.paper.totalMarks)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f, fill = false)) {
+                        Text("/ ${Formats.number(d.paper.totalMarks)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, softWrap = false)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = absent, enabled = !locked, onCheckedChange = { onAbsent(s.id, it); if (!it) text = "" })
-                            Text("Absent", style = MaterialTheme.typography.labelLarge)
+                            Text("Absent", style = MaterialTheme.typography.labelLarge, softWrap = false, maxLines = 1)
                         }
                     }
                 }
@@ -592,7 +594,10 @@ fun ReportScreen(res: Resource<ReportPage>, onBack: () -> Unit, onRefresh: () ->
         val cols = d.result.columns
         InfoCard {
             Column(Modifier.horizontalScroll(rememberScrollState())) {
-                val width = { c: store.taleemerp.core.network.ReportColumn -> if (c.type == "text") 140.dp else if (c.type == "date") 110.dp else 96.dp }
+                // Each column as wide as its longest value (within limits), so short columns do not push numbers off screen.
+                val all = d.result.rows + listOfNotNull(d.result.totals)
+                val widths = cols.associate { c -> c.key to ((listOf(c.label.length) + all.map { cell(it, c.key, c.type).length }).max() * 9 + 20).coerceIn(56, 200).dp }
+                val width = { c: store.taleemerp.core.network.ReportColumn -> widths.getValue(c.key) }
                 val align = { c: store.taleemerp.core.network.ReportColumn -> if (c.type == "text" || c.type == "date") TextAlign.Start else TextAlign.End }
                 Row { cols.forEach { c -> Text(c.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textAlign = align(c), modifier = Modifier.width(width(c)).padding(6.dp)) } }
                 HorizontalDivider()
