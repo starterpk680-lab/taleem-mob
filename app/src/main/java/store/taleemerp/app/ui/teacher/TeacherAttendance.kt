@@ -19,8 +19,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,6 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -153,18 +152,23 @@ private fun StudentMarkRow(s: RosterStudent, status: String?, statuses: List<Str
                 s.fatherName?.let { Text("s/o $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            statuses.forEach { st ->
-                val color = when (st) { "present" -> c.success; "absent" -> MaterialTheme.colorScheme.error; "late" -> c.warning; else -> MaterialTheme.colorScheme.tertiary }
-                FilterChip(
-                    selected = status == st,
-                    onClick = { if (editable) onMark(st) },
-                    enabled = editable || status == st,
-                    label = { Text(label(st)) },
-                    leadingIcon = { Surface(Modifier.size(20.dp).clip(CircleShape), color = if (status == st) color else color.copy(alpha = 0.15f)) { Box(contentAlignment = Alignment.Center) { Text(short(st), style = MaterialTheme.typography.labelSmall, color = if (status == st) MaterialTheme.colorScheme.surface else color) } } },
-                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = color.copy(alpha = 0.18f)),
-                    modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = "${s.name}: ${label(st)}"; role = Role.RadioButton },
-                )
+        // Equal-width buttons: all four in one row on normal phones, two per row on small phones / large text.
+        store.taleemerp.core.designsystem.ResponsiveGrid(statuses.size, minItemWidth = 76.dp, maxPerRow = 4, spacing = 6.dp) { i, m ->
+            val st = statuses[i]
+            val color = when (st) { "present" -> c.success; "absent" -> MaterialTheme.colorScheme.error; "late" -> c.warning; else -> MaterialTheme.colorScheme.tertiary }
+            val on = status == st
+            Surface(
+                onClick = { if (editable) onMark(st) },
+                enabled = editable,
+                shape = MaterialTheme.shapes.small,
+                color = if (on) color else color.copy(alpha = 0.08f),
+                contentColor = if (on) MaterialTheme.colorScheme.surface else color,
+                border = if (on) null else androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.35f)),
+                modifier = m.heightIn(min = 44.dp).semantics { contentDescription = "${s.name}: ${label(st)}"; role = Role.RadioButton; selected = on },
+            ) {
+                Box(Modifier.padding(horizontal = 4.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
+                    Text(label(st), style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, maxLines = 2, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }
             }
         }
     }

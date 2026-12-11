@@ -179,6 +179,8 @@ fun ShellFrame(
     badges: Map<String, Int> = emptyMap(),
     content: @Composable (key: String, wide: Boolean) -> Unit,
 ) {
+    // Small phone with large text: show only the selected tab's label, so labels are never cut to "Da…".
+    val tight = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f) < 300
     val navIcon: @Composable (String) -> Unit = { key ->
         val n = badges[key] ?: 0
         if (n > 0) BadgedBox(badge = { Badge { Text(if (n > 99) "99+" else n.toString()) } }) { Icon(iconFor(key), null) } else Icon(iconFor(key), null)
@@ -231,6 +233,7 @@ fun ShellFrame(
                                 onClick = { onSelect(item.key) },
                                 icon = { navIcon(item.key) },
                                 label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                alwaysShowLabel = !tight,
                             )
                         }
                         if (more.isNotEmpty()) {
@@ -240,6 +243,7 @@ fun ShellFrame(
                                 onClick = { moreOpen = true },
                                 icon = { if (hidden > 0) BadgedBox(badge = { Badge() }) { Icon(Icons.Outlined.MoreHoriz, null) } else Icon(Icons.Outlined.MoreHoriz, null) },
                                 label = { Text("More") },
+                                alwaysShowLabel = !tight,
                             )
                         }
                     }
