@@ -15,7 +15,7 @@ import store.taleemerp.app.MainActivity
 import store.taleemerp.app.R
 
 /** What a tapped notification should open. */
-data class OpenRequest(val school: String?, val type: String?, val child: Long?) {
+data class OpenRequest(val school: String?, val type: String?, val child: Long?, val thread: Long? = null) {
     /** The app screen for this kind of notification. */
     val screen: String get() = screenFor(type)
 
@@ -28,6 +28,7 @@ data class OpenRequest(val school: String?, val type: String?, val child: Long?)
             "fees" -> "fees"
             "attendance" -> "attendance"
             "reminder" -> "homework"
+            "chat" -> "messages"
             else -> "notifications"
         }
 
@@ -37,7 +38,8 @@ data class OpenRequest(val school: String?, val type: String?, val child: Long?)
             val type = extras.getString("type")
             if (school == null && type == null) return null
             val child = extras.getString("child")?.toLongOrNull() ?: extras.getLong("child", 0L).takeIf { it > 0 }
-            return OpenRequest(school?.takeIf { it.matches(Regex("[a-z0-9][a-z0-9-]{1,58}[a-z0-9]")) }, type?.take(30), child)
+            val thread = extras.getString("thread")?.toLongOrNull()
+            return OpenRequest(school?.takeIf { it.matches(Regex("[a-z0-9][a-z0-9-]{1,58}[a-z0-9]")) }, type?.take(30), child, thread)
         }
     }
 }
@@ -57,6 +59,7 @@ object Notifier {
         Channel("results", "Results", "Published exam results", NotificationManager.IMPORTANCE_HIGH),
         Channel("fees", "Fees", "Fee vouchers and payments", NotificationManager.IMPORTANCE_HIGH),
         Channel("attendance", "Attendance", "Absent or late marks", NotificationManager.IMPORTANCE_HIGH),
+        Channel("chat", "Messages", "Messages from teachers or parents", NotificationManager.IMPORTANCE_HIGH),
         Channel("reminders", "Reminders", "Evening and morning homework reminders", NotificationManager.IMPORTANCE_DEFAULT),
         Channel("outbox", "Sent when back online", "Saves made without internet that were sent later", NotificationManager.IMPORTANCE_LOW),
         Channel("general", "Other", "Everything else from the school", NotificationManager.IMPORTANCE_DEFAULT),
@@ -76,6 +79,7 @@ object Notifier {
         "fees" -> "fees"
         "attendance" -> "attendance"
         "reminder" -> "reminders"
+        "chat" -> "chat"
         else -> "general"
     }
 

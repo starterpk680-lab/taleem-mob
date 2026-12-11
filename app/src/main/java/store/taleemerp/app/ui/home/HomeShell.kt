@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
@@ -100,6 +101,7 @@ fun iconFor(key: String): ImageVector = when (key) {
     "reports" -> Icons.Outlined.BarChart
     "profile" -> Icons.Outlined.AccountCircle
     "notifications" -> Icons.Outlined.Notifications
+    "messages" -> Icons.Outlined.Forum
     else -> Icons.Outlined.Workspaces
 }
 
@@ -122,6 +124,7 @@ fun HomeShell(
     adminVm: store.taleemerp.app.ui.admin.AdminViewModel? = null,
     saver: store.taleemerp.core.data.OfflineSaver? = null,
     outboxSent: kotlinx.coroutines.flow.SharedFlow<Int>? = null,
+    chatVm: store.taleemerp.app.ui.chat.ChatViewModel? = null,
 ) {
     val me by vm.me.collectAsStateWithLifecycle()
     val online by vm.online.collectAsStateWithLifecycle()
@@ -129,6 +132,9 @@ fun HomeShell(
     val outboxAll by (saver?.outbox?.items ?: MutableStateFlow(emptyList())).collectAsStateWithLifecycle()
     val waiting = outboxAll.filter { it.account == activeKey }
     var outboxOpen by rememberSaveable { mutableStateOf(false) }
+    var chatThread by rememberSaveable { mutableStateOf<Long?>(null) }
+    val chatUnreadLive by (chatVm?.unread ?: MutableStateFlow(0)).collectAsStateWithLifecycle()
+    LaunchedEffect(me?.chat?.unread) { me?.chat?.unread?.let { chatVm?.unread?.value = it } }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     // Back online: send at once instead of waiting for Android's next try.
     LaunchedEffect(online, waiting.any { !it.refused }) { if (online && waiting.any { !it.refused }) saver?.kick() }
@@ -138,7 +144,7 @@ fun HomeShell(
     val unread by (notifVm?.unread ?: MutableStateFlow(0)).collectAsStateWithLifecycle()
     val request by (openRequests ?: MutableStateFlow<OpenRequest?>(null)).collectAsStateWithLifecycle()
 
-    val items = me?.let { RoleNav.items(it.user.userType, it.user.isOwner, it.permissions, it.school.modules) }
+    val items = me?.let { RoleNav.items(it.user.userType, it.user.isOwner, it.permissions, it.school.modules, chat = it.chat.enabled && chatVm != null) }
         ?: listOf(NavItem("home", "Home", 1, ""), NavItem("profile", "Profile", 1, ""))
     if (items.none { it.key == selected }) selected = "home"
 
@@ -155,6 +161,7 @@ fun HomeShell(
         }
         openRequests?.value = null
         if (r.type == "outbox") { outboxOpen = true; return@LaunchedEffect }
+        if (r.type == "chat") chatThread = r.thread
         r.child?.let { parentVm.selectChild(it) }
         selected = r.screen.takeIf { k -> items.any { it.key == k } } ?: "notifications".takeIf { k -> items.any { it.key == k } } ?: "home"
         notifVm?.load()
@@ -173,12 +180,13 @@ fun HomeShell(
     }
 
     ShellFrame(
-        items, selected, { selected = it }, online, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread),
+        items, selected, { selected = it }, online, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread, "messages" to chatUnreadLive),
         top = { store.taleemerp.app.outbox.OutboxStrip(waiting, online) { outboxOpen = true } },
     ) { key, wide ->
         val item = items.firstOrNull { it.key == key } ?: items.first()
         val family = me?.user?.userType == "parent" || me?.user?.userType == "student"
         when {
+            key == "messages" && chatVm != null -> store.taleemerp.app.ui.chat.ChatTab(chatVm, me?.user?.userType ?: "parent", chatThread) { chatThread = null }
             key == "notifications" && notifVm != null -> NotificationsScreen(notifVm, me?.push) { n -> openRequests?.value = OpenRequest(me?.school?.slug, n.type, n.child) }
             family && key in store.taleemerp.app.ui.parent.PARENT_KEYS -> store.taleemerp.app.ui.parent.ParentTab(parentVm, key, wide) { selected = it }
             adminVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Admin && key in store.taleemerp.app.ui.admin.ADMIN_KEYS ->

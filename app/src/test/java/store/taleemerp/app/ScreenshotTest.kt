@@ -479,4 +479,43 @@ class ScreenshotTest {
     fun outbox_list_dark() = shot("42_outbox_list_dark", dark = true) {
         androidx.compose.material3.Surface { store.taleemerp.app.outbox.OutboxList(waitingItems.take(2), {}, {}, {}, {}) }
     }
+
+    /* ------------------------------------------------------------ Phase 9: chat */
+
+    private val chatThreads = listOf(
+        store.taleemerp.core.network.ChatThread(1, store.taleemerp.core.network.ChatPerson(11, "Ahmed Raza"), store.taleemerp.core.network.ChatPerson(1, "Muhammad Raza"), store.taleemerp.core.network.ChatPerson(5, "Sana Malik"), with = "Sana Malik", lastMessageAt = "${today}T13:55:00+05:00", lastPreview = "Thank you. See you on Monday.", unread = 2, canSend = true),
+        store.taleemerp.core.network.ChatThread(2, store.taleemerp.core.network.ChatPerson(12, "Sara Raza"), store.taleemerp.core.network.ChatPerson(1, "Muhammad Raza"), store.taleemerp.core.network.ChatPerson(6, "Imran Qureshi"), with = "Imran Qureshi", lastMessageAt = "2026-12-08T10:20:00+05:00", lastPreview = "Sara did very well in today's maths test, MashaAllah.", canSend = true),
+    )
+    private val chatMessages = listOf(
+        store.taleemerp.core.network.ChatMessage(1, 1, mine = true, body = "Assalam o Alaikum Miss, Ahmed was not well yesterday, that is why the homework is incomplete.", at = "${today}T13:50:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(2, 5, body = "Walaikum Assalam. No problem, please make sure it is done by Monday.", at = "${today}T13:52:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(3, 1, mine = true, body = "JazakAllah, he is fine now.", at = "${today}T13:54:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(4, 5, body = "Thank you. See you on Monday.", at = "${today}T13:55:00+05:00"),
+    )
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun chat_list_parent() = shot("50_chat_list") {
+        store.taleemerp.app.ui.chat.ChatListScreen(store.taleemerp.app.ui.chat.ChatListUi(chatThreads, loading = false, canStart = true, schoolCanRead = true), "parent", {}, {}, {}, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun chat_conversation() = shot("51_chat_conversation") {
+        store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, chatThreads[0], chatMessages, loading = false, draft = "Ji, we will", pending = listOf(store.taleemerp.app.ui.chat.PendingMessage("k", "Sent without signal"))), {}, {}, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
+    fun chat_conversation_small_large_text_dark() = shot("52_chat_small_text_150_dark", dark = true, fontScale = 1.5f) {
+        store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, chatThreads[0], chatMessages, loading = false), {}, {}, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun chat_owner_reading() = shot("53_chat_owner_reading") {
+        val t = chatThreads[0].copy(with = null, mine = false, canSend = false)
+        store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, t, chatMessages.map { it.copy(mine = false) }, loading = false), {}, {}, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun chat_new_teacher_list() = shot("54_chat_list_teacher_empty") {
+        store.taleemerp.app.ui.chat.ChatListScreen(store.taleemerp.app.ui.chat.ChatListUi(emptyList(), loading = false, canStart = true, canMonitor = true, schoolCanRead = true), "teacher", {}, {}, {}, {}, {})
+    }
 }

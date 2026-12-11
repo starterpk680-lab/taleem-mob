@@ -23,7 +23,7 @@ object RoleNav {
     }
 
     /** All menu items for this person, in order. "home" is always first and "profile" always last. */
-    fun items(userType: String, isOwner: Boolean, permissions: Collection<String>, modules: Collection<String>): List<NavItem> {
+    fun items(userType: String, isOwner: Boolean, permissions: Collection<String>, modules: Collection<String>, chat: Boolean = false): List<NavItem> {
         val has = { list: List<String> -> isOwner || list.any { it in permissions } }
         val mod = { m: String -> m in modules }
         val all = when (layout(userType, isOwner, permissions)) {
@@ -68,7 +68,14 @@ object RoleNav {
                 NavItem("reports", "Reports", 9, "reports").takeIf { has(listOf("reports.view", "fees.reports", "attendance.reports")) },
             )
         }
-        return all + NavItem("notifications", "Notifications", 4, "") + NavItem("profile", "Profile", 1, "")
+        // Parent ↔ teacher chat (the server says whether the school has it on and this person may use it). Students do not chat.
+        val withChat = if (chat && userType != "student") {
+            val messages = NavItem("messages", "Messages", 9, if (userType == "parent") "portal/chat" else "chat")
+            all.take(2) + messages + all.drop(2)
+        } else {
+            all
+        }
+        return withChat + NavItem("notifications", "Notifications", 4, "") + NavItem("profile", "Profile", 1, "")
     }
 
     /** Phones show 4 tabs + "More"; wider screens show everything in the side rail. */

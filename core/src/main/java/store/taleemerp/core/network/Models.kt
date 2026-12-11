@@ -70,6 +70,15 @@ data class Me(
     val push: PushStatus = PushStatus(),
     val preferences: Preferences = Preferences(),
     val reminders: ReminderTimes = ReminderTimes(),
+    val chat: ChatInfo = ChatInfo(),
+)
+
+/** Parent ↔ teacher chat: only shown while the school has it on and this person may use it. */
+@Serializable
+data class ChatInfo(
+    val enabled: Boolean = false,
+    @SerialName("can_monitor") val canMonitor: Boolean = false,
+    val unread: Int = 0,
 )
 
 /** The person's own switches (all on by default). */

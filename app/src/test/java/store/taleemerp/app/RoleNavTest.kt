@@ -47,4 +47,13 @@ class RoleNavTest {
         // Everyone can reach notifications.
         assertTrue(RoleNav.items("staff", false, emptyList(), emptyList()).any { it.key == "notifications" })
     }
+
+    @Test fun messages_tab_only_when_the_school_has_chat_on_and_never_for_students() {
+        val perms = listOf("portal.access")
+        assertTrue(RoleNav.items("parent", false, perms, listOf("homework"), chat = false).none { it.key == "messages" })
+        val parent = RoleNav.items("parent", false, perms, listOf("homework"), chat = true).map { it.key }
+        assertTrue("messages" in parent.take(4)) // on the bottom bar, not hidden under More
+        assertTrue(RoleNav.items("student", false, perms, listOf("homework"), chat = true).none { it.key == "messages" })
+        assertTrue(RoleNav.items("staff", false, listOf("chat.use", "attendance.mark"), emptyList(), chat = true).any { it.key == "messages" && it.webPath == "chat" })
+    }
 }
