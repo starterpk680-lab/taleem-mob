@@ -269,6 +269,8 @@ fun StatusScreen(
         Notice(Icons.Outlined.BatteryAlert, colors.warning, "Let it run in the background", "Some phones stop apps to save battery. Allow TaleemERP SMS to run without battery limits.", "Allow", onBattery)
     }
 
+    if (perms.sms) ScreenOffHelp()
+
     Section("SIM cards")
     SoftCard {
         SimLines(sims, s?.simSlot ?: sims.firstOrNull()?.slot)
@@ -362,5 +364,56 @@ fun SmsPermissionCard(school: String, helpOpen: Boolean, startBlocked: Boolean, 
                 }
             }
         }
+    }
+}
+
+/** Steps for the phone's own power manager, which can stop the app when the screen is off. */
+internal object ScreenOffSteps {
+    private val tecno = listOf(
+        "Open Phone Master (or Settings → App management) → Auto-start → turn on TaleemERP SMS.",
+        "Settings → Battery → App battery management (or Power saving) → TaleemERP SMS → No restrictions / Allow background running.",
+        "Open recent apps, then pull the TaleemERP SMS card down (or tap its lock) so it is locked.",
+    )
+    private val xiaomi = listOf(
+        "Settings → Apps → TaleemERP SMS → Autostart → on.",
+        "Same page → Battery saver → No restrictions.",
+        "Open recent apps, long-press TaleemERP SMS and tap the lock.",
+    )
+    private val oppo = listOf(
+        "Settings → Battery → App battery management → TaleemERP SMS → allow background activity and auto launch.",
+        "Open recent apps and lock TaleemERP SMS (pull it down or use its menu).",
+    )
+    private val samsung = listOf(
+        "Settings → Battery → Background usage limits → Never sleeping apps → add TaleemERP SMS.",
+        "Make sure TaleemERP SMS is not in Sleeping or Deep sleeping apps.",
+    )
+    private val other = listOf(
+        "Settings → Apps → TaleemERP SMS → Battery → Unrestricted (or allow background use).",
+        "If your phone has an Auto-start or app-lock option, turn it on for TaleemERP SMS.",
+    )
+
+    fun forMaker(maker: String): Pair<String, List<String>> = when (maker.lowercase().trim()) {
+        "tecno", "infinix", "itel", "transsion" -> "TECNO / Infinix / itel" to tecno
+        "xiaomi", "redmi", "poco" -> "Xiaomi / Redmi / POCO" to xiaomi
+        "oppo", "realme", "oneplus", "vivo" -> "Oppo / Realme / Vivo" to oppo
+        "samsung" -> "Samsung" to samsung
+        else -> "Your phone" to other
+    }
+}
+
+@Composable
+private fun ScreenOffHelp() {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val (label, steps) = ScreenOffSteps.forMaker(android.os.Build.MANUFACTURER ?: "")
+    SoftCard {
+        Text("Keep sending with the screen off", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text("If the website says “not seen for a while” when the screen is off, the phone's power saver is stopping this app. Keep the phone on charge and do these steps once.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        AnimatedVisibility(open) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                steps.forEachIndexed { i, step -> NumberedStep(i + 1, step) }
+            }
+        }
+        TextButton(onClick = { open = !open }, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (open) "Hide steps" else "Show steps for $label") }
     }
 }
