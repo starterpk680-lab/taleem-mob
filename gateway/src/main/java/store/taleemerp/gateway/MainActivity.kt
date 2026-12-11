@@ -30,6 +30,9 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import store.taleemerp.core.designsystem.TaleemTheme
+import store.taleemerp.core.update.AppUpdater
+import store.taleemerp.core.update.UpdateCard
+import store.taleemerp.core.update.UpdateState
 
 class MainActivity : ComponentActivity() {
     /** A code that arrived from a scanned link (phone camera → "Open with TaleemERP SMS"). */
@@ -42,17 +45,17 @@ class MainActivity : ComponentActivity() {
         val phone = PhoneInfo(this)
         val api = GatewayApi(BuildConfig.API_BASE_URL)
         // Updates itself from taleemerp.store (not on Play Store): same key, installs over the old version.
-        val updater = store.taleemerp.core.update.AppUpdater(applicationContext, BuildConfig.API_BASE_URL, "sms", BuildConfig.VERSION_CODE, "$packageName.files")
+        val updater = AppUpdater(applicationContext, BuildConfig.API_BASE_URL, "sms", BuildConfig.VERSION_CODE, "$packageName.files")
         setContent {
             TaleemTheme {
                 val scope = rememberCoroutineScope()
                 val upd by updater.state.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) { if (!BuildConfig.DEBUG) updater.check() }
                 val updateCard: @androidx.compose.runtime.Composable () -> Unit = {
-                    store.taleemerp.core.update.UpdateCard(
+                    UpdateCard(
                         upd,
                         onDownload = { r -> scope.launch { updater.download(r) } },
-                        onInstall = { (upd as? store.taleemerp.core.update.UpdateState.Ready)?.let { runCatching { startActivity(updater.installIntent(it.file)) } } },
+                        onInstall = { (upd as? UpdateState.Ready)?.let { runCatching { startActivity(updater.installIntent(it.file)) } } },
                         onAllow = { runCatching { startActivity(updater.permissionIntent()) } },
                         onDismiss = updater::dismiss,
                     )
