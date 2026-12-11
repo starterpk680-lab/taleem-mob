@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -157,22 +158,26 @@ fun MarksEntryScreen(res: Resource<MarksSheet>, ui: MarksUi, notice: String?, on
                 val e: MarkEntry? = ui.edits[s.id]
                 val absent = e?.absent ?: s.isAbsent
                 var text by rememberSaveable(s.id, ui.paper) { mutableStateOf(s.marks?.let { Formats.number(it) }.orEmpty()) }
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(listOfNotNull(s.rollNo?.let { "Roll $it" }, s.section?.let { "Section $it" }).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                // Name on its own line (never squeezed, even with large text); marks and Absent below.
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    listOfNotNull(s.rollNo?.let { "Roll $it" }, s.section?.let { "Section $it" }).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
+                        Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    OutlinedTextField(
-                        value = if (absent) "" else text,
-                        onValueChange = { v -> text = v; onMark(s.id, v) },
-                        enabled = !locked && !absent, singleLine = true, placeholder = { Text(if (absent) "A" else "–") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
-                        modifier = Modifier.widthIn(min = 72.dp, max = 96.dp).semantics { contentDescription = "Marks for ${s.name}" },
-                    )
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Checkbox(checked = absent, enabled = !locked, onCheckedChange = { onAbsent(s.id, it); if (!it) text = "" })
-                        Text("Absent", style = MaterialTheme.typography.labelMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        OutlinedTextField(
+                            value = if (absent) "" else text,
+                            onValueChange = { v -> text = v; onMark(s.id, v) },
+                            enabled = !locked && !absent, singleLine = true, placeholder = { Text(if (absent) "A" else "–") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
+                            modifier = Modifier.widthIn(min = 88.dp, max = 120.dp).semantics { contentDescription = "Marks for ${s.name}" },
+                        )
+                        Text("/ ${Formats.number(d.paper.totalMarks)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f, fill = false)) {
+                            Checkbox(checked = absent, enabled = !locked, onCheckedChange = { onAbsent(s.id, it); if (!it) text = "" })
+                            Text("Absent", style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                 }
             }
@@ -587,13 +592,15 @@ fun ReportScreen(res: Resource<ReportPage>, onBack: () -> Unit, onRefresh: () ->
         val cols = d.result.columns
         InfoCard {
             Column(Modifier.horizontalScroll(rememberScrollState())) {
-                Row { cols.forEach { c -> Text(c.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.widthIn(min = 96.dp, max = 180.dp).padding(6.dp)) } }
+                val width = { c: store.taleemerp.core.network.ReportColumn -> if (c.type == "text") 140.dp else if (c.type == "date") 110.dp else 96.dp }
+                val align = { c: store.taleemerp.core.network.ReportColumn -> if (c.type == "text" || c.type == "date") TextAlign.Start else TextAlign.End }
+                Row { cols.forEach { c -> Text(c.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textAlign = align(c), modifier = Modifier.width(width(c)).padding(6.dp)) } }
                 HorizontalDivider()
                 (d.result.rows + listOfNotNull(d.result.totals)).forEachIndexed { i, r ->
                     val total = d.result.totals != null && i == d.result.rows.size
                     Row {
                         cols.forEach { c ->
-                            Text(cell(r, c.key, c.type), style = MaterialTheme.typography.bodyMedium, fontWeight = if (total) FontWeight.Bold else FontWeight.Normal, textAlign = if (c.type == "text" || c.type == "date") TextAlign.Start else TextAlign.End, modifier = Modifier.widthIn(min = 96.dp, max = 180.dp).padding(6.dp))
+                            Text(cell(r, c.key, c.type), style = MaterialTheme.typography.bodyMedium, fontWeight = if (total) FontWeight.Bold else FontWeight.Normal, textAlign = align(c), modifier = Modifier.width(width(c)).padding(6.dp))
                         }
                     }
                 }
