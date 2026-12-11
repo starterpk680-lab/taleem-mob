@@ -22,9 +22,6 @@ data class TeacherCan(val attendance: Boolean = false, val diary: Boolean = fals
 
 @Serializable
 data class TeacherPeriod(
-    @SerialName("period_id") val periodId: Long? = null,
-    /** Period attendance already taken today. */
-    val taken: Boolean = false,
     val period: String? = null,
     val starts: String? = null,
     val ends: String? = null,
@@ -32,6 +29,9 @@ data class TeacherPeriod(
     @SerialName("class") val className: String? = null,
     @SerialName("section_id") val sectionId: Long? = null,
     val room: String? = null,
+    @SerialName("period_id") val periodId: Long? = null,
+    /** Period attendance already taken today. */
+    val taken: Boolean = false,
 )
 
 @Serializable
