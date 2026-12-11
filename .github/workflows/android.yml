@@ -33,19 +33,26 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit tests
-        run: ./gradlew --no-daemon :core:testDebugUnitTest :app:testDebugUnitTest
+        run: ./gradlew --no-daemon :core:testDebugUnitTest :app:testDebugUnitTest :gateway:testDebugUnitTest
 
-      - name: Build debug APK
-        run: ./gradlew --no-daemon :app:assembleDebug
+      - name: Build debug APKs (app + SMS phone app)
+        run: ./gradlew --no-daemon :app:assembleDebug :gateway:assembleDebug
 
       - name: Lint
-        run: ./gradlew --no-daemon :app:lintDebug
+        run: ./gradlew --no-daemon :app:lintDebug :gateway:lintDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
           name: taleemerp-debug-apk
           path: app/build/outputs/apk/debug/*.apk
+          retention-days: 30
+
+      - name: Upload SMS phone app (debug)
+        uses: actions/upload-artifact@v4
+        with:
+          name: taleem-sms-debug-apk
+          path: gateway/build/outputs/apk/debug/*.apk
           retention-days: 30
 
       # Screenshots of each screen on several screen sizes, published to the
@@ -68,6 +75,7 @@ jobs:
           path: |
             app/build/reports/
             core/build/reports/
+            gateway/build/reports/
           retention-days: 14
 
       # Release build: only when the signing key is configured as repository secrets.
@@ -89,7 +97,7 @@ jobs:
           TALEEM_KEY_ALIAS: ${{ secrets.TALEEM_KEY_ALIAS }}
           TALEEM_KEY_PASSWORD: ${{ secrets.TALEEM_KEY_PASSWORD }}
           TALEEM_VERSION_CODE: ${{ github.run_number }}
-        run: ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease
+        run: ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease :gateway:assembleRelease
 
       - name: Upload release
         if: steps.key.outputs.file != ''
@@ -99,4 +107,5 @@ jobs:
           path: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/bundle/release/*.aab
+            gateway/build/outputs/apk/release/*.apk
           retention-days: 90

@@ -28,6 +28,7 @@ class SessionRepository(
     private val device: DeviceInfo,
     private val snapshots: SnapshotStore? = null,
     private val drafts: SubmissionDrafts? = null,
+    private val outbox: Outbox? = null,
 ) {
     private val _me = MutableStateFlow<Me?>(null)
     val me: StateFlow<Me?> = _me.asStateFlow()
@@ -182,6 +183,7 @@ class SessionRepository(
     private suspend fun forget(key: String) {
         snapshots?.clear(key)
         drafts?.clear(key)
+        outbox?.clear(key)
         store.remove(key)
         currentToken = null
         currentBranch = null

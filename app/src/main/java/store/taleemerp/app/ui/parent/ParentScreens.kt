@@ -177,7 +177,7 @@ fun DiaryScreen(res: Resource<List<DiaryItem>>, hasMore: Boolean, onRefresh: () 
 /* -------------------------------------------------------------- Homework */
 
 @Composable
-fun HomeworkCard(h: HomeworkItem, onOpen: (Attachment) -> Unit, hasDraft: Boolean = false, onHandIn: ((HomeworkItem) -> Unit)? = null) {
+fun HomeworkCard(h: HomeworkItem, onOpen: (Attachment) -> Unit, hasDraft: Boolean = false, onHandIn: ((HomeworkItem) -> Unit)? = null, waiting: Boolean = false) {
     var open by rememberSaveable(h.id) { mutableStateOf(false) }
     val days = Formats.daysFromToday(h.dueOn)
     InfoCard(Modifier.animateContentSize(), onClick = { open = !open }) {
@@ -205,20 +205,20 @@ fun HomeworkCard(h: HomeworkItem, onOpen: (Attachment) -> Unit, hasDraft: Boolea
         } else if (!h.description.isNullOrBlank() || h.attachments.isNotEmpty()) {
             Text("Tap for details" + if (h.attachments.isNotEmpty()) " · ${h.attachments.size} file(s)" else "", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
         }
-        if (onHandIn != null) SubmissionBlock(h, hasDraft, onHandIn = { onHandIn(h) }, onOpen = onOpen)
+        if (onHandIn != null) SubmissionBlock(h, hasDraft, onHandIn = { onHandIn(h) }, onOpen = onOpen, waiting = waiting)
     }
 }
 
 @Composable
-fun HomeworkScreen(res: Resource<HomeworkPage>, onRefresh: () -> Unit, onOpen: (Attachment) -> Unit, header: @Composable () -> Unit, pending: Set<Long> = emptySet(), onHandIn: ((HomeworkItem) -> Unit)? = null) {
+fun HomeworkScreen(res: Resource<HomeworkPage>, onRefresh: () -> Unit, onOpen: (Attachment) -> Unit, header: @Composable () -> Unit, pending: Set<Long> = emptySet(), onHandIn: ((HomeworkItem) -> Unit)? = null, waiting: Set<Long> = emptySet()) {
     ScreenFrame(res, onRefresh, header = { header() }, empty = { it.upcoming.isEmpty() && it.past.isEmpty() }, emptyContent = {
         NothingHere(Icons.AutoMirrored.Outlined.Assignment, "No homework", "Homework set by teachers appears here.")
     }) { p ->
         SectionTitle("Due")
-        if (p.upcoming.isEmpty()) Text("Nothing due.", color = MaterialTheme.colorScheme.onSurfaceVariant) else p.upcoming.forEach { HomeworkCard(it, onOpen, it.id in pending, onHandIn) }
+        if (p.upcoming.isEmpty()) Text("Nothing due.", color = MaterialTheme.colorScheme.onSurfaceVariant) else p.upcoming.forEach { HomeworkCard(it, onOpen, it.id in pending, onHandIn, it.id in waiting) }
         if (p.past.isNotEmpty()) {
             SectionTitle("Last 30 days")
-            p.past.forEach { HomeworkCard(it, onOpen, it.id in pending, onHandIn) }
+            p.past.forEach { HomeworkCard(it, onOpen, it.id in pending, onHandIn, it.id in waiting) }
         }
     }
 }

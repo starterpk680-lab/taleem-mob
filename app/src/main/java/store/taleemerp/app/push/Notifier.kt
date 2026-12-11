@@ -58,6 +58,7 @@ object Notifier {
         Channel("fees", "Fees", "Fee vouchers and payments", NotificationManager.IMPORTANCE_HIGH),
         Channel("attendance", "Attendance", "Absent or late marks", NotificationManager.IMPORTANCE_HIGH),
         Channel("reminders", "Reminders", "Evening and morning homework reminders", NotificationManager.IMPORTANCE_DEFAULT),
+        Channel("outbox", "Sent when back online", "Saves made without internet that were sent later", NotificationManager.IMPORTANCE_LOW),
         Channel("general", "Other", "Everything else from the school", NotificationManager.IMPORTANCE_DEFAULT),
     )
 
@@ -76,6 +77,26 @@ object Notifier {
         "attendance" -> "attendance"
         "reminder" -> "reminders"
         else -> "general"
+    }
+
+    /** Quiet note that work saved offline has now been sent (or could not be). */
+    fun outbox(context: Context, title: String, body: String) {
+        if (!allowed(context)) return
+        val intent = Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP; putExtra("type", "outbox") }
+        val tap = PendingIntent.getActivity(context, 7300, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(context, "outbox")
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(ContextCompat.getColor(context, R.color.brand_primary))
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setAutoCancel(true)
+            .setContentIntent(tap)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify("outbox", 1, n)
+        } catch (_: SecurityException) {
+        }
     }
 
     fun allowed(context: Context): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled() &&

@@ -59,6 +59,7 @@ class ParentViewModel(
     private val drafts: SubmissionDrafts? = null,
     private val uploader: SubmissionUploader? = null,
     private val files: HandInFiles? = null,
+    private val saver: store.taleemerp.core.data.OfflineSaver? = null,
 ) : ViewModel() {
     val children: StateFlow<List<Child>> = session.me.map { me -> me?.children.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, session.me.value?.children.orEmpty())
@@ -150,6 +151,12 @@ class ParentViewModel(
 
     /** Homework of the selected child with unsent work saved on this phone. */
     val pendingDrafts = MutableStateFlow<Set<Long>>(emptySet())
+
+    /** Hand-ins kept on the phone for lack of signal; Android sends them by itself. */
+    val waiting: StateFlow<Set<Long>> = (saver?.outbox?.items ?: flowOf(emptyList()))
+        .combine(activeKey) { items, k -> k to items }
+        .combine(childId) { (k, items), c -> items.filter { it.account == k && it.ref?.startsWith("handin:$c:") == true && !it.refused }.mapNotNull { it.ref?.substringAfterLast(':')?.toLongOrNull() }.toSet() }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     private val draftLock = Mutex()
     private var bodySave: Job? = null
@@ -280,6 +287,16 @@ class ParentViewModel(
             } else {
                     val e = result.exceptionOrNull()
                     val offline = e is ApiError.Offline || e is ApiError.Timeout
+                    val sv = saver
+                    if (offline && sv != null) {
+                        val account = store.active()?.key
+                        // Kept in the outbox (files copied) with the same key, so it can never arrive twice.
+                        sv.save("handin", "Hand-in · ${ui.homework.title.take(40)}", up.request(draft), draft.key, "handin:${draft.childId}:${draft.homeworkId}") { Result.failure<Unit>(e) }
+                        account?.let { drafts?.delete(it, draft.childId, draft.homeworkId) }
+                        handIn.value = handIn.value?.copy(sending = false, progress = 0f, queued = true)
+                        refreshPending()
+                        return@launch
+                    }
                     handIn.value = handIn.value?.copy(sending = false, progress = 0f, error = if (offline) "Not sent: the connection is too weak. Your work is saved on this phone — tap Send again when you have signal." else e?.message)
                     refreshPending()
             }
@@ -300,4 +317,6 @@ data class HandInUi(
     val progress: Float = 0f,
     val error: String? = null,
     val sent: Submission? = null,
+    /** No signal: kept on the phone and sent later by itself. */
+    val queued: Boolean = false,
 )

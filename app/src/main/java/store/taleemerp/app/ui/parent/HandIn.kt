@@ -68,11 +68,15 @@ import java.io.File
 
 /** The family's hand-in on a homework card: status, what was sent, teacher's note, and the button. */
 @Composable
-fun SubmissionBlock(h: HomeworkItem, hasDraft: Boolean, onHandIn: () -> Unit, onOpen: (store.taleemerp.core.network.Attachment) -> Unit) {
+fun SubmissionBlock(h: HomeworkItem, hasDraft: Boolean, onHandIn: () -> Unit, onOpen: (store.taleemerp.core.network.Attachment) -> Unit, waiting: Boolean = false) {
     if (!h.takesHandIn) return
     val s = h.submission
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         s?.feedback?.takeIf { it.isNotBlank() }?.let { FeedbackNote(it, returned = s.status == "returned") }
+        if (waiting) {
+            Text("Waiting for internet — it will be sent by itself", style = MaterialTheme.typography.labelSmall, color = LocalTaleemColors.current.warning)
+            return@Column
+        }
         if (hasDraft && h.canHandIn) Text("Not sent yet — saved on this phone", style = MaterialTheme.typography.labelSmall, color = LocalTaleemColors.current.warning)
         if (h.canHandIn) {
             val label = when {
@@ -166,6 +170,7 @@ fun HandInSheet(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         ui.sent?.let { SentDone(it, onClose); return@Column }
+        if (ui.queued) { QueuedDone(onClose); return@Column }
         Text(if (h.submission?.status == "returned") "Send corrected work" else "Hand in homework", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Text("${h.title} · ${HandInRules.hint(type)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         h.submission?.takeIf { it.status == "returned" }?.feedback?.let { FeedbackNote(it, returned = true) }
@@ -229,6 +234,16 @@ private fun SentDone(s: Submission, onClose: () -> Unit) {
         Text(if (s.version > 1) "Corrected work sent" else "Homework handed in", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Text("The teacher will check it. You will be told when it is checked.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Button(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Done") }
+    }
+}
+
+@Composable
+private fun QueuedDone(onClose: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Icon(Icons.Outlined.CloudUpload, null, tint = LocalTaleemColors.current.warning, modifier = Modifier.size(56.dp))
+        Text("Saved on this phone", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text("There is no internet right now. The homework will be sent by itself as soon as there is signal, even if you close the app.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("OK") }
     }
 }
 

@@ -22,3 +22,4 @@ dependencyResolutionManagement {
 rootProject.name = "TaleemERP-Mobile"
 include(":app")
 include(":core")
+include(":gateway")

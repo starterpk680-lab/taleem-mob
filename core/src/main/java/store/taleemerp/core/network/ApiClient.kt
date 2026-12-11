@@ -35,12 +35,15 @@ object ApiClient {
             val b = chain.request().newBuilder()
                 .header("Accept", "application/json")
                 .header("User-Agent", userAgent)
-            if (chain.request().header("Authorization") == null) {
+            // A request that brings its own sign-in (the outbox sending for another school account)
+            // also brings its own branch, and its 401 must not sign out the account on screen.
+            val own = chain.request().header("Authorization") != null
+            if (!own) {
                 token()?.let { b.header("Authorization", "Bearer $it") }
+                branchId()?.let { b.header("X-Branch-Id", it.toString()) }
             }
-            branchId()?.let { b.header("X-Branch-Id", it.toString()) }
             val response = chain.proceed(b.build())
-            if (response.code == 401 && chain.request().url.encodedPath.startsWith("/api/v1/") && !chain.request().url.encodedPath.endsWith("/auth/login")) {
+            if (!own && response.code == 401 && chain.request().url.encodedPath.startsWith("/api/v1/") && !chain.request().url.encodedPath.endsWith("/auth/login")) {
                 onUnauthorized()
             }
             response

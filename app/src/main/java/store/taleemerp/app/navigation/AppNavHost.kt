@@ -99,7 +99,7 @@ fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: St
         }
         composable<HomeRoute> {
             val vm = viewModel { HomeViewModel(container.session, container.accounts, container.network) }
-            val parentVm = viewModel { ParentViewModel(container.session, container.accounts, container.portal, container.attachments, container.drafts, container.uploader, container.handInFiles) }
+            val parentVm = viewModel { ParentViewModel(container.session, container.accounts, container.portal, container.attachments, container.drafts, container.uploader, container.handInFiles, container.saver) }
             HomeShell(
                 vm,
                 parentVm,
@@ -108,8 +108,10 @@ fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: St
                 onSignedOut = { another -> if (another) nav.goHomeFresh() else nav.goFindSchoolFresh() },
                 notifVm = viewModel { NotificationsViewModel(container.session, container.portal, container.api, container.push, container.pushArrived) },
                 openRequests = container.openRequests,
-                teacherVm = viewModel { store.taleemerp.app.ui.teacher.TeacherViewModel(container.teacher, container.attachments, container.teacherFiles) },
-                adminVm = viewModel { store.taleemerp.app.ui.admin.AdminViewModel(container.admin, container.attachments) },
+                teacherVm = viewModel { store.taleemerp.app.ui.teacher.TeacherViewModel(container.teacher, container.attachments, container.teacherFiles, container.saver) },
+                adminVm = viewModel { store.taleemerp.app.ui.admin.AdminViewModel(container.admin, container.attachments, container.saver) },
+                saver = container.saver,
+                outboxSent = container.outboxSent,
             )
         }
     }

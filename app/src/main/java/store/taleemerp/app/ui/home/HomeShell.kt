@@ -73,6 +73,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import store.taleemerp.app.navigation.NavItem
 import store.taleemerp.app.push.OpenRequest
 import store.taleemerp.app.ui.notifications.NotificationsScreen
@@ -119,9 +120,20 @@ fun HomeShell(
     openRequests: MutableStateFlow<OpenRequest?>? = null,
     teacherVm: store.taleemerp.app.ui.teacher.TeacherViewModel? = null,
     adminVm: store.taleemerp.app.ui.admin.AdminViewModel? = null,
+    saver: store.taleemerp.core.data.OfflineSaver? = null,
+    outboxSent: kotlinx.coroutines.flow.SharedFlow<Int>? = null,
 ) {
     val me by vm.me.collectAsStateWithLifecycle()
     val online by vm.online.collectAsStateWithLifecycle()
+    val activeKey = vm.accounts.collectAsStateWithLifecycle().value.second
+    val outboxAll by (saver?.outbox?.items ?: MutableStateFlow(emptyList())).collectAsStateWithLifecycle()
+    val waiting = outboxAll.filter { it.account == activeKey }
+    var outboxOpen by rememberSaveable { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    // Back online: send at once instead of waiting for Android's next try.
+    LaunchedEffect(online, waiting.any { !it.refused }) { if (online && waiting.any { !it.refused }) saver?.kick() }
+    // Saved items reached the school: refresh what is on screen.
+    LaunchedEffect(outboxSent) { outboxSent?.collect { teacherVm?.loadHome(); adminVm?.loadNotices(); parentVm.load("homework", force = true) } }
     var selected by rememberSaveable { mutableStateOf("home") }
     val unread by (notifVm?.unread ?: MutableStateFlow(0)).collectAsStateWithLifecycle()
     val request by (openRequests ?: MutableStateFlow<OpenRequest?>(null)).collectAsStateWithLifecycle()
@@ -142,6 +154,7 @@ fun HomeShell(
             }
         }
         openRequests?.value = null
+        if (r.type == "outbox") { outboxOpen = true; return@LaunchedEffect }
         r.child?.let { parentVm.selectChild(it) }
         selected = r.screen.takeIf { k -> items.any { it.key == k } } ?: "notifications".takeIf { k -> items.any { it.key == k } } ?: "home"
         notifVm?.load()
@@ -149,7 +162,20 @@ fun HomeShell(
 
     PushPrompt(available = me?.push?.available == true)
 
-    ShellFrame(items, selected, { selected = it }, online, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread)) { key, wide ->
+    if (outboxOpen) {
+        store.taleemerp.app.outbox.OutboxSheet(
+            waiting,
+            onSendNow = { saver?.kick() },
+            onRetry = { item -> scope.launch { saver?.outbox?.update(item.id) { it.copy(refused = false, lastError = null) }; saver?.kick() } },
+            onDelete = { item -> scope.launch { saver?.outbox?.remove(item.id) } },
+            onClose = { outboxOpen = false },
+        )
+    }
+
+    ShellFrame(
+        items, selected, { selected = it }, online, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread),
+        top = { store.taleemerp.app.outbox.OutboxStrip(waiting, online) { outboxOpen = true } },
+    ) { key, wide ->
         val item = items.firstOrNull { it.key == key } ?: items.first()
         val family = me?.user?.userType == "parent" || me?.user?.userType == "student"
         when {
@@ -180,6 +206,7 @@ fun ShellFrame(
     schoolName: String?,
     schoolLogo: String?,
     badges: Map<String, Int> = emptyMap(),
+    top: @Composable () -> Unit = {},
     content: @Composable (key: String, wide: Boolean) -> Unit,
 ) {
     // Small phone with large text: show only the selected tab's label, so labels are never cut to "Da…".
@@ -201,6 +228,7 @@ fun ShellFrame(
                         }
                     }
                 }
+                top()
                 AnimatedContent(targetState = selected, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { key -> content(key, wide) }
             }
         }
