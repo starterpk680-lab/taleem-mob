@@ -23,7 +23,7 @@ android {
         buildConfigField("String", "API_BASE_URL", "\"${(project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.store/"}\"")
         vectorDrawables.useSupportLibrary = true
         // A phone camera scanning the website's QR can open this app directly.
-        manifestPlaceholders["pairHost"] = java.net.URI((project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.store/").host
+        manifestPlaceholders["pairHost"] = ((project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.store/").substringAfter("://").substringBefore('/').substringBefore(':')
     }
 
     signingConfigs {
