@@ -36,6 +36,9 @@ object Formats {
 
     fun today(): String = fmt("yyyy-MM-dd").format(Calendar.getInstance(tz).time)
 
+    /** "2026-12-10" plus n days (works across months and years). */
+    fun addDays(ymd: String, days: Int): String = parseDate(ymd)?.let { c -> c.add(Calendar.DAY_OF_MONTH, days); fmt("yyyy-MM-dd").format(c.time) } ?: ymd
+
     fun thisMonth(): String = today().take(7)
 
     /** Days from today to [ymd] (negative = past). */

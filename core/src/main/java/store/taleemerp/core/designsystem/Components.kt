@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -45,7 +47,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
-        modifier = modifier.fillMaxWidth().height(52.dp),
+        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp), // grows with large text instead of cutting it
         shape = MaterialTheme.shapes.medium,
     ) {
         if (loading) {
@@ -122,5 +124,33 @@ fun EmptyState(icon: androidx.compose.ui.graphics.vector.ImageVector, title: Str
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp))
         action?.invoke()
+    }
+}
+
+/**
+ * Fits as many [minItemWidth]-wide items per row as the screen allows,
+ * counting the phone's text size: with large text, items get their own
+ * line instead of being squeezed. Every item in a row gets the same width.
+ */
+@Composable
+fun ResponsiveGrid(
+    count: Int,
+    modifier: Modifier = Modifier,
+    minItemWidth: androidx.compose.ui.unit.Dp = 150.dp,
+    maxPerRow: Int = 4,
+    spacing: androidx.compose.ui.unit.Dp = 12.dp,
+    item: @Composable (index: Int, modifier: Modifier) -> Unit,
+) {
+    androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+        val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val perRow = ((maxWidth + spacing) / (minItemWidth * scale + spacing)).toInt().coerceIn(1, maxPerRow.coerceAtMost(count.coerceAtLeast(1)))
+        androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing)) {
+            (0 until count).chunked(perRow).forEach { row ->
+                androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing)) {
+                    row.forEach { i -> item(i, Modifier.weight(1f).fillMaxHeight()) }
+                    repeat(perRow - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
     }
 }

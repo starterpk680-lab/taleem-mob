@@ -33,7 +33,8 @@ interface RawApi {
  */
 class PortalRepository(private val raw: RawApi, private val snapshots: SnapshotStore, private val accountKey: suspend () -> String?) {
 
-    private fun <T> load(path: String, serializer: KSerializer<T>, refresh: Boolean = true): Flow<Resource<T>> = flow {
+    /** Any screen's data: saved copy first, then the server (ETag). Used by the teacher screens too. */
+    fun <T> load(path: String, serializer: KSerializer<T>, refresh: Boolean = true): Flow<Resource<T>> = flow {
         val account = accountKey() ?: run {
             emit(Resource(error = ApiError.Unauthorized().message))
             return@flow

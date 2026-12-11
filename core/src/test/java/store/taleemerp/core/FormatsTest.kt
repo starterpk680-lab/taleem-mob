@@ -40,4 +40,11 @@ class FormatsTest {
         assertEquals(utc, Formats.isoMillis("2026-12-10T10:00:00.000000Z"))
         assertEquals(null, Formats.isoMillis("bad"))
     }
+
+    @Test
+    fun addsDaysAcrossMonthsAndYears() {
+        assertEquals("2026-12-11", Formats.addDays("2026-12-10", 1))
+        assertEquals("2027-01-02", Formats.addDays("2026-12-31", 2))
+        assertEquals("2026-11-30", Formats.addDays("2026-12-01", -1))
+    }
 }

@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
@@ -74,7 +75,7 @@ import store.taleemerp.core.util.Formats
 fun ParentHome(res: Resource<PortalSummary>, wide: Boolean, onRefresh: () -> Unit, onOpenTab: (String) -> Unit, onOpen: (Attachment) -> Unit, header: @Composable () -> Unit) {
     ScreenFrame(res, onRefresh, header = { header() }) { s ->
         val att = s.summary.attendance
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = if (wide) 3 else 2) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = if (wide) 3 else if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) 1 else 2) {
             Stat("Today", when (att.today) { null -> "Not marked"; else -> att.today!!.replaceFirstChar { it.uppercase() } }, attendanceTone(att.today), Modifier.weight(1f)) { onOpenTab("attendance") }
             Stat("This month", Formats.percent(att.percent), if ((att.percent ?: 100.0) >= 75) Tone.Good else Tone.Warn, Modifier.weight(1f), sub = "${att.present} of ${att.total} days") { onOpenTab("attendance") }
             if (s.modules.fees) s.summary.fees?.let { f ->
@@ -119,7 +120,8 @@ fun ParentHome(res: Resource<PortalSummary>, wide: Boolean, onRefresh: () -> Uni
 private fun Stat(label: String, value: String, tone: Tone, modifier: Modifier, sub: String? = null, onClick: () -> Unit) {
     InfoCard(modifier, onClick = onClick) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = toneColor(tone), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        // Numbers wrap rather than being cut ("Rs 12,5…" would be misleading).
+        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = toneColor(tone), maxLines = 2)
         sub?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
     }
 }
@@ -136,7 +138,7 @@ private fun toneColor(t: Tone) = when (t) {
 @Composable
 private fun PeriodRow(p: Period) {
     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(p.time ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(92.dp))
+        Text(p.time ?: "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 92.dp))
         Column(Modifier.weight(1f)) {
             Text(p.subject ?: p.period ?: "Period", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             p.teacher?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -354,7 +356,7 @@ private fun ResultCard(r: ExamResult, startOpen: Boolean) {
                         style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
                         color = if (s.pass == false || s.absent) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     )
-                    Text(s.grade ?: "", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(36.dp), textAlign = TextAlign.End)
+                    Text(s.grade ?: "", style = MaterialTheme.typography.labelMedium, modifier = Modifier.widthIn(min = 36.dp), textAlign = TextAlign.End)
                 }
             }
             r.obtained?.let { Text("Total ${fmtNum(it)} / ${fmtNum(r.total)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp)) }
