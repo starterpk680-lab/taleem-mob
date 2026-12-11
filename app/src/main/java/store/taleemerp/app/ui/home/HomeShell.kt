@@ -37,6 +37,11 @@ import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.EventBusy
+import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
@@ -102,6 +107,11 @@ fun iconFor(key: String): ImageVector = when (key) {
     "profile" -> Icons.Outlined.AccountCircle
     "notifications" -> Icons.Outlined.Notifications
     "messages" -> Icons.Outlined.Forum
+    "leave" -> Icons.Outlined.EventBusy
+    "calendar" -> Icons.Outlined.Event
+    "library" -> Icons.AutoMirrored.Outlined.LibraryBooks
+    "certificates" -> Icons.Outlined.Verified
+    "inventory" -> Icons.Outlined.Inventory2
     else -> Icons.Outlined.Workspaces
 }
 
@@ -125,6 +135,7 @@ fun HomeShell(
     saver: store.taleemerp.core.data.OfflineSaver? = null,
     outboxSent: kotlinx.coroutines.flow.SharedFlow<Int>? = null,
     chatVm: store.taleemerp.app.ui.chat.ChatViewModel? = null,
+    schoolVm: store.taleemerp.app.ui.school.SchoolViewModel? = null,
 ) {
     val me by vm.me.collectAsStateWithLifecycle()
     val online by vm.online.collectAsStateWithLifecycle()
@@ -186,6 +197,10 @@ fun HomeShell(
         val item = items.firstOrNull { it.key == key } ?: items.first()
         val family = me?.user?.userType == "parent" || me?.user?.userType == "student"
         when {
+            key in store.taleemerp.app.ui.school.SCHOOL_KEYS && schoolVm != null -> store.taleemerp.app.ui.school.SchoolTab(schoolVm, key, family, parentVm)
+            key == "classes" && schoolVm != null && teacherVm != null -> store.taleemerp.app.ui.school.TeacherClassesTab(teacherVm, schoolVm)
+            key == "students" && adminVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Teacher ->
+                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name) { selected = it }
             key == "messages" && chatVm != null -> store.taleemerp.app.ui.chat.ChatTab(chatVm, me?.user?.userType ?: "parent", chatThread) { chatThread = null }
             key == "notifications" && notifVm != null -> NotificationsScreen(notifVm, me?.push) { n -> openRequests?.value = OpenRequest(me?.school?.slug, n.type, n.child) }
             family && key in store.taleemerp.app.ui.parent.PARENT_KEYS -> store.taleemerp.app.ui.parent.ParentTab(parentVm, key, wide) { selected = it }

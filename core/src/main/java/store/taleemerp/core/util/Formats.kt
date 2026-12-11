@@ -41,6 +41,9 @@ object Formats {
 
     fun thisMonth(): String = today().take(7)
 
+    /** 50.0 → "50", 12.5 → "12.5" (marks, days, stock). */
+    fun number(d: Double): String = if (d % 1.0 == 0.0) d.toLong().toString() else String.format(Locale.ENGLISH, "%.2f", d).trimEnd('0').trimEnd('.')
+
     /** Days from today to [ymd] (negative = past). */
     fun daysFromToday(ymd: String): Int? {
         val a = parseDate(today()) ?: return null

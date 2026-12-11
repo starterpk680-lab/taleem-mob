@@ -36,6 +36,8 @@ object RoleNav {
                 NavItem("fees", "Fees", 2, "portal/fees").takeIf { mod("fees") },
                 NavItem("timetable", "Timetable", 2, "portal/timetable"),
                 NavItem("notices", "Notices", 2, "portal/notices").takeIf { mod("communication") },
+                NavItem("calendar", "Calendar", 9, "portal").takeIf { mod("events") },
+                NavItem("library", "Library", 9, "portal").takeIf { mod("library") },
             )
             Layout.Student -> listOfNotNull(
                 NavItem("home", "Home", 2, "portal"),
@@ -45,6 +47,8 @@ object RoleNav {
                 NavItem("attendance", "Attendance", 2, "portal/attendance"),
                 NavItem("results", "Results", 2, "portal/results").takeIf { mod("exams") },
                 NavItem("notices", "Notices", 2, "portal/notices").takeIf { mod("communication") },
+                NavItem("calendar", "Calendar", 9, "portal").takeIf { mod("events") },
+                NavItem("library", "Library", 9, "portal").takeIf { mod("library") },
             )
             Layout.Teacher -> listOfNotNull(
                 NavItem("home", "Dashboard", 1, "dashboard"),
@@ -55,6 +59,9 @@ object RoleNav {
                 NavItem("students", "Students", 9, "students").takeIf { has(listOf("students.view")) },
                 NavItem("marks", "Marks", 9, "exams").takeIf { mod("exams") && has(listOf("marks.enter", "marks.enter_all")) },
                 NavItem("notices", "Notices", 9, "notices").takeIf { mod("communication") && has(listOf("notices.view", "notices.create")) },
+                NavItem("leave", "Leave", 9, "leave").takeIf { mod("payroll") && has(listOf("leave.apply", "leave.view", "leave.approve")) },
+                NavItem("calendar", "Calendar", 9, "calendar").takeIf { mod("events") && has(listOf("events.view", "events.create")) },
+                NavItem("library", "Library", 9, "library").takeIf { mod("library") && has(listOf("library.view", "library.issue")) },
             )
             Layout.Admin -> listOfNotNull(
                 NavItem("home", "Dashboard", 7, "dashboard"),
@@ -66,6 +73,11 @@ object RoleNav {
                 NavItem("academics", "Academics", 9, "academics/classes").takeIf { has(listOf("classes.view", "sessions.view", "subjects.view")) },
                 NavItem("exams", "Exams", 9, "exams").takeIf { mod("exams") && has(listOf("exams.view", "results.calculate")) },
                 NavItem("reports", "Reports", 9, "reports").takeIf { has(listOf("reports.view", "fees.reports", "attendance.reports")) },
+                NavItem("leave", "Leave", 9, "leave").takeIf { mod("payroll") && has(listOf("leave.approve", "leave.view", "leave.apply")) },
+                NavItem("calendar", "Calendar", 9, "calendar").takeIf { mod("events") && has(listOf("events.view", "events.create")) },
+                NavItem("library", "Library", 9, "library").takeIf { mod("library") && has(listOf("library.view", "library.issue")) },
+                NavItem("certificates", "Certificates", 9, "certificates").takeIf { mod("certificates") && has(listOf("certificates.view", "certificates.create")) },
+                NavItem("inventory", "Inventory", 9, "inventory").takeIf { mod("inventory") && has(listOf("inventory.view")) },
             )
         }
         // Parent ↔ teacher chat (the server says whether the school has it on and this person may use it). Students do not chat.
