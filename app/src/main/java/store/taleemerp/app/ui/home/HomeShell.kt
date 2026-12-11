@@ -190,9 +190,31 @@ fun HomeShell(
         )
     }
 
+    // Self-update (the app is downloaded from taleemerp.store, not Play Store).
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val updater = (context.applicationContext as? store.taleemerp.app.TaleemApp)?.container?.updater
+    val upd by (updater?.state ?: MutableStateFlow(store.taleemerp.core.update.UpdateState.Idle)).collectAsStateWithLifecycle()
+    LaunchedEffect(updater) { updater?.check() }
+    androidx.lifecycle.compose.LifecycleResumeEffect(updater) {
+        updater?.recheckPermission() // back from "Install unknown apps" settings
+        onPauseOrDispose {}
+    }
+
     ShellFrame(
         items, selected, { selected = it }, online, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread, "messages" to chatUnreadLive),
-        top = { store.taleemerp.app.outbox.OutboxStrip(waiting, online) { outboxOpen = true } },
+        top = {
+            store.taleemerp.app.outbox.OutboxStrip(waiting, online) { outboxOpen = true }
+            if (updater != null) {
+                store.taleemerp.core.update.UpdateCard(
+                    upd,
+                    onDownload = { r -> scope.launch { updater.download(r) } },
+                    onInstall = { (upd as? store.taleemerp.core.update.UpdateState.Ready)?.let { runCatching { context.startActivity(updater.installIntent(it.file)) } } },
+                    onAllow = { runCatching { context.startActivity(updater.permissionIntent()) } },
+                    onDismiss = updater::dismiss,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                )
+            }
+        },
     ) { key, wide ->
         val item = items.firstOrNull { it.key == key } ?: items.first()
         val family = me?.user?.userType == "parent" || me?.user?.userType == "student"

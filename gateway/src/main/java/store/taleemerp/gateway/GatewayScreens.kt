@@ -154,8 +154,10 @@ fun PairScreen(
     onType: () -> Unit,
     onCode: (String) -> Unit,
     onConnect: () -> Unit,
+    update: @Composable () -> Unit = {},
 ) = Page {
     Brand("TaleemERP SMS", "Send your school's SMS from this phone's SIM")
+    update()
     SoftCard {
         NumberedStep(1, "On the website open Communication → SMS settings → Connect a phone.")
         NumberedStep(2, "Tap Scan QR code below and point the camera at the code on the screen.")
@@ -222,10 +224,12 @@ fun StatusScreen(
     onDisconnect: () -> Unit,
     onCancelDisconnect: () -> Unit,
     onConfirmDisconnect: () -> Unit,
+    update: @Composable () -> Unit = {},
 ) = Page {
     val colors = LocalTaleemColors.current
     val s = live.state
     Brand(pairing.schoolName.ifBlank { "TaleemERP SMS" }, "Connected · ${pairing.phoneName.ifBlank { "School phone" }}")
+    update()
 
     // One big, clear status.
     val problem = when {

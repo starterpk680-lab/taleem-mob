@@ -6,6 +6,8 @@
          explanation first). No camera, storage, contacts or location
          permission: photos come through the system camera and pickers. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Installs its own updates downloaded from taleemerp.store (the app is not on Play Store). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 

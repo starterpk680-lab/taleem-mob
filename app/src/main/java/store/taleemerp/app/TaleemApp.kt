@@ -123,6 +123,11 @@ class AppContainer(app: Application) {
     /** Parent ↔ teacher chat (live; no saved copy). */
     val chat = store.taleemerp.core.data.ChatRepository(store.taleemerp.core.data.ApiWriter(http, BuildConfig.API_BASE_URL))
 
+    /** Updates itself from taleemerp.store (not on Play Store). */
+    // Test builds (".debug") are a separate app and never update themselves to the release.
+    val updater: store.taleemerp.core.update.AppUpdater? =
+        if (BuildConfig.DEBUG) null else store.taleemerp.core.update.AppUpdater(app, BuildConfig.API_BASE_URL, "main", BuildConfig.VERSION_CODE, "${app.packageName}.files")
+
     /** Instant notifications (Firebase). */
     val push = PushManager(app, session, scope)
 

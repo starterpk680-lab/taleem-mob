@@ -5,6 +5,7 @@
     <uses-feature android:name="android.hardware.telephony" android:required="true" />
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Sends the school's SMS from this phone's SIM. -->
     <uses-permission android:name="android.permission.SEND_SMS" />
@@ -59,6 +60,14 @@
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
 
         <receiver android:name=".SmsResultReceiver" android:exported="false" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/update_paths" />
+        </provider>
 
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>

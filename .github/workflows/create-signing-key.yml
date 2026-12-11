@@ -1,0 +1,49 @@
+name: Create signing key (run ONCE)
+
+# Makes the permanent key that signs every release of both apps, so each new
+# version installs over the old one (no "package conflict"). Run it only once:
+# a new key would make phones unable to update. The result is a private
+# artifact for this repository's owner, kept for 1 day.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: 'Type YES if there is no TALEEM_KEYSTORE_BASE64 secret yet'
+        required: true
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    if: github.event.inputs.confirm == 'YES'
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Make the key
+        run: |
+          mkdir out
+          PASS=$(openssl rand -base64 30 | tr -dc 'A-Za-z0-9' | head -c 32)
+          keytool -genkeypair -v -keystore out/release.jks -storetype PKCS12 -alias taleemerp -keyalg RSA -keysize 4096 -validity 36500 \
+            -storepass "$PASS" -keypass "$PASS" -dname "CN=TaleemERP, O=TaleemERP, C=PK" >/dev/null 2>&1
+          base64 -w0 out/release.jks > out/TALEEM_KEYSTORE_BASE64.txt
+          printf '%s' "$PASS" > out/TALEEM_KEYSTORE_PASSWORD.txt
+          printf '%s' "$PASS" > out/TALEEM_KEY_PASSWORD.txt
+          printf '%s' "taleemerp" > out/TALEEM_KEY_ALIAS.txt
+          cat > out/READ_ME_FIRST.txt <<'TXT'
+          Add 4 repository secrets (GitHub -> taleem-mob -> Settings -> Secrets and variables -> Actions -> New repository secret).
+          For each one, the NAME is the file name (without .txt) and the VALUE is the whole content of that file:
+            TALEEM_KEYSTORE_BASE64
+            TALEEM_KEYSTORE_PASSWORD
+            TALEEM_KEY_ALIAS
+            TALEEM_KEY_PASSWORD
+          Also keep release.jks and these files in a safe place (for example a USB drive), not in chat or email.
+          If this key is lost, installed apps can never update again.
+          After adding the secrets, delete this artifact from the workflow run page.
+          TXT
+          sed -i 's/^          //' out/READ_ME_FIRST.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signing-key-PRIVATE-delete-after-use
+          path: out/
+          retention-days: 1
