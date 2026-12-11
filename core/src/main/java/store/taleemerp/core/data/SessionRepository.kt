@@ -141,6 +141,16 @@ class SessionRepository(
         return n
     }
 
+    /** Saves the person's reminder switches; the profile updates at once and goes back if the server refuses. */
+    suspend fun setPreferences(p: store.taleemerp.core.network.Preferences): Result<store.taleemerp.core.network.Preferences> {
+        val before = _me.value
+        _me.value = before?.copy(preferences = p)
+        val r = apiCall { api.preferences(p) }.map { it.preferences }
+        r.onSuccess { saved -> _me.value = _me.value?.copy(preferences = saved) }
+        if (r.isFailure) _me.value = before
+        return r
+    }
+
     /** The server no longer has this phone's address for the active account (e.g. another person signed in on it): send it again next time. */
     suspend fun markPushStale() {
         store.active()?.let { a -> if (a.pushToken != null) store.update(a.key) { it.copy(pushToken = null) } }

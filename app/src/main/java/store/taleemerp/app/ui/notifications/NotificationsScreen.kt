@@ -20,6 +20,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Assignment
+import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.EventAvailable
@@ -81,6 +82,7 @@ fun iconForType(type: String): ImageVector = when (type) {
     "result" -> Icons.Outlined.WorkspacePremium
     "fees" -> Icons.Outlined.Payments
     "attendance" -> Icons.Outlined.EventAvailable
+    "reminder" -> Icons.Outlined.Alarm
     else -> Icons.Outlined.NotificationsNone
 }
 

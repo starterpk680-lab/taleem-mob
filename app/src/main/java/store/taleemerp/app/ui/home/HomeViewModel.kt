@@ -23,6 +23,7 @@ data class HomeUi(
     val blocked: String? = null,
     val devices: List<Device>? = null,
     val devicesError: String? = null,
+    val prefsError: String? = null,
 )
 
 class HomeViewModel(
@@ -71,6 +72,16 @@ class HomeViewModel(
     fun signOutDevice(id: Long) {
         viewModelScope.launch {
             session.signOutDevice(id).onSuccess { loadDevices() }.onFailure { e -> ui.update { it.copy(devicesError = e.message) } }
+        }
+    }
+
+    /** Turns the evening or morning homework reminder on or off for this person (this school account). */
+    fun setReminders(evening: Boolean? = null, morning: Boolean? = null) {
+        val now = me.value?.preferences ?: return
+        val next = now.copy(remindersEvening = evening ?: now.remindersEvening, remindersMorning = morning ?: now.remindersMorning)
+        ui.update { it.copy(prefsError = null) }
+        viewModelScope.launch {
+            session.setPreferences(next).onFailure { e -> ui.update { it.copy(prefsError = "Not saved: ${e.message}") } }
         }
     }
 

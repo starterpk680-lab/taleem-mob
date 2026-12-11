@@ -27,6 +27,7 @@ data class OpenRequest(val school: String?, val type: String?, val child: Long?)
             "result" -> "results"
             "fees" -> "fees"
             "attendance" -> "attendance"
+            "reminder" -> "homework"
             else -> "notifications"
         }
 

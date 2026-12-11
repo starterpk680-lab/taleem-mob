@@ -18,6 +18,7 @@ class PushLogicTest {
         assertEquals("results", OpenRequest.screenFor("result"))
         assertEquals("notifications", OpenRequest.screenFor("something-new"))
         assertEquals("notifications", OpenRequest.screenFor(null))
+        assertEquals("homework", OpenRequest.screenFor("reminder"))
     }
 
     @Test
@@ -37,5 +38,23 @@ class PushLogicTest {
         assertEquals(PushProblem.ServerNotSetUp, pushProblem(true, PushStatus(false, false), true))
         assertNull(pushProblem(true, PushStatus(true, true), true))
         assertNull(pushProblem(true, null, true)) // profile not loaded yet: no warning
+    }
+
+    @Test
+    fun reminderTimesReadNaturally() {
+        assertEquals("8:00 PM", store.taleemerp.app.ui.profile.clock("20:00"))
+        assertEquals("6:30 AM", store.taleemerp.app.ui.profile.clock("06:30"))
+        assertEquals("12:00 PM", store.taleemerp.app.ui.profile.clock("12:00"))
+        assertEquals("12:15 AM", store.taleemerp.app.ui.profile.clock("00:15"))
+    }
+
+    @Test
+    fun olderServersStillParse() {
+        // A school server without Phase 5 sends no preferences/reminders: defaults apply (reminders hidden).
+        val me = store.taleemerp.core.network.ApiClient.json.decodeFromString(store.taleemerp.core.network.ReminderTimes.serializer(), "{}")
+        assertEquals(false, me.evening)
+        val p = store.taleemerp.core.network.ApiClient.json.decodeFromString(store.taleemerp.core.network.Preferences.serializer(), "{\"reminders_evening\":false}")
+        assertEquals(false, p.remindersEvening)
+        assertEquals(true, p.remindersMorning)
     }
 }
