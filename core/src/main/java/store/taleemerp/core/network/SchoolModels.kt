@@ -165,7 +165,7 @@ data class ChildBook(
 
 @Serializable
 data class LibraryPage(
-    val books: Paged<LibraryBookRow> = Paged(),
+    val books: LaravelPage<LibraryBookRow> = LaravelPage(),
     val issues: List<LibraryIssueRow> = emptyList(),
     val stats: LibraryStats = LibraryStats(),
     val can: LibraryCan = LibraryCan(),
@@ -173,7 +173,7 @@ data class LibraryPage(
 )
 
 @Serializable
-data class Paged<T>(val data: List<T> = emptyList(), @SerialName("current_page") val currentPage: Int = 1, @SerialName("last_page") val lastPage: Int = 1, val total: Int = 0)
+data class LaravelPage<T>(val data: List<T> = emptyList(), @SerialName("current_page") val currentPage: Int = 1, @SerialName("last_page") val lastPage: Int = 1, val total: Int = 0)
 
 @Serializable
 data class LibraryBookRow(val id: Long, val title: String, val author: String? = null, @SerialName("accession_no") val accessionNo: String? = null, val copies: Int = 0, val out: Int = 0, val available: Int = 0)
@@ -202,7 +202,7 @@ data class Borrower(val type: String, val id: Long, val name: String, val detail
 /* ------------------------------------------------------------ Owner views */
 
 @Serializable
-data class CertificatesPage(val issued: Paged<CertificateRow> = Paged())
+data class CertificatesPage(val issued: LaravelPage<CertificateRow> = LaravelPage())
 
 @Serializable
 data class CertificateRow(val id: Long, @SerialName("serial_no") val serialNo: String? = null, val title: String? = null, val student: String? = null, @SerialName("issued_on") val issuedOn: String? = null, val by: String? = null)
