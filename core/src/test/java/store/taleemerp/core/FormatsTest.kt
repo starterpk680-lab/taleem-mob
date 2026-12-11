@@ -47,4 +47,12 @@ class FormatsTest {
         assertEquals("2027-01-02", Formats.addDays("2026-12-31", 2))
         assertEquals("2026-11-30", Formats.addDays("2026-12-01", -1))
     }
+
+    @Test
+    fun readsClockTimes() {
+        org.junit.Assert.assertEquals(555, Formats.minutesOf("09:15"))
+        org.junit.Assert.assertEquals(555, Formats.minutesOf("9:15:00"))
+        org.junit.Assert.assertNull(Formats.minutesOf("later"))
+        org.junit.Assert.assertNull(Formats.minutesOf(null))
+    }
 }

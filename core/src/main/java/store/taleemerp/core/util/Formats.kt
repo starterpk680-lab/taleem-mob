@@ -36,6 +36,17 @@ object Formats {
 
     fun today(): String = fmt("yyyy-MM-dd").format(Calendar.getInstance(tz).time)
 
+    /** Minutes since midnight in Pakistan time (e.g. 9:15 → 555). */
+    fun minutesNow(): Int = Calendar.getInstance(tz).let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
+
+    /** "09:15" or "9:15:00" → 555; null when it cannot be read. */
+    fun minutesOf(hhmm: String?): Int? {
+        val p = hhmm?.trim()?.split(':') ?: return null
+        val h = p.getOrNull(0)?.toIntOrNull() ?: return null
+        val m = p.getOrNull(1)?.toIntOrNull() ?: 0
+        return if (h in 0..23 && m in 0..59) h * 60 + m else null
+    }
+
     /** "2026-12-10" plus n days (works across months and years). */
     fun addDays(ymd: String, days: Int): String = parseDate(ymd)?.let { c -> c.add(Calendar.DAY_OF_MONTH, days); fmt("yyyy-MM-dd").format(c.time) } ?: ymd
 

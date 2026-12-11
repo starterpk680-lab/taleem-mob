@@ -20,6 +20,7 @@ import store.taleemerp.app.ui.home.HomeContent
 import store.taleemerp.app.ui.home.HomeUi
 import store.taleemerp.app.ui.home.ShellFrame
 import store.taleemerp.app.ui.login.LoginContent
+import androidx.compose.material.icons.outlined.GridView
 import store.taleemerp.app.ui.parent.AttendanceScreen
 import store.taleemerp.app.ui.parent.ChildSwitcher
 import store.taleemerp.app.ui.parent.DiaryScreen
@@ -151,10 +152,19 @@ class ScreenshotTest {
     private val kids = listOf(Child(11, "Ahmed Raza", "AN-0012", "Class 5 – A"), Child(12, "Sara Raza", "AN-0031", "Class 2 – B"))
     private val header: @Composable () -> Unit = { ChildSwitcher(kids, 11) {} }
 
+
+    /** Who is signed in, as the app frame provides it (role, name, unread bell dot). */
+    @Composable
+    private fun signedIn(role: String, name: String, body: @Composable () -> Unit) = androidx.compose.runtime.CompositionLocalProvider(
+        store.taleemerp.app.ui.home.LocalUserRole provides role,
+        store.taleemerp.app.ui.home.LocalUserName provides name,
+        store.taleemerp.app.ui.home.LocalUnreadNotifications provides 2,
+    ) { body() }
+
     @Composable
     private fun parentFrame(selected: String, body: @Composable () -> Unit) {
         val items = RoleNav.items("parent", false, parent.permissions, parent.school.modules)
-        ShellFrame(items, selected, {}, online = true, schoolName = parent.school.name, schoolLogo = null, badges = mapOf("notifications" to 2)) { _, _ -> body() }
+        ShellFrame(items, selected, {}, online = true, schoolName = parent.school.name, schoolLogo = null, badges = mapOf("notifications" to 2), userName = "Raza Ahmed", userRole = "Parent") { _, _ -> signedIn("Parent", "Raza Ahmed", body) }
     }
 
     @Composable
@@ -277,7 +287,7 @@ class ScreenshotTest {
 
     @Composable
     private fun teacherFrame(selected: String, body: @Composable () -> Unit) =
-        ShellFrame(teacherItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> body() }
+        ShellFrame(teacherItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Sana Malik", userRole = "Teacher") { _, _ -> signedIn("Teacher", "Sana Malik", body) }
 
     private val tHome = store.taleemerp.core.network.TeacherHome(
         date = today, handInsWaiting = 3, diaryToday = 0,
@@ -305,7 +315,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun teacher_home() = shot("20_teacher_home") {
-        teacherFrame("home") { store.taleemerp.app.ui.teacher.TeacherHomeScreen(Resource(tHome), "Sana Malik", null, {}, {}, {}, {}, {}) }
+        teacherFrame("home") { store.taleemerp.app.ui.teacher.TeacherHomeScreen(Resource(tHome), "Sana Malik", null, {}, {}, {}, {}, {}, nowMinutes = 9 * 60 + 30) }
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -321,7 +331,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w891dp-h411dp-night-xxhdpi")
     fun teacher_home_landscape_dark() = shot("23_teacher_home_landscape_dark", dark = true) {
-        teacherFrame("home") { store.taleemerp.app.ui.teacher.TeacherHomeScreen(Resource(tHome), "Sana Malik", "Attendance saved: 25 present, 2 absent, 1 late.", {}, {}, {}, {}, {}) }
+        teacherFrame("home") { store.taleemerp.app.ui.teacher.TeacherHomeScreen(Resource(tHome), "Sana Malik", "Attendance saved: 25 present, 2 absent, 1 late.", {}, {}, {}, {}, {}, nowMinutes = 8 * 60 + 50) }
     }
 
     private val tOptions = store.taleemerp.core.network.TeacherOptions(
@@ -387,7 +397,7 @@ class ScreenshotTest {
 
     @Composable
     private fun adminFrame(selected: String, body: @Composable () -> Unit) =
-        ShellFrame(adminItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> body() }
+        ShellFrame(adminItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", userRole = "Owner") { _, _ -> signedIn("Owner", "Ayesha Khan", body) }
 
     private val dash = store.taleemerp.core.network.AdminDashboard(
         date = today, session = store.taleemerp.core.network.IdName(1, "2026-27"),
@@ -400,10 +410,10 @@ class ScreenshotTest {
     )
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun admin_home() = shot("30_owner_dashboard") { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}) } }
+    fun admin_home() = shot("30_owner_dashboard") { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") } }
 
     @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
-    fun admin_home_smallPhone_largestText() = shot("31_owner_dashboard_small_phone_text_200", fontScale = 2f) { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}) } }
+    fun admin_home_smallPhone_largestText() = shot("31_owner_dashboard_small_phone_text_200", fontScale = 2f) { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") } }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun admin_students() = shot("32_students_search") {
@@ -454,7 +464,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
     fun student_home() = shot("36_student_home") {
         val items = RoleNav.items("student", false, listOf("portal.access"), listOf("homework", "exams", "communication"))
-        ShellFrame(items, "home", {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> ParentHome(Resource(summary), false, {}, {}, {}, {}) }
+        ShellFrame(items, "home", {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> signedIn("Student", "Ahmed Raza") { ParentHome(Resource(summary), false, {}, {}, {}, {}) } }
     }
 
     private val waitingItems = listOf(
@@ -566,5 +576,32 @@ class ScreenshotTest {
         val totals = kotlinx.serialization.json.buildJsonObject { put("class", kotlinx.serialization.json.JsonPrimitive("Total")); put("boys", kotlinx.serialization.json.JsonPrimitive(33)); put("girls", kotlinx.serialization.json.JsonPrimitive(31)); put("total", kotlinx.serialization.json.JsonPrimitive(64)) }
         val cols = listOf(store.taleemerp.core.network.ReportColumn("class", "Class"), store.taleemerp.core.network.ReportColumn("section", "Section"), store.taleemerp.core.network.ReportColumn("boys", "Boys", "number"), store.taleemerp.core.network.ReportColumn("girls", "Girls", "number"), store.taleemerp.core.network.ReportColumn("total", "Total", "number"))
         store.taleemerp.app.ui.school.ReportScreen(Resource(store.taleemerp.core.network.ReportPage(store.taleemerp.core.network.ReportMeta("student-strength", "Student strength", "Boys and girls in each class and section."), store.taleemerp.core.network.ReportResult(cols, rows, totals))), {}, {})
+    }
+
+    /** The More screen: the rest of the menu as a dark grid, grouped like the website sidebar. */
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun more_menu() = shot("70_more_menu") {
+        val (primary, more) = RoleNav.split(adminItems, maxPrimary = 4)
+        val tabs = primary.map { store.taleemerp.app.ui.home.TabSpec(it.key, it.label, store.taleemerp.app.ui.home.iconFor(it.key), 0) } +
+            store.taleemerp.app.ui.home.TabSpec("__more", "More", androidx.compose.material.icons.Icons.Outlined.GridView, 0)
+        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
+            store.taleemerp.app.ui.home.MoreMenu(more, "", mapOf("messages" to 1), "Ayesha Khan", "Owner", "Al-Noor Public School", Modifier.weight(1f)) {}
+            store.taleemerp.app.ui.home.TaleemTabBar(tabs, "__more", dark = true) {}
+        }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun admin_home_dark() = shot("71_owner_dashboard_dark", dark = true) {
+        adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun login_dark() = shot("72_login_dark", dark = true) {
+        LoginContent(LoginState(login = "03001112233"), schools.first(), {}, {}, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun teacher_register_dark() = shot("73_register_dark", dark = true) {
+        teacherFrame("attendance") { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}) }
     }
 }

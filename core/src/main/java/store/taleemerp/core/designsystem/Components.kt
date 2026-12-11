@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -47,8 +48,9 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     Button(
         onClick = onClick,
         enabled = enabled && !loading,
-        modifier = modifier.fillMaxWidth().heightIn(min = 52.dp), // grows with large text instead of cutting it
-        shape = MaterialTheme.shapes.medium,
+        modifier = modifier.fillMaxWidth().heightIn(min = 50.dp), // grows with large text instead of cutting it
+        shape = RoundedCornerShape(13.dp),
+        colors = androidx.compose.material3.ButtonDefaults.buttonColors(disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), disabledContentColor = androidx.compose.ui.graphics.Color.White),
     ) {
         if (loading) {
             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
@@ -72,15 +74,10 @@ fun ErrorNote(message: String, modifier: Modifier = Modifier) {
 /** School logo, or a letter badge when there is none / while offline. */
 @Composable
 fun SchoolLogo(name: String, logoUrl: String?, size: Dp = 44.dp, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(size / 4)
-    Box(modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+    val shape = RoundedCornerShape(size * 0.26f)
+    Box(modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
         val fallback: @Composable () -> Unit = {
-            val initial = name.trim().firstOrNull()?.uppercaseChar()
-            if (initial != null) {
-                Text(initial.toString(), color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-            } else {
-                Icon(Icons.Outlined.School, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-            }
+            Icon(Icons.AutoMirrored.Outlined.MenuBook, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(size * 0.5f))
         }
         if (logoUrl.isNullOrBlank()) {
             fallback()
@@ -97,29 +94,24 @@ fun SchoolLogo(name: String, logoUrl: String?, size: Dp = 44.dp, modifier: Modif
     }
 }
 
-/** Initials avatar for people. */
+/** Initials avatar for people (green-50 circle, green initials). */
 @Composable
-fun InitialsAvatar(name: String, size: Dp = 40.dp, modifier: Modifier = Modifier) {
-    val initials = name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }
-    Box(modifier.size(size).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-        Text(initials, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.SemiBold)
-    }
-}
+fun InitialsAvatar(name: String, size: Dp = 40.dp, modifier: Modifier = Modifier) = Avatar(name, size, modifier)
 
 /** Lightweight skeleton block: a gentle pulse, cheap on low-end phones. */
 @Composable
 fun Skeleton(modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "skeleton")
     val a by t.animateFloat(0.45f, 0.9f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "alpha")
-    Box(modifier.alpha(a).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.surfaceVariant))
+    Box(modifier.alpha(a).clip(RoundedCornerShape(16.dp)).background(LocalTaleemColors.current.track))
 }
 
 /** Centred empty or informational state. */
 @Composable
 fun EmptyState(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, message: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     Column(modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(30.dp))
+        Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(LocalTaleemColors.current.track), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(26.dp))
         }
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp))

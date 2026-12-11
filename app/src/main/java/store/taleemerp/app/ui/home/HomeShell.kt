@@ -9,6 +9,43 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.runtime.remember
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import store.taleemerp.core.designsystem.GroupLabel
+import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.Tk
+import store.taleemerp.core.designsystem.pressable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -115,6 +152,15 @@ fun iconFor(key: String): ImageVector = when (key) {
     else -> Icons.Outlined.Workspaces
 }
 
+/** Plain role name for headers: "Owner", "Teacher", "Parent"… */
+fun roleLabel(userType: String, isOwner: Boolean, permissions: Collection<String>): String = when {
+    isOwner -> "Owner"
+    userType == "parent" -> "Parent"
+    userType == "student" -> "Student"
+    RoleNav.layout(userType, isOwner, permissions) == store.taleemerp.app.navigation.Layout.Admin -> "Admin"
+    else -> "Teacher"
+}
+
 /** Opens a page of the school's TaleemERP website in the phone's browser. */
 fun openWebsite(context: android.content.Context, base: String?, path: String) {
     val url = (base ?: "https://taleemerp.store").trimEnd('/') + (if (path.isBlank()) "" else "/$path")
@@ -202,6 +248,8 @@ fun HomeShell(
 
     ShellFrame(
         items, selected, { selected = it }, online, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread, "messages" to chatUnreadLive),
+        userName = me?.user?.name,
+        userRole = me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) },
         top = {
             store.taleemerp.app.outbox.OutboxStrip(waiting, online) { outboxOpen = true }
             if (updater != null) {
@@ -216,6 +264,7 @@ fun HomeShell(
             }
         },
     ) { key, wide ->
+      androidx.compose.runtime.CompositionLocalProvider(LocalUnreadNotifications provides unread, LocalUserRole provides me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) }, LocalUserName provides me?.user?.name) {
         val item = items.firstOrNull { it.key == key } ?: items.first()
         val family = me?.user?.userType == "parent" || me?.user?.userType == "student"
         when {
@@ -234,14 +283,15 @@ fun HomeShell(
             key == "profile" -> ProfileScreen(vm, onAddSchool, onChangePassword, onSignedOut)
             else -> ComingSoon(item, me?.school?.websiteUrl)
         }
+      }
     }
 }
 
 /**
- * The app frame: bottom bar on phones (4 tabs + More), side rail on tablets,
- * foldables and landscape (600dp and wider), plus the offline strip.
+ * The app frame: the animated bottom tab bar on phones (4 tabs + More), a side
+ * rail on tablets, foldables and landscape (600dp and wider), and the offline strip.
+ * Switching tabs slides the page in from the side of the tab you tapped.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ShellFrame(
     items: List<NavItem>,
@@ -252,16 +302,17 @@ fun ShellFrame(
     schoolLogo: String?,
     badges: Map<String, Int> = emptyMap(),
     top: @Composable () -> Unit = {},
+    userName: String? = null,
+    userRole: String? = null,
     content: @Composable (key: String, wide: Boolean) -> Unit,
 ) {
-    // Small phone with large text: show only the selected tab's label, so labels are never cut to "Da…".
-    val tight = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f) < 300
     val navIcon: @Composable (String) -> Unit = { key ->
         val n = badges[key] ?: 0
         if (n > 0) BadgedBox(badge = { Badge { Text(if (n > 99) "99+" else n.toString()) } }) { Icon(iconFor(key), null) } else Icon(iconFor(key), null)
     }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val order = items.map { it.key }
+    BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val wide = maxWidth >= 600.dp
         val body: @Composable (Modifier) -> Unit = { mod ->
             Column(mod) {
@@ -274,7 +325,18 @@ fun ShellFrame(
                     }
                 }
                 top()
-                AnimatedContent(targetState = selected, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "tab") { key -> content(key, wide) }
+                AnimatedContent(
+                    targetState = selected,
+                    transitionSpec = {
+                        // Slide towards the tab that was tapped: right-hand tab → page comes from the right.
+                        val forward = order.indexOf(targetState) >= order.indexOf(initialState)
+                        val dir = if (forward) 1 else -1
+                        (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { w -> dir * w / 8 } + fadeIn(tween(220, delayMillis = 40)))
+                            .togetherWith(slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { w -> -dir * w / 10 } + fadeOut(tween(160)))
+                            .using(SizeTransform(clip = false))
+                    },
+                    label = "tab",
+                ) { key -> content(key, wide) }
             }
         }
 
@@ -282,6 +344,7 @@ fun ShellFrame(
             Row(Modifier.fillMaxSize()) {
                 NavigationRail(
                     modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+                    containerColor = MaterialTheme.colorScheme.surface,
                     header = { schoolName?.let { SchoolLogo(it, schoolLogo, size = 40.dp, modifier = Modifier.padding(vertical = 8.dp)) } },
                 ) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -290,57 +353,157 @@ fun ShellFrame(
                                 selected = selected == item.key,
                                 onClick = { onSelect(item.key) },
                                 icon = { navIcon(item.key) },
-                                label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp)) },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.primary,
+                                    selectedTextColor = MaterialTheme.colorScheme.primary,
+                                    indicatorColor = LocalTaleemColors.current.successBg,
+                                    unselectedIconColor = LocalTaleemColors.current.subtle,
+                                    unselectedTextColor = LocalTaleemColors.current.subtle,
+                                ),
                             )
                         }
                     }
                 }
-                VerticalDivider()
+                VerticalDivider(color = LocalTaleemColors.current.border)
                 body(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
             }
         } else {
             val (primary, more) = RoleNav.split(items, maxPrimary = 4)
-            Scaffold(
-                bottomBar = {
-                    NavigationBar {
-                        primary.forEach { item ->
-                            NavigationBarItem(
-                                selected = selected == item.key,
-                                onClick = { onSelect(item.key) },
-                                icon = { navIcon(item.key) },
-                                label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                                alwaysShowLabel = !tight,
-                            )
-                        }
-                        if (more.isNotEmpty()) {
-                            val hidden = more.sumOf { badges[it.key] ?: 0 }
-                            NavigationBarItem(
-                                selected = more.any { it.key == selected },
-                                onClick = { moreOpen = true },
-                                icon = { if (hidden > 0) BadgedBox(badge = { Badge() }) { Icon(Icons.Outlined.MoreHoriz, null) } else Icon(Icons.Outlined.MoreHoriz, null) },
-                                label = { Text("More") },
-                                alwaysShowLabel = !tight,
-                            )
-                        }
-                    }
-                },
-            ) { padding -> body(Modifier.fillMaxSize().padding(padding)) }
+            val tabs = primary.map { TabSpec(it.key, it.label, iconFor(it.key), badges[it.key] ?: 0) } +
+                if (more.isNotEmpty()) listOf(TabSpec(MORE_KEY, "More", Icons.Outlined.GridView, more.sumOf { badges[it.key] ?: 0 })) else emptyList()
+            val current = if (moreOpen || more.any { it.key == selected }) MORE_KEY else selected
+            Column(Modifier.fillMaxSize()) {
+                body(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars))
+                TaleemTabBar(tabs, current, dark = moreOpen) { key -> if (key == MORE_KEY) moreOpen = !moreOpen else { moreOpen = false; onSelect(key) } }
+            }
+            AnimatedVisibility(
+                moreOpen,
+                enter = fadeIn(tween(200)) + slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it / 12 },
+                exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 16 },
+            ) {
+                androidx.activity.compose.BackHandler { moreOpen = false }
+                Column(Modifier.fillMaxSize()) {
+                    MoreMenu(more, selected, badges, userName, userRole, schoolName, Modifier.weight(1f)) { key -> onSelect(key); moreOpen = false }
+                    TaleemTabBar(tabs, MORE_KEY, dark = true) { key -> if (key == MORE_KEY) moreOpen = false else { moreOpen = false; onSelect(key) } }
+                }
+            }
+        }
+    }
+}
 
-            if (moreOpen) {
-                ModalBottomSheet(onDismissRequest = { moreOpen = false }) {
-                    Column(Modifier.padding(bottom = 24.dp)) {
-                        more.forEach { item ->
-                            ListItem(
-                                headlineContent = { Text(item.label) },
-                                leadingContent = { Icon(iconFor(item.key), null, tint = MaterialTheme.colorScheme.primary) },
-                                trailingContent = { (badges[item.key] ?: 0).takeIf { it > 0 }?.let { Badge { Text(if (it > 99) "99+" else it.toString()) } } },
-                                modifier = Modifier.fillMaxWidth().clickable { onSelect(item.key); moreOpen = false }.padding(horizontal = 8.dp),
-                            )
+private const val MORE_KEY = "__more"
+
+data class TabSpec(val key: String, val label: String, val icon: ImageVector, val badge: Int)
+
+/**
+ * Bottom tab bar from the design handoff: equal columns, icon 21 + label 10.5/600,
+ * active green. A soft green pill glides under the active icon, the icon gives a
+ * small bounce, and colours cross-fade. Dark variant for the More screen.
+ */
+@Composable
+fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, onSelect: (String) -> Unit) {
+    val c = LocalTaleemColors.current
+    val bg = if (dark) Tk.Navy950 else MaterialTheme.colorScheme.surface
+    val active = if (dark) Tk.Green300 else MaterialTheme.colorScheme.primary
+    val inactive = if (dark) Tk.Muted else c.subtle
+    val pill = if (dark) Color.White.copy(alpha = 0.07f) else c.successBg
+    // With large text on a small phone, only the active tab shows its label.
+    val tight = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f) < 300
+    val index = tabs.indexOfFirst { it.key == selected }.coerceAtLeast(0)
+    Column(Modifier.fillMaxWidth().background(bg)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(if (dark) Color.White.copy(alpha = 0.06f) else c.border))
+        BoxWithConstraints(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(64.dp)) {
+            val w = maxWidth / tabs.size.coerceAtLeast(1)
+            val x by animateDpAsState(w * index, spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow), label = "tabPill")
+            // Gliding pill behind the active icon.
+            Box(Modifier.offset(x = x + (w - 56.dp) / 2, y = 8.dp).size(width = 56.dp, height = 30.dp).clip(CircleShape).background(pill))
+            Row(Modifier.fillMaxSize()) {
+                tabs.forEach { t ->
+                    val on = t.key == selected
+                    val tint by animateColorAsState(if (on) active else inactive, tween(200), label = "tabTint")
+                    val bump by animateFloatAsState(if (on) 1.08f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), label = "tabBump")
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(t.key) }
+                            .semantics { this.selected = on; contentDescription = t.label + if (t.badge > 0) ", ${t.badge} new" else "" },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) {
+                            Box {
+                                Icon(t.icon, null, tint = tint, modifier = Modifier.size(21.dp).scale(bump))
+                                if (t.badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp).size(8.dp).clip(CircleShape).background(Tk.NotifDot))
+                            }
+                        }
+                        if (!tight || on) {
+                            Text(t.label, color = tint, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp))
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/** Which web-sidebar group a menu item belongs to (More menu, handoff 1e). */
+fun groupFor(key: String): String = when (key) {
+    "home", "reports", "notifications" -> "Overview"
+    "classes", "timetable", "academics", "marks", "exams", "results", "calendar" -> "Academics"
+    "students", "attendance", "leave", "certificates" -> "Students"
+    "fees" -> "Fees & accounts"
+    "diary", "homework" -> "Homework & diary"
+    "messages", "notices" -> "Communication"
+    "staff", "library", "inventory" -> "School"
+    "profile" -> "Account"
+    else -> "More"
+}
+
+private val GROUP_ORDER = listOf("Overview", "Academics", "Students", "Homework & diary", "Fees & accounts", "Communication", "School", "More", "Account")
+
+/** The "More" screen: the web sidebar re-laid as a dark grid, grouped by section. */
+@Composable
+fun MoreMenu(items: List<NavItem>, selected: String, badges: Map<String, Int>, userName: String?, userRole: String?, schoolName: String?, modifier: Modifier = Modifier, onSelect: (String) -> Unit) {
+    Column(modifier.fillMaxWidth().background(Tk.Navy900).windowInsetsPadding(WindowInsets.statusBars)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Tk.Green600), contentAlignment = Alignment.Center) {
+                Text((userName ?: schoolName ?: "T").trim().take(1).uppercase(), color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(userName ?: "Menu", color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(userRole, schoolName).joinToString(" · "), color = Tk.Subtle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.06f)))
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items.groupBy { groupFor(it.key) }.toList().sortedBy { GROUP_ORDER.indexOf(it.first).let { i -> if (i < 0) 99 else i } }.forEach { (group, list) ->
+                GroupLabel(group, Modifier.padding(top = 8.dp, bottom = 2.dp), color = Tk.Muted)
+                list.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        row.forEach { item -> MoreTile(item, item.key == selected, badges[item.key] ?: 0, Modifier.weight(1f)) { onSelect(item.key) } }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun MoreTile(item: NavItem, selected: Boolean, badge: Int, modifier: Modifier, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier.pressable(interaction).heightIn(min = 46.dp).clip(RoundedCornerShape(11.dp))
+            .background(if (selected) Tk.Green600.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.04f))
+            .clickable(interaction, androidx.compose.material3.ripple(color = Color.White), role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Icon(iconFor(item.key), null, tint = Tk.Green300, modifier = Modifier.size(17.dp))
+        Text(item.label, color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (badge > 0) Box(Modifier.size(8.dp).clip(CircleShape).background(Tk.NotifDot))
     }
 }
 
