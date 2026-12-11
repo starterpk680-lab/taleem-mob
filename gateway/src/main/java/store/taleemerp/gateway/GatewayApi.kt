@@ -34,6 +34,10 @@ data class Heartbeat(
     @SerialName("app_version") val appVersion: String,
     /** Lets the website show "SMS permission is off on this phone". */
     @SerialName("sms_allowed") val smsAllowed: Boolean,
+    /** Firebase address, so the website can wake this phone when SMS is queued. */
+    @SerialName("push_token") val pushToken: String? = null,
+    /** "push" = sleeps and is woken for SMS (battery saver); "always" = stays awake. */
+    @SerialName("wake_mode") val wakeMode: String? = null,
 )
 
 @Serializable
@@ -47,6 +51,8 @@ data class GatewayState(
     val waiting: Int = 0,
     @SerialName("sim_slot") val simSlot: Int? = null,
     @SerialName("poll_seconds") val pollSeconds: Int = 30,
+    /** The website can wake this phone with a push (Firebase is set up on the website). */
+    @SerialName("can_wake") val canWake: Boolean = false,
 )
 
 @Serializable data class SmsJob(val id: Long, val to: String, val body: String, val segments: Int = 1, @SerialName("sim_slot") val simSlot: Int? = null)
@@ -63,8 +69,10 @@ data class JobsResponse(
     val waiting: Int = 0,
     @SerialName("sim_slot") val simSlot: Int? = null,
     @SerialName("poll_seconds") val pollSeconds: Int = 30,
+    /** The website can wake this phone with a push (Firebase is set up on the website). */
+    @SerialName("can_wake") val canWake: Boolean = false,
 ) {
-    val state get() = GatewayState(school, phone, paused, active, dailyLimit, sentToday, waiting, simSlot, pollSeconds)
+    val state get() = GatewayState(school, phone, paused, active, dailyLimit, sentToday, waiting, simSlot, pollSeconds, canWake)
 }
 
 @Serializable data class SmsResult(val id: Long, val status: String, val error: String? = null)

@@ -24,6 +24,15 @@ android {
         buildConfigField("String", "API_BASE_URL", "\"${(project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.store/"}\"")
         vectorDrawables.useSupportLibrary = true
         // A phone camera scanning the website's QR can open this app directly.
+        // Firebase: lets the website wake this app with a silent push (battery saver), like WhatsApp.
+        // FIREBASE_SMS_APP_ID is this app's own id in the Firebase project (Android app "store.taleemerp.gateway");
+        // without it the main app's id is tried. Left empty, the app simply stays awake ("Always on").
+        fun prop(name: String) = (project.findProperty(name) as String?) ?: System.getenv(name) ?: ""
+        val smsAppId = prop("FIREBASE_SMS_APP_ID").ifBlank { prop("FIREBASE_APP_ID") }
+        buildConfigField("String", "FIREBASE_APP_ID", "\"${smsAppId.replace("\"", "")}\"")
+        listOf("FIREBASE_API_KEY", "FIREBASE_PROJECT_ID", "FIREBASE_SENDER_ID").forEach { key ->
+            buildConfigField("String", key, "\"${prop(key).replace("\"", "")}\"")
+        }
         manifestPlaceholders["pairHost"] = ((project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.store/").substringAfter("://").substringBefore('/').substringBefore(':')
     }
 
@@ -85,6 +94,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     // QR scanning through Google Play services: tiny, no camera permission, scanner screen downloaded by the phone on first use.
     implementation(libs.play.services.code.scanner)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
+    implementation(libs.androidx.work.runtime)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)

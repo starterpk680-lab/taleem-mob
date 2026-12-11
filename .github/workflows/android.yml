@@ -22,6 +22,8 @@ jobs:
       FIREBASE_APP_ID: ${{ secrets.FIREBASE_APP_ID }}
       FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
       FIREBASE_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
+      # The SMS phone app's own Firebase app id (optional; falls back to FIREBASE_APP_ID).
+      FIREBASE_SMS_APP_ID: ${{ secrets.FIREBASE_SMS_APP_ID }}
     steps:
       - uses: actions/checkout@v4
 

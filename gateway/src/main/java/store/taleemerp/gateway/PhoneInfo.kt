@@ -71,8 +71,12 @@ class PhoneInfo(private val context: Context) {
         }
     }
 
-    fun heartbeat(): Heartbeat {
+    fun heartbeat(store: GatewayStore? = null): Heartbeat {
         val (b, c) = battery()
-        return Heartbeat(b, c, network(), simInfo(), BuildConfig.VERSION_NAME, smsAllowed())
+        return Heartbeat(
+            b, c, network(), simInfo(), BuildConfig.VERSION_NAME, smsAllowed(),
+            pushToken = store?.pushToken,
+            wakeMode = store?.let { if (it.alwaysOn || it.pushToken.isNullOrBlank()) "always" else "push" },
+        )
     }
 }

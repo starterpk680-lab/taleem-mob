@@ -38,10 +38,15 @@ data class LiveStatus(
 )
 
 /**
- * Keeps sending while the phone is on: asks the school for waiting SMS
- * (every 5 seconds when there is work, every 30 seconds when idle), sends
- * them from the SIM one by one, and reports what happened. A small
- * notification stays while it runs, as Android requires.
+ * Sends the school's SMS from this phone: asks the school for waiting SMS, sends them
+ * from the SIM one by one, and reports what happened. A small notification shows while
+ * it runs, as Android requires.
+ *
+ * Two ways to run:
+ * - Battery saver (default when the website can wake the phone): started by the website's
+ *   silent push (or the 15-minute check-in), sends what is waiting, waits a little for
+ *   delivery reports and more SMS, then stops. Nothing runs while there is nothing to send.
+ * - Always on: keeps running and checking (every 5 s with work, 30 s idle), awake all day.
  */
 class GatewayService : Service() {
     companion object {
@@ -54,14 +59,55 @@ class GatewayService : Service() {
         private val _status = MutableStateFlow(LiveStatus())
         val status: StateFlow<LiveStatus> = _status.asStateFlow()
 
+        /** How long a woken phone stays up with nothing to send (delivery reports, a second batch). */
+        private const val LINGER_MS = 45_000L
+
+        /** The person switched sending on. */
         fun start(context: Context) {
             GatewayStore(context).stopped = false
+            CheckInWorker.schedule(context)
             ContextCompat.startForegroundService(context, Intent(context, GatewayService::class.java))
+        }
+
+        /**
+         * The website asked this phone to wake up (silent push). Returns false when Android
+         * did not allow starting; then the check-in worker sends instead (unless told not to).
+         */
+        fun wake(context: Context, fallbackToWorker: Boolean = true): Boolean {
+            val store = GatewayStore(context)
+            if (store.pairing() == null || store.stopped) return false
+            return try {
+                ContextCompat.startForegroundService(context, Intent(context, GatewayService::class.java))
+                true
+            } catch (_: Exception) {
+                if (fallbackToWorker) CheckInWorker.runNow(context)
+                false
+            }
         }
 
         fun stop(context: Context) {
             GatewayStore(context).stopped = true
+            CheckInWorker.cancel(context)
             context.stopService(Intent(context, GatewayService::class.java))
+        }
+
+        /** Notification for the check-in worker when Android runs it as urgent work. */
+        fun workerForegroundInfo(context: Context): androidx.work.ForegroundInfo {
+            channel(context)
+            val n = NotificationCompat.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle("Checking for school SMS")
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .build()
+            // Only used before Android 12 (later versions run urgent work as a job, without this notification).
+            return androidx.work.ForegroundInfo(3, n)
+        }
+
+        private fun channel(context: Context) {
+            if (Build.VERSION.SDK_INT < 26) return
+            context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
+                NotificationChannel(CHANNEL, "Sending SMS", NotificationManager.IMPORTANCE_LOW).apply { description = "Shows while this phone sends the school's SMS" },
+            )
         }
     }
 
@@ -111,6 +157,9 @@ class GatewayService : Service() {
         var lastBeat = 0L
         var backoff = 15_000L
         var smsWasAllowed = phone.smsAllowed()
+        var idleSince = 0L
+        var failures = 0
+        if (store.pushToken.isNullOrBlank()) GatewayPush.refreshToken(this)
         while (true) {
             stayAwake()
             try {
@@ -121,16 +170,17 @@ class GatewayService : Service() {
                 smsWasAllowed = smsAllowed
                 if (!smsAllowed) {
                     if (System.currentTimeMillis() - lastBeat > HEARTBEAT_MS) {
-                        update(api.heartbeat(token, phone.heartbeat()), GatewayText.NO_PERMISSION)
+                        update(api.heartbeat(token, phone.heartbeat(store)), GatewayText.NO_PERMISSION)
                         lastBeat = System.currentTimeMillis()
                     }
                     _status.value = _status.value.copy(problem = GatewayText.NO_PERMISSION)
                     refreshNote()
+                    if (store.saver && sleepIfIdle(idleSince.also { if (it == 0L) idleSince = System.currentTimeMillis() })) return
                     delay(10_000L)
                     continue
                 }
                 if (System.currentTimeMillis() - lastBeat > HEARTBEAT_MS) {
-                    val s = api.heartbeat(token, phone.heartbeat())
+                    val s = api.heartbeat(token, phone.heartbeat(store))
                     lastBeat = System.currentTimeMillis()
                     update(s, null)
                 }
@@ -139,9 +189,23 @@ class GatewayService : Service() {
                 backoff = 15_000L
                 if (r.jobs.isEmpty()) {
                     flushDelivered(token)
+                    // Battery saver: nothing (more) to send, so go back to sleep until the next wake-up.
+                    if (store.saver) {
+                        if (idleSince == 0L) idleSince = System.currentTimeMillis()
+                        if (System.currentTimeMillis() - idleSince >= LINGER_MS) {
+                            flushDelivered(token)
+                            _status.value = _status.value.copy(running = false, problem = null)
+                            stopSelf()
+                            return
+                        }
+                        delay(5_000L)
+                        continue
+                    }
                     delay(r.pollSeconds.coerceIn(5, 120) * 1000L)
                     continue
                 }
+                idleSince = 0L
+                failures = 0
                 val noSignal = sendBatch(token, r.jobs)
                 delay(if (noSignal) 120_000L else 1_000L)
             } catch (e: CancellationException) {
@@ -155,10 +219,25 @@ class GatewayService : Service() {
             } catch (e: Exception) {
                 _status.value = _status.value.copy(problem = e.message ?: "Could not reach the school.")
                 refreshNote()
+                failures++
+                // Battery saver: do not stay up fighting a bad connection; the next wake-up or check-in tries again.
+                if (store.saver && failures >= 3) {
+                    _status.value = _status.value.copy(running = false)
+                    stopSelf()
+                    return
+                }
                 delay(backoff)
                 backoff = (backoff * 2).coerceAtMost(120_000L)
             }
         }
+    }
+
+    /** Battery saver: stops the service once it has been idle long enough; returns true when stopped. */
+    private fun sleepIfIdle(since: Long): Boolean {
+        if (since == 0L || System.currentTimeMillis() - since < LINGER_MS) return false
+        _status.value = _status.value.copy(running = false)
+        stopSelf()
+        return true
     }
 
     /** Sends the batch; returns true when the SIM had no signal (the rest go back for later). */
@@ -210,6 +289,7 @@ class GatewayService : Service() {
     }
 
     private fun update(s: GatewayState, problem: String?) {
+        store.serverCanWake = s.canWake
         _status.value = _status.value.copy(running = true, state = s, lastContact = System.currentTimeMillis(), problem = problem ?: GatewayText.stateProblem(s))
         refreshNote()
     }
@@ -276,12 +356,6 @@ class GatewayService : Service() {
         runCatching { getSystemService(NotificationManager::class.java)?.notify(2, n) }
     }
 
-    private fun channel(context: Context) {
-        if (Build.VERSION.SDK_INT < 26) return
-        context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Sending SMS", NotificationManager.IMPORTANCE_LOW).apply { description = "Shows while this phone sends the school's SMS" },
-        )
-    }
 }
 
 /** Plain-language lines (kept apart so they can be tested). */
