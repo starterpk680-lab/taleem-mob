@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -162,7 +163,7 @@ private fun StudentMarkRow(s: RosterStudent, status: String?, statuses: List<Str
                     label = { Text(label(st)) },
                     leadingIcon = { Surface(Modifier.size(20.dp).clip(CircleShape), color = if (status == st) color else color.copy(alpha = 0.15f)) { Box(contentAlignment = Alignment.Center) { Text(short(st), style = MaterialTheme.typography.labelSmall, color = if (status == st) MaterialTheme.colorScheme.surface else color) } } },
                     colors = FilterChipDefaults.filterChipColors(selectedContainerColor = color.copy(alpha = 0.18f)),
-                    modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = "${s.name}: ${label(st)}"; this.role = Role.RadioButton },
+                    modifier = Modifier.heightIn(min = 40.dp).semantics { contentDescription = "${s.name}: ${label(st)}"; role = Role.RadioButton },
                 )
             }
         }
