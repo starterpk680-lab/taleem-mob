@@ -22,6 +22,8 @@ android {
         versionName = "1.0.0"
         buildConfigField("String", "API_BASE_URL", "\"${(project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.store/"}\"")
         vectorDrawables.useSupportLibrary = true
+        // A phone camera scanning the website's QR can open this app directly.
+        manifestPlaceholders["pairHost"] = ((project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.store/").substringAfter("://").substringBefore('/').substringBefore(':')
     }
 
     signingConfigs {
@@ -80,6 +82,8 @@ dependencies {
     implementation(project(":core"))
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
+    // QR scanning through Google Play services: tiny, no camera permission, scanner screen downloaded by the phone on first use.
+    implementation(libs.play.services.code.scanner)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)

@@ -104,8 +104,24 @@ class GatewayService : Service() {
         _status.value = _status.value.copy(running = true, problem = null)
         var lastBeat = 0L
         var backoff = 15_000L
+        var smsWasAllowed = phone.smsAllowed()
         while (true) {
             try {
+                // Without SMS permission nothing is collected (it would only sit on this phone);
+                // the website is told so it can show the school what to do.
+                val smsAllowed = phone.smsAllowed()
+                if (smsAllowed != smsWasAllowed) lastBeat = 0L
+                smsWasAllowed = smsAllowed
+                if (!smsAllowed) {
+                    if (System.currentTimeMillis() - lastBeat > HEARTBEAT_MS) {
+                        update(api.heartbeat(token, phone.heartbeat()), GatewayText.NO_PERMISSION)
+                        lastBeat = System.currentTimeMillis()
+                    }
+                    _status.value = _status.value.copy(problem = GatewayText.NO_PERMISSION)
+                    refreshNote()
+                    delay(10_000L)
+                    continue
+                }
                 if (System.currentTimeMillis() - lastBeat > HEARTBEAT_MS) {
                     val s = api.heartbeat(token, phone.heartbeat())
                     lastBeat = System.currentTimeMillis()
@@ -242,6 +258,16 @@ class GatewayService : Service() {
 
 /** Plain-language lines (kept apart so they can be tested). */
 object GatewayText {
+    const val NO_PERMISSION = "SMS permission is off. Open the app and allow SMS so this phone can send."
+
+    /** Reads the 8-digit code from the website's QR (a link ending in ?c=12345678) or from typed text. */
+    fun codeFrom(raw: String): String? {
+        val t = raw.trim()
+        Regex("[?&]c=(\\d{8})(?:&|$)").find(t)?.let { return it.groupValues[1] }
+        val digits = t.filter { !it.isWhitespace() && it != '-' }
+        return digits.takeIf { it.length == 8 && it.all(Char::isDigit) }
+    }
+
     fun stateProblem(s: GatewayState): String? = when {
         !s.active -> "Sending is switched off on the website (SMS settings)."
         s.paused -> "Paused on the website. Press Resume in SMS settings to send again."
@@ -255,14 +281,4 @@ object GatewayText {
         else -> "Ready · ${s.sentToday} of ${s.dailyLimit} sent today"
     }
 
-    /** What people type as the school address: "al-noor", "taleemerp.store/s/al-noor" or a full link. */
-    fun schoolSlug(input: String): String {
-        var t = input.trim().lowercase().removePrefix("https://").removePrefix("http://").substringBefore('?').substringBefore('#').trimEnd('/')
-        t = when {
-            t.contains('/') -> t.substringAfterLast('/')
-            t.count { it == '.' } >= 2 -> t.substringBefore('.') // al-noor.taleemerp.store
-            else -> t
-        }
-        return t.filter { it.isLetterOrDigit() || it == '-' }.take(60)
-    }
 }

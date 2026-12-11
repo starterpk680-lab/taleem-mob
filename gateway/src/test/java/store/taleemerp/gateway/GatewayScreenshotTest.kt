@@ -13,7 +13,7 @@ import org.robolectric.annotation.GraphicsMode
 import store.taleemerp.core.designsystem.TaleemTheme
 import store.taleemerp.core.designsystem.ThemeMode
 
-/** The SMS phone app on a small phone with large text, a normal phone (dark) and a tablet. Images join the app's screenshots. */
+/** The SMS phone app on a small phone with large text, a normal phone, dark mode and a tablet. Images join the app's screenshots. */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [34])
@@ -34,29 +34,32 @@ class GatewayScreenshotTest {
     private val device = DeviceInfo("Samsung", "Galaxy A12", "11", "1.0.0")
     private val pairing = GatewayStore.Pairing("x", "al-noor", "Al-Noor Public School", "Samsung Galaxy A12")
     private val live = LiveStatus(running = true, state = GatewayState("Al-Noor Public School", "Samsung Galaxy A12", waiting = 14, sentToday = 86, simSlot = 1), sentHere = 86, lastContact = 1)
+    private val allowed = Perms(sms = true, phone = true, notifications = true)
+    private val noSms = Perms(sms = false, phone = true, notifications = true)
 
-    @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
-    fun pair_small_large_text() = shot("90_sms_pair_small", fontScale = 1.5f) {
-        PairScreen(PairForm("al-noor", "2065"), device, sims, Perms(sms = false, phone = true, notifications = true), {}, {}, {}, {})
-    }
-
-    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun pair_error() = shot("91_sms_pair_error") {
-        PairScreen(PairForm("al-noor", "206508", error = "This code is wrong or has expired. Get a new code from SMS settings on the website."), device, sims, Perms(true, true, true), {}, {}, {}, {})
+    private fun status(perms: Perms = allowed, l: LiveStatus = live, help: Boolean = false, blocked: Boolean = false, battery: Boolean = true): @Composable () -> Unit = {
+        StatusScreen(pairing, l, sims, perms, help, blocked, battery, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {})
     }
 
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
-    fun status_sending() = shot("92_sms_status") {
-        StatusScreen(pairing, live, sims, Perms(true, true, true), batteryFree = false, stopped = false, {}, {}, {}, {}, false, {}, {}, {})
-    }
+    fun pair_scan() = shot("90_sms_pair") { PairScreen(PairForm(), device, sims, {}, {}, {}, {}) }
 
     @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
-    fun status_paused_dark_large_text() = shot("93_sms_status_paused_dark", dark = true, fontScale = 1.3f) {
-        StatusScreen(pairing, live.copy(state = live.state!!.copy(paused = true, waiting = 0)), sims, Perms(true, true, false), batteryFree = true, stopped = false, {}, {}, {}, {}, false, {}, {}, {})
+    fun pair_typed_small_large_text() = shot("91_sms_pair_typed_small", fontScale = 1.5f) {
+        PairScreen(PairForm("9014817", typing = true, error = "This code is wrong or has expired. Get a new code from SMS settings on the website."), device, sims, {}, {}, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun status_sending() = shot("92_sms_status") { status(battery = false)() }
+
+    @Test @Config(qualifiers = "w360dp-h1600dp-xhdpi")
+    fun status_no_sms_permission_steps() = shot("93_sms_permission_steps") { status(perms = noSms, help = true)() }
+
+    @Test @Config(qualifiers = "w320dp-h900dp-mdpi")
+    fun status_start_without_permission_dark_large_text() = shot("94_sms_permission_start_dark", dark = true, fontScale = 1.3f) {
+        status(perms = noSms, l = live.copy(running = false), blocked = true)()
     }
 
     @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
-    fun status_tablet() = shot("94_sms_status_tablet") {
-        StatusScreen(pairing, live, sims, Perms(true, true, true), batteryFree = true, stopped = false, {}, {}, {}, {}, false, {}, {}, {})
-    }
+    fun status_tablet() = shot("95_sms_status_tablet") { status()() }
 }
