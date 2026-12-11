@@ -1,0 +1,5 @@
+-keepattributes SourceFile,LineNumberTable,*Annotation*,InnerClasses
+-renamesourcefileattribute SourceFile
+-keep,includedescriptorclasses class store.taleemerp.gateway.**$$serializer { *; }
+-keepclassmembers class store.taleemerp.gateway.** { *** Companion; }
+-keepclasseswithmembers class store.taleemerp.gateway.** { kotlinx.serialization.KSerializer serializer(...); }
