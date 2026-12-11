@@ -63,6 +63,13 @@ import store.taleemerp.core.util.Formats
 
 enum class Slot { Done, Now, Next, Later }
 
+/** " · PERIOD 3" for a numbered period, " · BREAK" for a named one. */
+private fun periodTag(p: String?): String = when {
+    p.isNullOrBlank() -> ""
+    p.all { it.isDigit() } -> " · PERIOD $p"
+    else -> " · ${p.uppercase()}"
+}
+
 /** Which of today's periods are done, running now, next or later, from their clock times. */
 fun slotsFor(periods: List<TeacherPeriod>, now: Int): List<Slot> {
     var nextGiven = false
@@ -118,8 +125,8 @@ fun TeacherHomeScreen(
                 Text(
                     when {
                         !h.workingDay -> "  NOT A SCHOOL DAY"
-                        nowIdx >= 0 -> "  NOW" + (focus?.period?.let { " · ${it.uppercase()}" } ?: "")
-                        focus != null -> "  NEXT UP" + (focus.period?.let { " · ${it.uppercase()}" } ?: "")
+                        nowIdx >= 0 -> "  NOW" + periodTag(focus?.period)
+                        focus != null -> "  NEXT UP" + periodTag(focus.period)
                         else -> "  TODAY"
                     },
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(0.04f, androidx.compose.ui.unit.TextUnitType.Em)),

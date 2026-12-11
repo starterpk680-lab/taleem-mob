@@ -107,10 +107,15 @@ fun ParentHome(res: Resource<PortalSummary>, wide: Boolean, onRefresh: () -> Uni
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp),
                 color = androidx.compose.ui.graphics.Color.White,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max)) {
-                HeroFigure(Formats.percent(att.percent), "Attendance", null, Modifier.weight(1f))
-                if (s.modules.exams) HeroFigure(s.summary.result?.percentage?.let { Formats.percent(it) } ?: "—", "Last result", null, Modifier.weight(1f))
-                if (s.modules.homework) HeroFigure(s.homeworkDueCount.toString(), "Homework due", c.gold.takeIf { s.homeworkDueCount > 0 }, Modifier.weight(1f))
+            val figures = buildList {
+                add(Triple(Formats.percent(att.percent), "Attendance", null))
+                if (s.modules.exams) add(Triple(s.summary.result?.percentage?.let { Formats.percent(it) } ?: "—", "Last result", null))
+                if (s.modules.homework) add(Triple(s.homeworkDueCount.toString(), "Homework due", c.gold.takeIf { s.homeworkDueCount > 0 }))
+            }
+            // Three across normally; two (or one) per row with large text, so nothing is cut.
+            store.taleemerp.core.designsystem.ResponsiveGrid(figures.size, minItemWidth = 92.dp, maxPerRow = 3, spacing = 8.dp) { i, m ->
+                val (v, l, col) = figures[i]
+                HeroFigure(v, l, col, m)
             }
         }
 
@@ -171,8 +176,8 @@ private fun HeroFigure(value: String, label: String, valueColor: androidx.compos
     Column(
         modifier.fillMaxHeight().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.07f)).padding(horizontal = 10.dp, vertical = 10.dp),
     ) {
-        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp), color = valueColor ?: androidx.compose.ui.graphics.Color.White, maxLines = 1)
-        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium), color = androidx.compose.ui.graphics.Color(0xFFCBD5E1), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp), color = valueColor ?: androidx.compose.ui.graphics.Color.White)
+        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium), color = androidx.compose.ui.graphics.Color(0xFFCBD5E1))
     }
 }
 

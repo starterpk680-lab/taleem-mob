@@ -97,6 +97,7 @@ private fun label(status: String) = when (status) { "present" -> "Present"; "abs
  * present", one card per student with P / A / L (and Lv for leave) toggles, and a
  * sticky save bar. On small phones or large text the toggles move under the name.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RegisterScreen(
     res: Resource<RegisterSheet>,
@@ -140,16 +141,20 @@ fun RegisterScreen(
 
                 // Live counts.
                 TCard(padding = PaddingValues(vertical = 12.dp, horizontal = 8.dp)) {
-                    Row(Modifier.fillMaxWidth()) {
-                        LiveCount(counts["present"] ?: 0, "Present", c.success, Modifier.weight(1f))
-                        LiveCount(counts["absent"] ?: 0, "Absent", c.danger, Modifier.weight(1f))
-                        if (sheet.allowLate) LiveCount(counts["late"] ?: 0, "Late", c.warning, Modifier.weight(1f))
-                        if ((counts["leave"] ?: 0) > 0) LiveCount(counts["leave"] ?: 0, "Leave", c.blue, Modifier.weight(1f))
+                    val shown = buildList {
+                        add(Triple("Present", counts["present"] ?: 0, c.success))
+                        add(Triple("Absent", counts["absent"] ?: 0, c.danger))
+                        if (sheet.allowLate) add(Triple("Late", counts["late"] ?: 0, c.warning))
+                        if ((counts["leave"] ?: 0) > 0) add(Triple("Leave", counts["leave"] ?: 0, c.blue))
+                    }
+                    store.taleemerp.core.designsystem.ResponsiveGrid(shown.size, minItemWidth = 72.dp, maxPerRow = 4, spacing = 4.dp) { i, m ->
+                        val (l, n, col) = shown[i]
+                        LiveCount(n, l, col, m)
                     }
                 }
                 val left = sheet.students.count { it.id !in marks }
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (left > 0) "$left of ${sheet.students.size} unmarked" else "All ${sheet.students.size} marked", style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
+                    Text(if (left > 0) "$left of ${sheet.students.size} unmarked" else "All ${sheet.students.size} marked", style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (editable && left > 0) {
                         Text(
                             "Mark all present",
