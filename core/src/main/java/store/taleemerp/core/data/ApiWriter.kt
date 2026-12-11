@@ -38,12 +38,20 @@ class ApiWriter(
         send(path, key, serializer) { b -> b.method(method, body?.let { ApiClient.json.encodeToString(JsonElement.serializer(), it).toRequestBody("application/json".toMediaType()) } ?: if (method == "GET") null else ByteArray(0).toRequestBody(null)) }
 
     /** Multipart form: text fields (arrays as name[]) and files[]. */
-    suspend fun <T> form(path: String, fields: Map<String, String?>, files: List<Upload>, serializer: KSerializer<T>, key: String? = null): Result<T> =
+    suspend fun <T> form(path: String, fields: Map<String, String?>, files: List<Upload>, serializer: KSerializer<T>, key: String? = null, method: String = "POST"): Result<T> =
         send(path, key, serializer) { b ->
             val form = MultipartBody.Builder().setType(MultipartBody.FORM)
             fields.forEach { (k, v) -> if (v != null) form.addFormDataPart(k, v) }
             files.forEach { f -> form.addFormDataPart("files[]", f.name, f.file.asRequestBody(f.mime.toMediaType())) }
-            b.post(form.build())
+            b.method(method, form.build())
+        }
+
+    /** Sends a prepared request (the same one the outbox keeps when there is no signal). */
+    suspend fun <T> send(req: OutboxRequest, serializer: KSerializer<T>, key: String?): Result<T> =
+        if (req.fields != null) {
+            form(req.path, req.fields, req.files, serializer, key, req.method)
+        } else {
+            send(req.path, key, serializer) { b -> b.method(req.method, req.json?.toRequestBody("application/json".toMediaType()) ?: if (req.method == "GET") null else ByteArray(0).toRequestBody(null)) }
         }
 
     private suspend fun <T> send(path: String, key: String?, serializer: KSerializer<T>, build: (Request.Builder) -> Request.Builder): Result<T> {

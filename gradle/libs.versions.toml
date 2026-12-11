@@ -15,6 +15,7 @@ retrofit = "2.11.0"
 coil = "2.7.0"
 exifinterface = "1.3.7"
 firebaseBom = "33.16.0"
+work = "2.10.2"
 junit = "4.13.2"
 robolectric = "4.14.1"
 roborazzi = "1.32.2"
@@ -47,6 +48,7 @@ retrofit-kotlinx-serialization = { group = "com.squareup.retrofit2", name = "con
 androidx-exifinterface = { group = "androidx.exifinterface", name = "exifinterface", version.ref = "exifinterface" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }
+androidx-work-runtime = { group = "androidx.work", name = "work-runtime-ktx", version.ref = "work" }
 coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 robolectric = { group = "org.robolectric", name = "robolectric", version.ref = "robolectric" }

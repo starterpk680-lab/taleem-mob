@@ -456,4 +456,27 @@ class ScreenshotTest {
         val items = RoleNav.items("student", false, listOf("portal.access"), listOf("homework", "exams", "communication"))
         ShellFrame(items, "home", {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> ParentHome(Resource(summary), false, {}, {}, {}, {}) }
     }
+
+    private val waitingItems = listOf(
+        store.taleemerp.core.data.OutboxItem(account = "a", kind = "attendance", title = "Attendance · Class 3 A · 11 Dec 2026", path = "x", key = "1", createdAt = 1_765_430_000_000),
+        store.taleemerp.core.data.OutboxItem(account = "a", kind = "diary", title = "Diary · Read pages 12 to 14 and learn the new words", path = "x", key = "2", files = listOf(store.taleemerp.core.data.OutboxFile("/x", "p.jpg", "image/jpeg"))),
+        store.taleemerp.core.data.OutboxItem(account = "a", kind = "attendance", title = "Attendance · Class 5 B · 10 Dec 2026", path = "x", key = "3", refused = true, lastError = "Attendance for this day is locked. Ask the office to change it."),
+    )
+
+    /** Teacher saved without signal: the strip on top and the list it opens (small phone, large text). */
+    @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
+    fun outbox_strip() = shot("40_outbox_strip", fontScale = 1.3f) {
+        val items = RoleNav.items("teacher", false, listOf("attendance.mark", "diary.view", "homework.view"), listOf("attendance", "homework"))
+        ShellFrame(items, "home", {}, online = false, schoolName = "Al-Noor Public School", schoolLogo = null, top = { store.taleemerp.app.outbox.OutboxStrip(waitingItems, false) {} }) { _, _ -> androidx.compose.material3.Text("Teacher home") }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun outbox_list() = shot("41_outbox_list") {
+        androidx.compose.material3.Surface { store.taleemerp.app.outbox.OutboxList(waitingItems, {}, {}, {}, {}) }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun outbox_list_dark() = shot("42_outbox_list_dark", dark = true) {
+        androidx.compose.material3.Surface { store.taleemerp.app.outbox.OutboxList(waitingItems.take(2), {}, {}, {}, {}) }
+    }
 }

@@ -25,7 +25,11 @@ import store.taleemerp.core.util.Formats
 
 data class NoticeEditor(val draft: NoticeDraft, val save: SaveState = SaveState())
 
-class AdminViewModel(private val repo: AdminRepository, private val opener: AttachmentOpener?) : ViewModel() {
+class AdminViewModel(
+    private val repo: AdminRepository,
+    private val opener: AttachmentOpener?,
+    private val saver: store.taleemerp.core.data.OfflineSaver? = null,
+) : ViewModel() {
     val dashboard = MutableStateFlow(Resource<AdminDashboard>())
     val staff = MutableStateFlow(Resource<ListOf<StaffRow>>())
     val fees = MutableStateFlow(Resource<FeesBoard>())
@@ -134,9 +138,14 @@ class AdminViewModel(private val repo: AdminRepository, private val opener: Atta
         val save = ed.save.copy(saving = true, error = null)
         noticeEditor.value = ed.copy(save = save)
         viewModelScope.launch {
-            repo.postNotice(d, save.key)
-                .onSuccess { r -> noticeEditor.value = null; tell(r.message ?: "Notice posted."); loadNotices() }
-                .onFailure { e -> noticeEditor.value = noticeEditor.value?.copy(save = save.copy(saving = false, error = e.message)) }
+            val req = repo.noticeRequest(d)
+            val o = saver?.save("notice", "Notice · ${d.title.take(40)}", req, save.key) { repo.save(req, save.key) }
+                ?: repo.save(req, save.key).fold({ store.taleemerp.core.data.SaveOutcome.Sent(it) }, { store.taleemerp.core.data.SaveOutcome.Failed(it) })
+            when (o) {
+                is store.taleemerp.core.data.SaveOutcome.Sent -> { noticeEditor.value = null; tell(o.value.message ?: "Notice posted."); loadNotices() }
+                store.taleemerp.core.data.SaveOutcome.Queued -> { noticeEditor.value = null; tell(store.taleemerp.core.data.OfflineSaver.QUEUED) }
+                is store.taleemerp.core.data.SaveOutcome.Failed -> noticeEditor.value = noticeEditor.value?.copy(save = save.copy(saving = false, error = o.error.message))
+            }
         }
     }
 

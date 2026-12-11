@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import store.taleemerp.app.push.OpenRequest
 import store.taleemerp.app.push.PushManager
 import kotlinx.coroutines.flow.SharedFlow
@@ -36,6 +37,7 @@ class TaleemApp : Application(), ImageLoaderFactory {
         super.onCreate()
         container = AppContainer(this)
         container.push.start()
+        container.startOutbox()
     }
 
     /** Images (school logos, student photos) share the API client, so the sign-in token is sent and the cache is reused. */
@@ -82,7 +84,16 @@ class AppContainer(app: Application) {
     /** Homework hand-ins not sent yet (kept until they reach the school). */
     val drafts = SubmissionDrafts(app.filesDir.resolve("handins"))
 
-    val session: SessionRepository = SessionRepository(api, accounts, device, snapshots, drafts).also { sessionRef = it }
+    /** Saves made without signal, sent later by [store.taleemerp.app.outbox.OutboxWorker] (even with the app closed). */
+    val outbox = store.taleemerp.core.data.Outbox(app.filesDir.resolve("outbox"))
+
+    val saver = store.taleemerp.core.data.OfflineSaver(
+        outbox,
+        current = { accounts.active()?.let { it.key to it.branchId } },
+        schedule = { store.taleemerp.app.outbox.OutboxWorker.schedule(app) },
+    )
+
+    val session: SessionRepository = SessionRepository(api, accounts, device, snapshots, drafts, outbox).also { sessionRef = it }
 
     val portal = PortalRepository(ApiClient.raw(BuildConfig.API_BASE_URL, http), snapshots) { accounts.active()?.key }
 
@@ -111,6 +122,25 @@ class AppContainer(app: Application) {
 
     /** A notification was tapped: which school, screen and child to open. */
     val openRequests = MutableStateFlow<OpenRequest?>(null)
+
+    /** Long timeouts: photos may be going out on 2G. */
+    val outboxSender = store.taleemerp.core.data.OutboxSender(
+        outbox,
+        http.newBuilder().writeTimeout(120, java.util.concurrent.TimeUnit.SECONDS).callTimeout(300, java.util.concurrent.TimeUnit.SECONDS).build(),
+        BuildConfig.API_BASE_URL,
+        tokenFor = { key -> accounts.all().firstOrNull { it.key == key }?.let { accounts.tokenOf(it) } },
+    )
+
+    /** Loads what is waiting and, if anything is, asks Android to send it when there is a connection. */
+    fun startOutbox() {
+        scope.launch {
+            outbox.load()
+            if (outbox.items.value.any { !it.refused }) saver.kick()
+        }
+    }
+
+    /** Saved items just reached the school (open screens refresh). */
+    val outboxSent = MutableSharedFlow<Int>(extraBufferCapacity = 4)
 
     /** A push arrived while the app was open (screens refresh quietly). */
     val pushArrived = MutableSharedFlow<String>(extraBufferCapacity = 4)

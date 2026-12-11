@@ -12,6 +12,10 @@ import store.taleemerp.app.TeacherFiles
 import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.data.DiaryDraft
 import store.taleemerp.core.data.HomeworkDraft
+import store.taleemerp.core.data.OfflineSaver
+import store.taleemerp.core.data.OutboxRequest
+import store.taleemerp.core.data.SaveOutcome
+import store.taleemerp.core.network.SaveResult
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.data.SubmissionDrafts
 import store.taleemerp.core.data.TeacherRepository
@@ -42,7 +46,13 @@ class TeacherViewModel(
     private val repo: TeacherRepository,
     private val opener: AttachmentOpener?,
     private val files: TeacherFiles?,
+    private val saver: OfflineSaver? = null,
 ) : ViewModel() {
+    /** Sends now; with no signal keeps it on the phone and sends it later by itself. */
+    private suspend fun persist(kind: String, title: String, req: OutboxRequest, key: String): SaveOutcome<SaveResult> =
+        saver?.save(kind, title, req, key) { repo.save(req, key) }
+            ?: repo.save(req, key).fold({ SaveOutcome.Sent(it) }, { SaveOutcome.Failed(it) })
+
     val home = MutableStateFlow(Resource<TeacherHome>())
     val options = MutableStateFlow(Resource<TeacherOptions>())
 
@@ -131,15 +141,18 @@ class TeacherViewModel(
         val state = attendanceSave.value.copy(saving = true, error = null)
         attendanceSave.value = state
         viewModelScope.launch {
-            repo.saveAttendance(section, sheet.date, marks.value, reason.value, state.key)
-                .onSuccess { r ->
+            val title = "Attendance · ${sheet.section.label} · ${Formats.date(sheet.date)}"
+            when (val o = persist("attendance", title, repo.attendanceRequest(section, sheet.date, marks.value, reason.value), state.key)) {
+                is SaveOutcome.Sent -> {
                     attendanceSave.value = SaveState()
                     marksEdited = false
-                    tell(r.message ?: "Attendance saved.")
+                    tell(o.value.message ?: "Attendance saved.")
                     openRegister(section)
                     loadHome()
                 }
-                .onFailure { e -> attendanceSave.value = state.copy(saving = false, error = e.message) }
+                SaveOutcome.Queued -> { attendanceSave.value = state.copy(saving = false); tell(OfflineSaver.QUEUED) }
+                is SaveOutcome.Failed -> attendanceSave.value = state.copy(saving = false, error = o.error.message)
+            }
         }
     }
 
@@ -220,15 +233,17 @@ class TeacherViewModel(
         val save = ed.save.copy(saving = true, error = null)
         diaryEditor.value = ed.copy(draft = d, save = save)
         viewModelScope.launch {
-            repo.saveDiary(d, ed.photos, save.key)
-                .onSuccess { r ->
+            when (val o = persist("diary", "Diary · ${d.title.ifBlank { d.body }.take(40)}", repo.diaryRequest(d, ed.photos), save.key)) {
+                is SaveOutcome.Sent -> {
                     files?.forget(ed.photos)
                     diaryEditor.value = null
-                    tell(r.message ?: "Saved.")
+                    tell(o.value.message ?: "Saved.")
                     loadDiary()
                     loadHome()
                 }
-                .onFailure { e -> diaryEditor.value = diaryEditor.value?.copy(save = save.copy(saving = false, error = e.message)) }
+                SaveOutcome.Queued -> { files?.forget(ed.photos); diaryEditor.value = null; tell(OfflineSaver.QUEUED) }
+                is SaveOutcome.Failed -> diaryEditor.value = diaryEditor.value?.copy(save = save.copy(saving = false, error = o.error.message))
+            }
         }
     }
 
@@ -302,15 +317,17 @@ class TeacherViewModel(
         val save = ed.save.copy(saving = true, error = null)
         homeworkEditor.value = ed.copy(save = save)
         viewModelScope.launch {
-            repo.saveHomework(h, ed.files, save.key)
-                .onSuccess { r ->
+            when (val o = persist("homework", "Homework · ${h.title.take(40)}", repo.homeworkRequest(h, ed.files), save.key)) {
+                is SaveOutcome.Sent -> {
                     files?.forget(ed.files)
                     homeworkEditor.value = null
-                    tell(r.message ?: "Saved.")
+                    tell(o.value.message ?: "Saved.")
                     loadHomework()
                     loadHome()
                 }
-                .onFailure { e -> homeworkEditor.value = homeworkEditor.value?.copy(save = save.copy(saving = false, error = e.message)) }
+                SaveOutcome.Queued -> { files?.forget(ed.files); homeworkEditor.value = null; tell(OfflineSaver.QUEUED) }
+                is SaveOutcome.Failed -> homeworkEditor.value = homeworkEditor.value?.copy(save = save.copy(saving = false, error = o.error.message))
+            }
         }
     }
 
@@ -339,9 +356,12 @@ class TeacherViewModel(
         val state = checkSave.value.copy(saving = true, error = null)
         checkSave.value = state
         viewModelScope.launch {
-            repo.saveChecks(id, checkMarks.value, state.key)
-                .onSuccess { r -> checkSave.value = SaveState(); checkMarks.value = emptyMap(); tell(r.message); openCheck(id); loadHomework() }
-                .onFailure { e -> checkSave.value = state.copy(saving = false, error = e.message) }
+            val title = "Homework checks · ${check.value.data?.homework?.title?.take(40) ?: "homework"}"
+            when (val o = persist("checks", title, repo.checksRequest(id, checkMarks.value), state.key)) {
+                is SaveOutcome.Sent -> { checkSave.value = SaveState(); checkMarks.value = emptyMap(); tell(o.value.message); openCheck(id); loadHomework() }
+                SaveOutcome.Queued -> { checkSave.value = SaveState(); checkMarks.value = emptyMap(); tell(OfflineSaver.QUEUED) }
+                is SaveOutcome.Failed -> checkSave.value = state.copy(saving = false, error = o.error.message)
+            }
         }
     }
 
@@ -363,9 +383,12 @@ class TeacherViewModel(
         val state = r.save.copy(saving = true, error = null)
         review.value = r.copy(save = state)
         viewModelScope.launch {
-            repo.review(sub.id, complete, r.feedback, state.key)
-                .onSuccess { res -> review.value = null; tell(res.message); checkFor.value?.let(::openCheck); loadHomework(); loadHome() }
-                .onFailure { e -> review.value = review.value?.copy(save = state.copy(saving = false, error = e.message)) }
+            val title = (if (complete) "Checked: " else "Returned: ") + r.student.name
+            when (val o = persist("review", title, repo.reviewRequest(sub.id, complete, r.feedback), state.key)) {
+                is SaveOutcome.Sent -> { review.value = null; tell(o.value.message); checkFor.value?.let(::openCheck); loadHomework(); loadHome() }
+                SaveOutcome.Queued -> { review.value = null; tell(OfflineSaver.QUEUED) }
+                is SaveOutcome.Failed -> review.value = review.value?.copy(save = state.copy(saving = false, error = o.error.message))
+            }
         }
     }
 

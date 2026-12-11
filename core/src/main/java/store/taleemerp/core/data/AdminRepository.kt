@@ -42,18 +42,19 @@ class AdminRepository(private val portal: PortalRepository, private val writer: 
     fun fees() = portal.load("api/v1/admin/fees", FeesBoard.serializer())
     fun notices() = portal.load("api/v1/admin/notices", NoticesBoard.serializer())
 
-    suspend fun postNotice(n: NoticeDraft, key: String) = writer.json(
+    fun noticeRequest(n: NoticeDraft) = OutboxRequest(
         "POST", "api/v1/admin/notices",
-        buildJsonObject {
+        json = buildJsonObject {
             put("title", n.title.trim())
             put("body", n.body.trim())
             put("audience", n.audience)
             if (n.audience == "classes") put("class_ids", JsonArray(n.classIds.map { JsonPrimitive(it) }))
             put("is_pinned", n.pinned)
             put("publish_on", n.publishOn)
-        },
-        SaveResult.serializer(), key,
+        }.toString(),
     )
+
+    suspend fun save(req: OutboxRequest, key: String) = writer.send(req, SaveResult.serializer(), key)
 
     suspend fun deleteNotice(id: Long) = writer.json("DELETE", "api/v1/admin/notices/$id", null, SaveResult.serializer())
 }

@@ -53,6 +53,13 @@ class SubmissionUploader(
         return Result.failure(last)
     }
 
+    /** The same hand-in as a plain request, for the outbox when there is no signal. */
+    fun request(draft: SubmissionDraft) = OutboxRequest(
+        "POST", "api/v1/portal/children/${draft.childId}/homework/${draft.homeworkId}/submission",
+        fields = mapOf("body" to draft.body.trim()),
+        files = draft.files.map { ApiWriter.Upload(File(it.path), it.name, it.mime) },
+    )
+
     private fun retryable(e: ApiError) = e is ApiError.Offline || e is ApiError.Timeout || e is ApiError.Server
 
     private suspend fun once(draft: SubmissionDraft, onProgress: (Float) -> Unit): Submission {

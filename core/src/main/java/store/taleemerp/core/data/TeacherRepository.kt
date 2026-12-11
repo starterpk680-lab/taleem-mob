@@ -49,32 +49,31 @@ class TeacherRepository(private val portal: PortalRepository, private val writer
     fun homework() = portal.load("api/v1/teacher/homework", Paged.serializer(TeacherHomework.serializer()))
     fun check(homework: Long) = portal.load("api/v1/teacher/homework/$homework/check", CheckData.serializer())
 
-    suspend fun saveAttendance(section: Long, date: String, marks: Map<Long, String>, reason: String?, key: String) = writer.json(
+    /* Each save is built as a request first, so the screen can keep it in the outbox when there is no signal. */
+
+    fun attendanceRequest(section: Long, date: String, marks: Map<Long, String>, reason: String?) = OutboxRequest(
         "POST", "api/v1/teacher/attendance/$section",
-        buildJsonObject {
+        json = buildJsonObject {
             put("date", date)
             put("marks", JsonObject(marks.mapKeys { it.key.toString() }.mapValues { (_, v) -> buildJsonObject { put("status", v) } }))
             reason?.takeIf { it.isNotBlank() }?.let { put("reason", it.trim()) }
-        },
-        SaveResult.serializer(), key,
+        }.toString(),
     )
 
-    suspend fun saveDiary(d: DiaryDraft, photos: List<ApiWriter.Upload>, key: String): Result<SaveResult> {
+    fun diaryRequest(d: DiaryDraft, photos: List<ApiWriter.Upload>): OutboxRequest {
         val fields = mapOf(
             "class_id" to d.classId?.toString(), "section_id" to d.sectionId?.toString(), "subject_id" to d.subjectId?.toString(),
             "entry_date" to d.date, "title" to d.title.trim().ifBlank { null }, "body" to d.body.trim(),
             "status" to if (d.publish) "published" else "draft",
         )
         return when {
-            d.id != null -> writer.json("PUT", "api/v1/teacher/diary/${d.id}", fields.toJson(), SaveResult.serializer(), key)
-            photos.isNotEmpty() -> writer.form("api/v1/teacher/diary", fields, photos, SaveResult.serializer(), key)
-            else -> writer.json("POST", "api/v1/teacher/diary", fields.toJson(), SaveResult.serializer(), key)
+            d.id != null -> OutboxRequest("PUT", "api/v1/teacher/diary/${d.id}", json = fields.toJson().toString())
+            photos.isNotEmpty() -> OutboxRequest("POST", "api/v1/teacher/diary", fields = fields, files = photos)
+            else -> OutboxRequest("POST", "api/v1/teacher/diary", json = fields.toJson().toString())
         }
     }
 
-    suspend fun deleteDiary(id: Long) = writer.json("DELETE", "api/v1/teacher/diary/$id", null, SaveResult.serializer())
-
-    suspend fun saveHomework(h: HomeworkDraft, files: List<ApiWriter.Upload>, key: String): Result<SaveResult> {
+    fun homeworkRequest(h: HomeworkDraft, files: List<ApiWriter.Upload>): OutboxRequest {
         val fields = mapOf(
             "class_id" to h.classId?.toString(), "section_id" to h.sectionId?.toString(), "subject_id" to h.subjectId?.toString(),
             "title" to h.title.trim(), "description" to h.description.trim().ifBlank { null },
@@ -82,29 +81,31 @@ class TeacherRepository(private val portal: PortalRepository, private val writer
             "submission_type" to h.submissionType, "allow_resubmit" to if (h.allowResubmit) "1" else "0",
         )
         return when {
-            h.id != null -> writer.json("PUT", "api/v1/teacher/homework/${h.id}", fields.toJson(), SaveResult.serializer(), key)
-            files.isNotEmpty() -> writer.form("api/v1/teacher/homework", fields, files, SaveResult.serializer(), key)
-            else -> writer.json("POST", "api/v1/teacher/homework", fields.toJson(), SaveResult.serializer(), key)
+            h.id != null -> OutboxRequest("PUT", "api/v1/teacher/homework/${h.id}", json = fields.toJson().toString())
+            files.isNotEmpty() -> OutboxRequest("POST", "api/v1/teacher/homework", fields = fields, files = files)
+            else -> OutboxRequest("POST", "api/v1/teacher/homework", json = fields.toJson().toString())
         }
     }
 
-    suspend fun deleteHomework(id: Long) = writer.json("DELETE", "api/v1/teacher/homework/$id", null, SaveResult.serializer())
-
     /** Done / late / not done for students who did the work in the notebook (null clears). */
-    suspend fun saveChecks(homework: Long, checks: Map<Long, String?>, key: String) = writer.json(
+    fun checksRequest(homework: Long, checks: Map<Long, String?>) = OutboxRequest(
         "POST", "api/v1/teacher/homework/$homework/check",
-        buildJsonObject { put("checks", JsonObject(checks.mapKeys { it.key.toString() }.mapValues { (_, v) -> buildJsonObject { put("status", v?.let { JsonPrimitive(it) } ?: JsonNull) } })) },
-        SaveResult.serializer(), key,
+        json = buildJsonObject { put("checks", JsonObject(checks.mapKeys { it.key.toString() }.mapValues { (_, v) -> buildJsonObject { put("status", v?.let { JsonPrimitive(it) } ?: JsonNull) } })) }.toString(),
     )
 
-    suspend fun review(submission: Long, complete: Boolean, feedback: String?, key: String) = writer.json(
+    fun reviewRequest(submission: Long, complete: Boolean, feedback: String?) = OutboxRequest(
         "POST", "api/v1/teacher/submissions/$submission/review",
-        buildJsonObject {
+        json = buildJsonObject {
             put("action", if (complete) "complete" else "return")
             feedback?.takeIf { it.isNotBlank() }?.let { put("feedback", it.trim()) }
-        },
-        SaveResult.serializer(), key,
+        }.toString(),
     )
+
+    suspend fun save(req: OutboxRequest, key: String) = writer.send(req, SaveResult.serializer(), key)
+
+    suspend fun deleteDiary(id: Long) = writer.json("DELETE", "api/v1/teacher/diary/$id", null, SaveResult.serializer())
+
+    suspend fun deleteHomework(id: Long) = writer.json("DELETE", "api/v1/teacher/homework/$id", null, SaveResult.serializer())
 
     private fun Map<String, String?>.toJson() = JsonObject(mapValues { (_, v) -> v?.let { JsonPrimitive(it) } ?: JsonNull })
 }
