@@ -380,4 +380,80 @@ class ScreenshotTest {
     fun parent_home_smallPhone_largeText() = shot("29_parent_home_small_phone_text_150", fontScale = 1.5f) {
         parentFrame("home") { ParentHome(Resource(summary), false, {}, {}, {}, header) }
     }
+
+    /* Phase 7: owner / admin app */
+
+    private val adminItems = RoleNav.items("staff", true, emptyList(), listOf("fees", "exams", "homework", "communication", "portal"))
+
+    @Composable
+    private fun adminFrame(selected: String, body: @Composable () -> Unit) =
+        ShellFrame(adminItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> body() }
+
+    private val dash = store.taleemerp.core.network.AdminDashboard(
+        date = today, session = store.taleemerp.core.network.IdName(1, "2026-27"),
+        stats = store.taleemerp.core.network.AdminStats(students = 412, admissionsMonth = 6, staff = 24),
+        attendance = store.taleemerp.core.network.AttendanceToday(sections = 14, taken = 11, present = 318, absent = 21, leave = 4, percent = 92.7,
+            pending = listOf(store.taleemerp.core.network.IdLabel(1, "Class 7 B"), store.taleemerp.core.network.IdLabel(2, "Class 9 A")), staff = store.taleemerp.core.network.StaffToday(22, 24)),
+        fees = store.taleemerp.core.network.FeesSummary(today = 48500.0, month = 1235000.0, outstanding = 386750.0, overdueStudents = 37, expensesMonth = 214000.0),
+        handInsWaiting = 9,
+        can = store.taleemerp.core.network.AdminCan(students = true, staff = true, attendance = true, markAttendance = true, fees = true, notices = true, postNotice = true),
+    )
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun admin_home() = shot("30_owner_dashboard") { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}) } }
+
+    @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
+    fun admin_home_smallPhone_largestText() = shot("31_owner_dashboard_small_phone_text_200", fontScale = 2f) { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}) } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun admin_students() = shot("32_students_search") {
+        adminFrame("students") {
+            store.taleemerp.app.ui.admin.StudentsScreen(
+                Resource(listOf(
+                    store.taleemerp.core.network.StudentRow(1, "Ahmed Raza", "ADM-0012", "Muhammad Raza", "Class 3 A", 1),
+                    store.taleemerp.core.network.StudentRow(2, "Ayesha Siddiqa Chaudhry", "ADM-0031", "Abdul Rehman", "Class 3 A", 2),
+                    store.taleemerp.core.network.StudentRow(3, "Bilal Khan", "ADM-0044", "Imran Khan", "Class 5 B", 7),
+                )),
+                "", null, listOf(store.taleemerp.core.network.ClassOption(1, "Class 3")), 3, false, {}, {}, {}, {}, {},
+            )
+        }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun admin_student_profile() = shot("33_student_profile") {
+        store.taleemerp.app.ui.admin.StudentProfileContent(Resource(store.taleemerp.core.network.StudentProfile(
+            1, "Ahmed Raza", "ADM-0012", "Muhammad Raza", className = "Class 3 A", rollNo = 1,
+            guardians = listOf(store.taleemerp.core.network.GuardianContact("Muhammad Raza", "father", "0300-1112201", primary = true), store.taleemerp.core.network.GuardianContact("Sadia Raza", "mother", "0321-5551234")),
+            attendance = Totals(present = 18, absent = 1, late = 1, total = 20, percent = 95.0),
+            fees = FeeTotals(balance = 7500.0, overdue = 2500.0),
+            openInvoices = listOf(store.taleemerp.core.network.OpenInvoice("INV-1101", "November fee", "2026-11-10", 2500.0, true), store.taleemerp.core.network.OpenInvoice("INV-1180", "December fee", "2026-12-10", 5000.0, false)),
+        )), "Al-Noor Public School")
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun admin_fees() = shot("34_fees_board") {
+        adminFrame("fees") {
+            store.taleemerp.app.ui.admin.FeesBoardScreen(Resource(store.taleemerp.core.network.FeesBoard(
+                dash.fees,
+                listOf(store.taleemerp.core.network.TodayReceipt("RCP-2201", "Ahmed Raza", 5000.0, "Cash"), store.taleemerp.core.network.TodayReceipt("RCP-2202", "Sara Ali, Hamza Ali", 9500.0, "Bank transfer")),
+                listOf(store.taleemerp.core.network.OverdueFamily(3, "Bilal Khan", "ADM-0044", "Class 5 B", 15000.0, "2026-10-10", 3, "Imran Khan", "0333-4445566")),
+            )), "Al-Noor Public School", {})
+        }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
+    fun admin_notice_editor_dark() = shot("35_post_notice_dark", dark = true) {
+        store.taleemerp.app.ui.admin.NoticeEditorForm(
+            store.taleemerp.app.ui.admin.NoticeEditor(store.taleemerp.core.data.NoticeDraft(title = "Winter vacation", body = "School will stay closed from 22 December to 1 January.", audience = "classes", classIds = setOf(1L), publishOn = today)),
+            store.taleemerp.core.network.NoticesBoard(audiences = listOf(store.taleemerp.core.network.ValueLabel("everyone", "Everyone"), store.taleemerp.core.network.ValueLabel("classes", "Selected classes")), classes = listOf(store.taleemerp.core.network.IdName(1, "Class 3"), store.taleemerp.core.network.IdName(2, "Class 4")), today = today),
+            {}, {},
+        )
+    }
+
+    /** Student signed in on a small phone: their own screens, no child switcher. */
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun student_home() = shot("36_student_home") {
+        val items = RoleNav.items("student", false, listOf("portal.access"), listOf("homework", "exams", "communication"))
+        ShellFrame(items, "home", {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> ParentHome(Resource(summary), false, {}, {}, {}, {}) }
+    }
 }

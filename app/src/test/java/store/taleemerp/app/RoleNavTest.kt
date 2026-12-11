@@ -32,6 +32,8 @@ class RoleNavTest {
         assertEquals("home", items.first())
         assertEquals("profile", items.last())
         assertTrue("fees" in items && "exams" in items && "reports" in items)
+        // The owner's everyday screens come first, so they land in the phone's bottom bar.
+        assertEquals(listOf("home", "students", "attendance", "fees"), items.take(4))
     }
 
     @Test

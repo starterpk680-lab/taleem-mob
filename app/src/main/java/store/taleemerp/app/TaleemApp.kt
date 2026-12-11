@@ -103,6 +103,9 @@ class AppContainer(app: Application) {
     )
     val teacherFiles = TeacherFiles(app)
 
+    /** Owner / admin screens. */
+    val admin = store.taleemerp.core.data.AdminRepository(portal, store.taleemerp.core.data.ApiWriter(http, BuildConfig.API_BASE_URL))
+
     /** Instant notifications (Firebase). */
     val push = PushManager(app, session, scope)
 
