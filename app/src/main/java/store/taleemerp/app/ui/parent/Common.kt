@@ -52,6 +52,14 @@ import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.InitialsAvatar
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.Skeleton
+import store.taleemerp.core.designsystem.Avatar
+import store.taleemerp.core.designsystem.Pill
+import store.taleemerp.core.designsystem.PillTone
+import store.taleemerp.core.designsystem.TCard
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.sp
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.Child
 import store.taleemerp.core.util.Formats
@@ -106,6 +114,13 @@ fun SavedNote(savedAt: Long?) {
 fun ChildSwitcher(children: List<Child>, selected: Long?, onSelect: (Long) -> Unit) {
     val child = children.firstOrNull { it.id == selected } ?: children.firstOrNull() ?: return
     var open by remember { mutableStateOf(false) }
+    if (children.size in 2..4) {
+        // Child switcher pills (handoff 2e): tap to switch; every card below updates.
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            children.forEach { c -> ChildPill(c, c.id == child.id) { onSelect(c.id) } }
+        }
+        return
+    }
     Card(
         modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(enabled = children.size > 1) { open = true },
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -140,6 +155,24 @@ fun ChildSwitcher(children: List<Child>, selected: Long?, onSelect: (Long) -> Un
 }
 
 @Composable
+private fun ChildPill(c: Child, selected: Boolean, onClick: () -> Unit) {
+    val t = LocalTaleemColors.current
+    val bg by androidx.compose.animation.animateColorAsState(if (selected) t.selected else MaterialTheme.colorScheme.surface, label = "childBg")
+    val fg by androidx.compose.animation.animateColorAsState(if (selected) t.onSelected else MaterialTheme.colorScheme.onSurface, label = "childFg")
+    Row(
+        Modifier.heightIn(min = 44.dp).clip(CircleShape).background(bg)
+            .border(1.dp, if (selected) t.selected else t.borderInput, CircleShape)
+            .clickable(role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
+            .padding(start = 5.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (c.photoUrl != null) ChildAvatar(c, 32) else Avatar(c.name, 32.dp, selected = selected)
+        Text(c.name.substringBefore(' '), color = fg, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.5.sp))
+    }
+}
+
+@Composable
 fun ChildAvatar(c: Child, size: Int) {
     if (c.photoUrl != null) {
         AsyncImage(model = c.photoUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size.dp).clip(CircleShape))
@@ -150,41 +183,29 @@ fun ChildAvatar(c: Child, size: Int) {
 
 @Composable
 fun SectionTitle(text: String, action: (@Composable () -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+    Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
         action?.invoke()
     }
 }
 
+/** P-Card from the design handoff: white, 1px border, radius 16, no shadow. */
 @Composable
-fun InfoCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val m = modifier.fillMaxWidth()
-    if (onClick != null) {
-        Card(onClick = onClick, modifier = m, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
-        }
-    } else {
-        Card(modifier = m, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
-        }
-    }
-}
+fun InfoCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
+    TCard(modifier.fillMaxWidth(), onClick = onClick, content = content)
 
-/** Small coloured label: Present, Overdue, Paid… */
+/** Small coloured label (pill): Present, Overdue, Paid… */
 @Composable
-fun Chip(text: String, tone: Tone) {
-    val c = LocalTaleemColors.current
-    val color = when (tone) {
-        Tone.Good -> c.success
-        Tone.Warn -> c.warning
-        Tone.Bad -> MaterialTheme.colorScheme.error
-        Tone.Info -> MaterialTheme.colorScheme.primary
-        Tone.Muted -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    Box(Modifier.clip(MaterialTheme.shapes.extraSmall).background(color.copy(alpha = 0.12f)).padding(horizontal = 8.dp, vertical = 3.dp)) {
-        Text(text, color = color, style = MaterialTheme.typography.labelMedium)
-    }
-}
+fun Chip(text: String, tone: Tone) = Pill(
+    text,
+    when (tone) {
+        Tone.Good -> PillTone.Good
+        Tone.Warn -> PillTone.Warn
+        Tone.Bad -> PillTone.Bad
+        Tone.Info -> PillTone.Info
+        Tone.Muted -> PillTone.Muted
+    },
+)
 
 enum class Tone { Good, Warn, Bad, Info, Muted }
 

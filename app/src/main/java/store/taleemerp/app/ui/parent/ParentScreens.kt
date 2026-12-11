@@ -52,6 +52,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.network.Attachment
@@ -73,17 +76,63 @@ import store.taleemerp.core.util.Formats
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ParentHome(res: Resource<PortalSummary>, wide: Boolean, onRefresh: () -> Unit, onOpenTab: (String) -> Unit, onOpen: (Attachment) -> Unit, header: @Composable () -> Unit) {
-    ScreenFrame(res, onRefresh, header = { header() }) { s ->
+    val role = store.taleemerp.app.ui.home.LocalUserRole.current
+    val me = store.taleemerp.app.ui.home.LocalUserName.current
+    ScreenFrame(res, onRefresh, header = {
+        store.taleemerp.app.ui.home.GreetingHeader(
+            caption = listOfNotNull(res.data?.today?.let { Formats.dayShort(it) }, role).joinToString(" · "),
+            title = (if (role == "Student") "Hey" else "Hi") + (me?.let { ", ${it.substringBefore(' ')}" } ?: ""),
+            avatarName = if (role == "Student") me else null,
+            unread = store.taleemerp.app.ui.home.LocalUnreadNotifications.current > 0,
+            onBell = { onOpenTab("notifications") },
+        )
+        header()
+    }) { s ->
         val att = s.summary.attendance
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = if (wide) 3 else if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) 1 else 2) {
-            Stat("Today", when (att.today) { null -> "Not marked"; else -> att.today!!.replaceFirstChar { it.uppercase() } }, attendanceTone(att.today), Modifier.weight(1f)) { onOpenTab("attendance") }
-            Stat("This month", Formats.percent(att.percent), if ((att.percent ?: 100.0) >= 75) Tone.Good else Tone.Warn, Modifier.weight(1f), sub = "${att.present} of ${att.total} days") { onOpenTab("attendance") }
-            if (s.modules.fees) s.summary.fees?.let { f ->
-                Stat("Fee due", if (f.balance > 0) Formats.money(f.balance) else "Paid up", if (f.overdue > 0) Tone.Bad else if (f.balance > 0) Tone.Warn else Tone.Good, Modifier.weight(1f),
-                    sub = when { f.overdue > 0 -> "${Formats.money(f.overdue)} overdue"; f.nextDue != null && f.balance > 0 -> "by ${Formats.date(f.nextDue)}"; else -> null }) { onOpenTab("fees") }
+        val c = LocalTaleemColors.current
+        // Dark child status card (handoff 2e).
+        store.taleemerp.core.designsystem.Hero(Modifier.fillMaxWidth().clickable { onOpenTab("attendance") }, padding = androidx.compose.foundation.layout.PaddingValues(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(listOfNotNull(s.child.className, s.child.admissionNo).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color(0xFFCBD5E1), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(Formats.dayShort(s.today), style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color(0xFFCBD5E1))
             }
-            if (s.modules.exams) s.summary.result?.let { r ->
-                Stat("Last result", Formats.percent(r.percentage) + (r.grade?.let { " · $it" } ?: ""), if (r.result == "fail") Tone.Bad else Tone.Good, Modifier.weight(1f), sub = r.exam + (r.position?.let { " · Position $it" } ?: "")) { onOpenTab("results") }
+            Text(
+                when (att.today) {
+                    "present" -> "At school today"
+                    "late" -> "Came late today"
+                    "absent" -> "Absent today"
+                    "leave" -> "On leave today"
+                    else -> "Attendance not marked yet"
+                },
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp),
+                color = androidx.compose.ui.graphics.Color.White,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max)) {
+                HeroFigure(Formats.percent(att.percent), "Attendance", null, Modifier.weight(1f))
+                if (s.modules.exams) HeroFigure(s.summary.result?.percentage?.let { Formats.percent(it) } ?: "—", "Last result", null, Modifier.weight(1f))
+                if (s.modules.homework) HeroFigure(s.homeworkDueCount.toString(), "Homework due", c.gold.takeIf { s.homeworkDueCount > 0 }, Modifier.weight(1f))
+            }
+        }
+
+        if (s.modules.fees) s.summary.fees?.let { f ->
+            store.taleemerp.core.designsystem.TCard(onClick = { onOpenTab("fees") }) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    val tone = when { f.overdue > 0 -> c.danger to c.dangerBg; f.balance > 0 -> c.warning to c.warningBg; else -> c.success to c.successBg }
+                    store.taleemerp.core.designsystem.IconChip(Icons.Outlined.Payments, tone.first, tone.second, size = 40.dp, iconSize = 20.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(if (f.balance > 0) "${Formats.money(f.balance)} due" else "Fees paid up", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                        Text(
+                            when {
+                                f.overdue > 0 -> "${Formats.money(f.overdue)} overdue"
+                                f.nextDue != null && f.balance > 0 -> "Due ${Formats.date(f.nextDue)}"
+                                f.lastPaid?.paidOn != null -> "Last paid ${Formats.date(f.lastPaid!!.paidOn!!)}"
+                                else -> "Vouchers and receipts"
+                            },
+                            style = MaterialTheme.typography.bodySmall, color = if (f.overdue > 0) c.danger else MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Text("View", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                }
             }
         }
 
@@ -113,6 +162,17 @@ fun ParentHome(res: Resource<PortalSummary>, wide: Boolean, onRefresh: () -> Uni
             s.notices.forEach { NoticeCard(it, onOpen) }
         }
         Spacer(Modifier.size(8.dp))
+    }
+}
+
+/** Translucent figure tile inside the child status card. */
+@Composable
+private fun HeroFigure(value: String, label: String, valueColor: androidx.compose.ui.graphics.Color?, modifier: Modifier) {
+    Column(
+        modifier.fillMaxHeight().clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.07f)).padding(horizontal = 10.dp, vertical = 10.dp),
+    ) {
+        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontSize = 19.sp), color = valueColor ?: androidx.compose.ui.graphics.Color.White, maxLines = 1)
+        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium), color = androidx.compose.ui.graphics.Color(0xFFCBD5E1), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

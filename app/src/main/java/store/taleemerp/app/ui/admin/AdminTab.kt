@@ -18,7 +18,7 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
         "home" -> {
             val d by vm.dashboard.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.loadDashboard() }
-            AdminHomeScreen(d, name, notice, vm::loadDashboard, onOpenTab)
+            AdminHomeScreen(d, name, notice, vm::loadDashboard, onOpenTab, schoolName = schoolName)
         }
         "students" -> {
             val res by vm.students.collectAsStateWithLifecycle()

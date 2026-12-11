@@ -22,4 +22,12 @@ class LoginInputTest {
         assertEquals(Kind.Username, LoginInput.kind("sana"))
         assertEquals(Kind.Empty, LoginInput.kind("   "))
     }
+
+    @Test
+    fun phoneTabTurnsTypedNumberIntoLocalFormat() {
+        assertEquals("03001234567", LoginInput.fromPhone("300 1234567"))
+        assertEquals("03001234567", LoginInput.fromPhone("03001234567"))
+        assertEquals("03001234567", LoginInput.fromPhone("923001234567"))
+        assertEquals("", LoginInput.fromPhone(" "))
+    }
 }

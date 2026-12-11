@@ -65,6 +65,35 @@ import store.taleemerp.core.data.NoticeDraft
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.ResponsiveGrid
+import store.taleemerp.core.designsystem.DarkSummary
+import store.taleemerp.core.designsystem.EvenRow
+import store.taleemerp.core.designsystem.GoldProgress
+import store.taleemerp.core.designsystem.Hero
+import store.taleemerp.core.designsystem.HeroHeadline
+import store.taleemerp.core.designsystem.HeroInset
+import store.taleemerp.core.designsystem.QuickTile
+import store.taleemerp.core.designsystem.RowDivider
+import store.taleemerp.core.designsystem.SectionHeader
+import store.taleemerp.core.designsystem.StatCard
+import store.taleemerp.core.designsystem.ChipRow
+import store.taleemerp.core.designsystem.LargeTitle
+import store.taleemerp.core.designsystem.Pill
+import store.taleemerp.core.designsystem.PillTone
+import store.taleemerp.core.designsystem.SearchField
+import store.taleemerp.core.designsystem.TCard
+import store.taleemerp.app.ui.home.BrandHeader
+import store.taleemerp.app.ui.home.HeroGreeting
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.School
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.sp
 import store.taleemerp.core.network.AdminDashboard
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.ClassOption
@@ -77,53 +106,117 @@ import store.taleemerp.core.util.Formats
 
 /* ------------------------------------------------------------ Dashboard */
 
+/**
+ * Owner / admin dashboard (design handoff 1a): brand header, dark hero with today's
+ * register progress, quick actions, then the overview numbers. Every figure is real.
+ */
 @Composable
-fun AdminHomeScreen(res: Resource<AdminDashboard>, name: String?, notice: String?, onRefresh: () -> Unit, onOpen: (String) -> Unit) {
+fun AdminHomeScreen(
+    res: Resource<AdminDashboard>,
+    name: String?,
+    notice: String?,
+    onRefresh: () -> Unit,
+    onOpen: (String) -> Unit,
+    schoolName: String? = null,
+    unread: Boolean = store.taleemerp.app.ui.home.LocalUnreadNotifications.current > 0,
+    role: String? = store.taleemerp.app.ui.home.LocalUserRole.current,
+) {
+    val c = LocalTaleemColors.current
     ScreenFrame(res, onRefresh, header = {
         NoticeStrip(notice)
-        Text(Formats.greeting() + (name?.let { ", ${it.substringBefore(' ')}" } ?: ""), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        BrandHeader(schoolName, res.data?.branch?.name, unread, { onOpen("notifications") })
     }) { d ->
-        Text(listOfNotNull(Formats.dayShort(d.date), d.session?.name?.let { "Session $it" }, d.branch?.name).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-        // Key numbers: as many per row as fit (one per row with large text).
-        val tiles = buildList<Triple<String, String, String>> {
-            d.stats.students?.let { add(Triple("Students", it.toString(), "students")) }
-            d.attendance?.let { a -> add(Triple("Present today", a.percent?.let { Formats.percent(it) } ?: "—", "attendance")) }
-            d.fees?.let { f -> add(Triple("Collected today", Formats.money(f.today), "fees")) }
-            d.fees?.let { f -> add(Triple("Fees owed", Formats.money(f.outstanding), "fees")) }
-            d.stats.staff?.let { add(Triple("Staff", it.toString(), "staff")) }
-            d.stats.admissionsMonth?.let { add(Triple("Admissions this month", it.toString(), "students")) }
-        }
-        ResponsiveGrid(tiles.size, minItemWidth = 150.dp, maxPerRow = 3) { i, m ->
-            val (label, value, tab) = tiles[i]
-            InfoCard(m, onClick = { onOpen(tab) }) {
-                Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, maxLines = 2)
+        Hero(Modifier.fillMaxWidth()) {
+            HeroGreeting(Formats.greeting(), name?.substringBefore(' '), role)
+            HeroHeadline("Every finished task is ", "time given back", ".")
+            d.attendance?.let { a ->
+                HeroInset(onClick = if (d.can.attendance) ({ onOpen("attendance") }) else null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Registers ${a.taken} of ${a.sections} taken", style = MaterialTheme.typography.labelMedium, color = Color.White, modifier = Modifier.weight(1f))
+                        if (a.sections > 0) Text("${a.taken * 100 / a.sections}%", style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1))
+                    }
+                    GoldProgress(if (a.sections == 0) 0f else a.taken.toFloat() / a.sections)
+                    val next = a.pending.firstOrNull()?.label
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Outlined.CheckCircle, null, tint = c.heroIcon, modifier = Modifier.size(16.dp))
+                        Text(
+                            if (next != null) "Next: take attendance for $next" + (if (a.pending.size > 1) " (+${a.pending.size - 1} more)" else "") else "All registers are taken today",
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = Color.White, modifier = Modifier.weight(1f), maxLines = 2,
+                        )
+                        if (d.can.attendance) Icon(Icons.Outlined.ChevronRight, null, tint = Color(0xFFCBD5E1), modifier = Modifier.size(16.dp))
+                    }
+                }
             }
         }
 
+        // Quick actions: only what this person may open.
+        val actions = buildList {
+            if (d.can.attendance) add(Triple(Icons.Outlined.EventAvailable, "Attendance", "attendance"))
+            if (d.can.fees) add(Triple(Icons.Outlined.Payments, "Fees", "fees"))
+            if (d.can.students) add(Triple(Icons.Outlined.Groups, "Students", "students"))
+            if (d.can.notices) add(Triple(Icons.Outlined.Campaign, "Notices", "notices"))
+            if (size < 4 && d.can.staff) add(Triple(Icons.Outlined.Badge, "Staff", "staff"))
+        }
+        if (actions.isNotEmpty()) {
+            EvenRow {
+                actions.take(4).forEach { (icon, label, tab) -> QuickTile(icon, label, { onOpen(tab) }, Modifier.weight(1f)) }
+                repeat(4 - actions.take(4).size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+
+        SectionHeader("Overview")
+        Text(listOfNotNull(Formats.dayShort(d.date), d.session?.name?.let { "Session $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 0.dp))
+
+        data class Stat(val label: String, val value: String, val tab: String, val icon: ImageVector, val tint: Color, val bg: Color, val valueColor: Color? = null)
+        val stats = buildList {
+            d.stats.students?.let { add(Stat("Active students", it.toString(), "students", Icons.Outlined.School, c.success, c.successBg)) }
+            d.attendance?.let { a -> add(Stat("Present today", a.percent?.let { Formats.percent(it) } ?: "—", "attendance", Icons.Outlined.EventAvailable, c.blue, c.blueBg)) }
+            d.fees?.let { f -> add(Stat("Collected today", Formats.money(f.today), "fees", Icons.Outlined.Payments, c.success, c.successBg)) }
+            d.fees?.let { f -> add(Stat("Fees owed", Formats.money(f.outstanding), "fees", Icons.AutoMirrored.Outlined.ReceiptLong, c.warning, c.warningBg, c.warning.takeIf { f.outstanding > 0 })) }
+            d.stats.staff?.let { add(Stat("Active staff", it.toString(), "staff", Icons.Outlined.Badge, c.purple, c.purpleBg)) }
+            d.stats.admissionsMonth?.let { add(Stat("Admissions this month", it.toString(), "students", Icons.Outlined.PersonAdd, c.success, c.successBg)) }
+        }
+        ResponsiveGrid(stats.size, minItemWidth = 150.dp, maxPerRow = 3, spacing = 10.dp) { i, m ->
+            val st = stats[i]
+            StatCard(st.label, st.value, m, icon = st.icon, tint = st.tint, tintBg = st.bg, valueColor = st.valueColor ?: MaterialTheme.colorScheme.onSurface, onClick = { onOpen(st.tab) })
+        }
+
         d.attendance?.let { a ->
-            SectionTitle("Attendance today") { if (d.can.attendance) TextButton(onClick = { onOpen("attendance") }) { Text("Open") } }
+            SectionHeader("Attendance today", link = if (d.can.attendance) "Open" else null, onLink = { onOpen("attendance") })
             InfoCard(onClick = if (d.can.attendance) ({ onOpen("attendance") }) else null) {
-                Text("${a.taken} of ${a.sections} registers taken", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                LinearProgressIndicator(progress = { if (a.sections == 0) 0f else a.taken.toFloat() / a.sections }, modifier = Modifier.fillMaxWidth().clip(CircleShape))
-                Text("${a.present} present · ${a.absent} absent" + (if (a.leave > 0) " · ${a.leave} leave" else ""), style = MaterialTheme.typography.bodySmall)
-                a.staff?.let { Text("Staff: ${it.present} of ${it.total} present", style = MaterialTheme.typography.bodySmall) }
-                if (a.pending.isNotEmpty()) Text("Not taken yet: " + a.pending.joinToString(", ") { it.label }, style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.warning)
+                Row(Modifier.fillMaxWidth()) {
+                    Figure(a.present.toString(), "Present", c.success, Modifier.weight(1f))
+                    Figure(a.absent.toString(), "Absent", c.danger, Modifier.weight(1f))
+                    Figure(a.leave.toString(), "Leave", c.warning, Modifier.weight(1f))
+                }
+                a.staff?.let { RowDivider(); Text("Staff: ${it.present} of ${it.total} present", style = MaterialTheme.typography.bodySmall) }
+                if (a.pending.isNotEmpty()) Text("Not taken yet: " + a.pending.joinToString(", ") { it.label }, style = MaterialTheme.typography.bodySmall, color = c.warning)
             }
         }
 
         d.fees?.let { f ->
-            SectionTitle("Fees") { if (d.can.fees) TextButton(onClick = { onOpen("fees") }) { Text("Open") } }
-            InfoCard(onClick = if (d.can.fees) ({ onOpen("fees") }) else null) {
-                Text("This month: ${Formats.money(f.month)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("${f.overdueStudents} ${if (f.overdueStudents == 1) "student has" else "students have"} fees past the due date", style = MaterialTheme.typography.bodySmall)
-                f.expensesMonth?.let { Text("Expenses this month: ${Formats.money(it)}", style = MaterialTheme.typography.bodySmall) }
-                if (f.pendingExpenses > 0) Text("${f.pendingExpenses} expenses waiting for approval (website)", style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.warning)
+            SectionHeader("Fees", link = if (d.can.fees) "Open" else null, onLink = { onOpen("fees") })
+            DarkSummary("Collected this month", Formats.money(f.month)) {
+                if (f.overdueStudents > 0) Text("— ${f.overdueStudents} overdue", style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = c.gold)
+            }
+            if (f.expensesMonth != null || f.pendingExpenses > 0) {
+                InfoCard(onClick = if (d.can.fees) ({ onOpen("fees") }) else null) {
+                    f.expensesMonth?.let { Text("Expenses this month: ${Formats.money(it)}", style = MaterialTheme.typography.bodyMedium) }
+                    if (f.pendingExpenses > 0) Text("${f.pendingExpenses} expenses waiting for approval (website)", style = MaterialTheme.typography.bodySmall, color = c.warning)
+                }
             }
         }
 
         d.handInsWaiting?.takeIf { it > 0 }?.let { Text("$it homework hand-ins are waiting for teachers to check.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+/** Big coloured number with a label under it (Present / Absent / Late). */
+@Composable
+fun Figure(value: String, label: String, color: Color, modifier: Modifier = Modifier) {
+    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold), color = color)
+        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -145,39 +238,40 @@ fun StudentsScreen(
     onOpen: (Long) -> Unit,
 ) {
     ScreenFrame(res, onRefresh, header = {
-        Text("Students", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        OutlinedTextField(query, onQuery, leadingIcon = { Icon(Icons.Outlined.Search, null) }, placeholder = { Text("Name, admission no or parent's phone") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-        if (classes.isNotEmpty()) Picker("Class", listOf<Pair<Long?, String>>(null to "All classes") + classes.map { it.id as Long? to it.name }, classFilter, onSelect = onClass)
-        if (res.data != null) Text("$total ${if (total == 1) "student" else "students"}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        LargeTitle("Students", if (res.data != null) "$total ${if (total == 1) "student" else "students"}" else null)
+        SearchField(query, onQuery, "Search name, admission no or parent's phone")
+        if (classes.isNotEmpty()) {
+            val options = listOf<Long?>(null) + classes.map { it.id }
+            ChipRow(options, classFilter, { id -> if (id == null) "All" + (if (classFilter == null && res.data != null) " · $total" else "") else classes.firstOrNull { it.id == id }?.name ?: "" }, onClass)
+        }
     }, empty = { it.isEmpty() }, emptyContent = {
         NothingHere(Icons.Outlined.Groups, "No students found", "Try another name, admission number or phone.")
     }) { rows ->
-        InfoCard {
-            rows.forEachIndexed { i, s ->
-                if (i > 0) HorizontalDivider()
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp).toggleable(false, role = Role.Button) { onOpen(s.id) },
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
+        rows.forEach { s ->
+            TCard(onClick = { onOpen(s.id) }, padding = androidx.compose.foundation.layout.PaddingValues(0.dp), spacing = 0.dp) {
+                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Avatar(s.photo, s.name)
                     Column(Modifier.weight(1f)) {
-                        Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        Text(listOfNotNull(s.className, s.rollNo?.let { "Roll $it" }, s.admissionNo).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(s.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(listOfNotNull(s.className, s.rollNo?.let { "Roll ${it.toString().padStart(2, '0')}" }).joinToString(" · ").ifBlank { s.admissionNo ?: "" }, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
+                    s.admissionNo?.let { Pill(it, PillTone.Muted) }
+                }
+                s.fatherName?.let { f ->
+                    RowDivider(Modifier.padding(horizontal = 14.dp))
+                    Text(f, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = LocalTaleemColors.current.text2, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
                 }
             }
         }
-        if (hasMore) OutlinedButton(onClick = onMore, modifier = Modifier.fillMaxWidth()) { Text("Show more") }
+        if (hasMore) OutlinedButton(onClick = onMore, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(13.dp)) { Text("Show more") }
     }
 }
 
 /** Round photo, or initials when there is none (never stretched). */
 @Composable
 fun Avatar(url: String?, name: String) {
-    Box(Modifier.size(42.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-        if (url != null) AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(42.dp))
-        else Text(name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.take(1).uppercase() }, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-    }
+    if (url != null) AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(42.dp).clip(CircleShape))
+    else store.taleemerp.core.designsystem.Avatar(name, 42.dp)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

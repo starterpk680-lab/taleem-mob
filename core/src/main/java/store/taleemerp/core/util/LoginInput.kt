@@ -26,6 +26,17 @@ object LoginInput {
         Kind.Empty -> "Mobile number, CNIC, username or email"
     }
 
+    /**
+     * What was typed after the fixed "+92" on the Phone tab, as the usual 03xx number.
+     * "300 1234567", "03001234567" and "923001234567" all become "03001234567".
+     */
+    fun fromPhone(local: String): String {
+        var d = local.filter { it.isDigit() }
+        if (d.startsWith("92") && d.length >= 12) d = d.drop(2)
+        d = d.trimStart('0')
+        return if (d.isEmpty()) "" else "0$d"
+    }
+
     /** Trims spaces; keeps the rest as typed (the server normalises numbers). */
     fun clean(raw: String): String = raw.trim()
 }
