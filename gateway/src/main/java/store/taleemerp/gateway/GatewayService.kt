@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.net.wifi.WifiManager
 import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
@@ -48,6 +49,7 @@ class GatewayService : Service() {
         private const val NOTE_ID = 1
         private const val GAP_BETWEEN_SMS_MS = 2_500L // carriers block phones that send too fast
         private const val HEARTBEAT_MS = 2 * 60_000L
+        private const val AWAKE_MS = 15 * 60_000L // longer than any single loop (at most a few minutes)
 
         private val _status = MutableStateFlow(LiveStatus())
         val status: StateFlow<LiveStatus> = _status.asStateFlow()
@@ -70,6 +72,8 @@ class GatewayService : Service() {
     private lateinit var sender: SmsSender
     private val api = GatewayApi(BuildConfig.API_BASE_URL)
     private var wake: PowerManager.WakeLock? = null
+    private var awake: PowerManager.WakeLock? = null
+    private var wifi: WifiManager.WifiLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -96,6 +100,8 @@ class GatewayService : Service() {
     override fun onDestroy() {
         scope.cancel()
         wake?.takeIf { it.isHeld }?.release()
+        runCatching { awake?.takeIf { it.isHeld }?.release() }
+        runCatching { wifi?.takeIf { it.isHeld }?.release() }
         _status.value = _status.value.copy(running = false)
         super.onDestroy()
     }
@@ -106,6 +112,7 @@ class GatewayService : Service() {
         var backoff = 15_000L
         var smsWasAllowed = phone.smsAllowed()
         while (true) {
+            stayAwake()
             try {
                 // Without SMS permission nothing is collected (it would only sit on this phone);
                 // the website is told so it can show the school what to do.
@@ -205,6 +212,27 @@ class GatewayService : Service() {
     private fun update(s: GatewayState, problem: String?) {
         _status.value = _status.value.copy(running = true, state = s, lastContact = System.currentTimeMillis(), problem = problem ?: GatewayText.stateProblem(s))
         refreshNote()
+    }
+
+    /**
+     * Keeps the processor and Wi-Fi on while sending is switched on. Without this,
+     * Android sleeps between checks once the screen is off (TECNO, Infinix, Xiaomi
+     * and others do it within a minute), the phone stops checking in and the website
+     * shows it as offline. The school phone is a dedicated, usually charging phone.
+     * The lock is renewed on every loop with a timeout, so it can never stay on by mistake.
+     */
+    @Suppress("DEPRECATION")
+    private fun stayAwake() {
+        runCatching {
+            val a = awake ?: getSystemService(PowerManager::class.java)?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "taleem:gateway")
+                ?.apply { setReferenceCounted(false) }?.also { awake = it }
+            a?.acquire(AWAKE_MS)
+        }
+        runCatching {
+            val w = wifi ?: applicationContext.getSystemService(WifiManager::class.java)?.createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "taleem:gateway")
+                ?.apply { setReferenceCounted(false) }?.also { wifi = it }
+            if (w != null && !w.isHeld) w.acquire()
+        }
     }
 
     private suspend fun holdWake(block: suspend () -> Unit) {
