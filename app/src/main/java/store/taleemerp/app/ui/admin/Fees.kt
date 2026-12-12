@@ -525,7 +525,7 @@ private fun CollectForm(s: CollectState, p: CollectPage, c: FeeActions) {
             GroupLabel("Payment", Modifier.padding(start = 4.dp, top = 8.dp))
             TCard(padding = PaddingValues(14.dp), spacing = 10.dp) {
                 val methods = p.methods.ifEmpty { mapOf("cash" to "Cash") }
-                ChipRow(methods.keys.toList(), s.method, { methods[it] ?: it }, { m -> c.edit { it.copy(method = m, errors = it.errors - "reference") } })
+                WrapChips(methods.keys.toList(), s.method, { methods[it] ?: it }) { m -> c.edit { it.copy(method = m, errors = it.errors - "reference") } }
                 if (s.method in METHODS_WITH_REFERENCE) TextInput(s.reference, { v -> c.edit { it.copy(reference = v.take(80)) } }, if (s.method == "cheque") "Cheque number *" else "Transaction ID *", error = e["reference"])
                 DateButton("Received on", s.paidOn) { v -> c.edit { it.copy(paidOn = v) } }
                 e["paid_on"]?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
@@ -572,6 +572,24 @@ private fun Received(r: CollectedReceipt, studentId: Long?, c: FeeActions, onOpe
     }
 }
 
+/** Choices that wrap onto more lines (all visible, nothing hidden off the edge). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun WrapChips(keys: List<String>, selected: String, label: (String) -> String, onSelect: (String) -> Unit) {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        keys.forEach { k ->
+            androidx.compose.material3.FilterChip(
+                selected = k == selected, onClick = { onSelect(k) }, label = { Text(label(k)) },
+                shape = RoundedCornerShape(50),
+                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = store.taleemerp.core.designsystem.Tk.Navy900, selectedLabelColor = Color.White,
+                ),
+                modifier = Modifier.heightIn(min = 40.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun MoneyLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth()) {
@@ -591,7 +609,7 @@ fun ReceiptsScreen(s: ReceiptsState, c: FeeActions, onBack: () -> Unit) {
             SearchField(s.search, { c.receiptFilter(search = it) }, "Receipt no., student or admission no.")
             ChipRow(listOf(0, 1), s.range, { if (it == 0) "Today" else "This month" }, { c.receiptFilter(range = it) })
             s.page?.let { p ->
-                TCard(padding = PaddingValues(16.dp), spacing = 4.dp, color = store.taleemerp.core.designsystem.Tk.Navy900, borderColor = store.taleemerp.core.designsystem.Tk.Navy900) {
+                TCard(Modifier.fillMaxWidth(), padding = PaddingValues(16.dp), spacing = 4.dp, color = store.taleemerp.core.designsystem.Tk.Navy900, borderColor = store.taleemerp.core.designsystem.Tk.Navy900) {
                     Text(if (s.range == 0) "Received today" else "Received this month", color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall)
                     Text(Formats.money(p.totals.amount), color = Color.White, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
                     Text("${p.totals.count} ${if (p.totals.count == 1) "receipt" else "receipts"}" + (if (p.totals.discount > 0) " · discount ${Formats.money(p.totals.discount)}" else ""), color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall)
@@ -669,7 +687,7 @@ fun ExpensesScreen(s: ExpensesState, c: FeeActions, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ChipRow(listOf(0, 1), s.range, { if (it == 0) "This month" else "Last month" }, { c.loadExpenses(range = it) })
             s.page?.let { p ->
-                TCard(padding = PaddingValues(16.dp), spacing = 4.dp, color = store.taleemerp.core.designsystem.Tk.Navy900, borderColor = store.taleemerp.core.designsystem.Tk.Navy900) {
+                TCard(Modifier.fillMaxWidth(), padding = PaddingValues(16.dp), spacing = 4.dp, color = store.taleemerp.core.designsystem.Tk.Navy900, borderColor = store.taleemerp.core.designsystem.Tk.Navy900) {
                     Text("Spent", color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall)
                     Text(Formats.money(p.totals.approved), color = Color.White, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
                     if (p.totals.pending > 0) Text("${Formats.money(p.totals.pending)} waiting for approval", color = store.taleemerp.core.designsystem.Tk.Gold400, style = MaterialTheme.typography.bodySmall)
@@ -737,7 +755,7 @@ private fun ExpenseForm(d: ExpenseDraft, page: ExpensesPage?, c: FeeActions) {
                 d.errors["spent_on"]?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 val methods = page?.methods.orEmpty().ifEmpty { mapOf("cash" to "Cash") }
                 Text("Paid by", style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), color = col.text2)
-                ChipRow(methods.keys.toList(), d.method, { methods[it] ?: it }, { m -> c.editExpense { it.copy(method = m) } })
+                WrapChips(methods.keys.toList(), d.method, { methods[it] ?: it }) { m -> c.editExpense { it.copy(method = m) } }
                 TextInput(d.payee, { v -> c.editExpense { it.copy(payee = v.take(120)) } }, "Paid to (optional)", placeholder = "Shop or person", error = d.errors["payee"])
                 TextInput(d.description, { v -> c.editExpense { it.copy(description = v.take(500)) } }, "Details (optional)", singleLine = false, error = d.errors["description"])
             }
