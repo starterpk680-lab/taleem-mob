@@ -15,7 +15,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import store.taleemerp.app.navigation.RoleNav
-import store.taleemerp.app.ui.home.ComingSoon
+import store.taleemerp.app.ui.home.OnWebsite
+import store.taleemerp.app.ui.home.MoreMenu
 import store.taleemerp.app.ui.home.HomeContent
 import store.taleemerp.app.ui.home.HomeUi
 import store.taleemerp.app.ui.home.ShellFrame
@@ -218,8 +219,44 @@ class ScreenshotTest {
     }
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
-    fun comingSoon() = shot("08_coming_soon") {
-        ComingSoon(RoleNav.items("parent", false, emptyList(), listOf("fees")).first { it.key == "fees" }, null)
+    fun onWebsite() = shot("08_on_website") {
+        OnWebsite(RoleNav.items("staff", true, emptyList(), listOf("payroll")).first { it.key == "web:payroll" }) {}
+    }
+
+    private val menuModules = listOf("fees", "exams", "homework", "communication", "payroll", "attendance", "events", "library", "certificates", "inventory")
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun more_owner() = shot("70_more_owner") {
+        val items = RoleNav.items("staff", true, emptyList(), menuModules)
+        MoreMenu(RoleNav.split(items, 4).second, "", emptyMap(), "Ayesha Khan", "Owner", "Sunrise School") {}
+    }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun more_teacher() = shot("71_more_teacher") {
+        val perms = listOf("attendance.mark", "homework.create", "marks.enter", "students.view", "diary.create", "timetable.view", "leave.apply", "events.view", "library.view", "notices.view")
+        val items = RoleNav.items("staff", false, perms, menuModules)
+        MoreMenu(RoleNav.split(items, 4).second, "", emptyMap(), "Bilal Ahmed", "Teacher", "Sunrise School") {}
+    }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun more_accountant() = shot("72_more_accountant") {
+        val items = RoleNav.items("staff", false, listOf("fees.view", "fees.collect", "fees.generate", "expenses.view", "income.view", "cashbook.view", "fees.reports"), menuModules)
+        MoreMenu(RoleNav.split(items, 4).second, "", emptyMap(), "Sana Riaz", "Accountant", "Sunrise School") {}
+    }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun login_anySchool() = shot("73_login_any_school") {
+        LoginContent(LoginState(), null, {}, {}, {}, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun login_chooseSchool() = shot("74_login_choose_school") {
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier) {
+            store.taleemerp.app.ui.login.ChooseSchoolList(listOf(
+                store.taleemerp.core.network.SchoolChoice("sunrise", "Sunrise School", null, "Lahore", "Parent"),
+                store.taleemerp.core.network.SchoolChoice("city-academy", "City Academy", null, "Karachi", "Teacher"),
+            )) {}
+        }
     }
 
     /* Phase 3: homework hand-in */

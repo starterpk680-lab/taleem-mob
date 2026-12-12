@@ -21,6 +21,10 @@ interface TaleemApi {
     @POST("api/v1/auth/login")
     suspend fun login(@Body body: LoginRequest): LoginResponse
 
+    /** One-time link that opens a page of the school's website, signed in. */
+    @POST("api/v1/web-link")
+    suspend fun webLink(@Body body: WebLinkRequest): WebLinkResponse
+
     @POST("api/v1/auth/logout")
     suspend fun logout(@Header("Authorization") bearer: String): MessageResponse
 

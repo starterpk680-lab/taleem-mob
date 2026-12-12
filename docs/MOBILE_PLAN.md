@@ -1,0 +1,53 @@
+# TaleemERP app: plan (Dec 2026)
+
+## Goal
+
+A professional app that looks like the website (navy sidebar, TaleemERP green, slightly dark), where every menu item works.
+
+- **Everyday, quick work gets a real app screen:** dashboard, attendance, fee collection, homework, diary, marks, notices, messages.
+- **Pages with many fields or wide tables stay on the website:** setup, bulk work, payroll, settings. The app opens them in the browser **already signed in**, using a one-time link that works for two minutes.
+- No "coming soon" screens.
+
+## Decisions
+
+- The super admin panel stays web-only.
+- No online payment in the app.
+- Sign-in without choosing a school is app-only. The website keeps its per-school login pages.
+
+## Phases
+
+| Phase | What | Status |
+|---|---|---|
+| 1 | Foundation: website colours; navy tab bar and side menu; sign in without searching for the school; the menu mirrors the website groups by permission and plan; website pages open signed in; a menu check test | This PR |
+| 2 | Students & admissions: student profile, quick admission (short form), search | Next |
+| 3 | Fees: collect fee and print/share receipt, receipts list, expenses | |
+| 4 | Teachers: attendance polish, staff attendance, period attendance, publishing results | |
+| 5 | Parents/students polish and a final check of every screen | |
+
+## How the menu is built (Phase 1)
+
+- `RoleNav` holds the website's staff sidebar (same groups, same order, same permissions and plan modules).
+  - An entry with an app screen opens it.
+  - Any other entry is a **website item** (`web = true`, key `web:<path>`).
+  - The server still checks every page and request; the menu only hides what the person can't use.
+- **Bottom tabs, by role** (the first four the person has; the rest go under More):
+  - Owner/admin: Home · Students · Attendance · Fees
+  - Accountant (fees only): Home · Fees · then fee pages
+  - Teacher: Home · My classes · Attendance · Homework
+  - Parent: Home · Homework · Attendance · Messages/Fees
+  - Student: Home · Timetable · Homework · Results
+- **More** is grouped like the website and has a search box. Website items show a small "opens outside" mark.
+- `RoleNavTest.everyAppMenuItemHasAScreen` fails if a menu item points to an app screen that does not exist.
+
+## Sign in
+
+- The app opens on the login screen.
+- The server finds the school from the email, username, phone or CNIC with the password (`POST /api/v1/auth/login` with no `school`).
+- If the same login and password work in more than one school, the app asks "Which school?".
+- A school's own link (deep link) still opens that school's login.
+
+## Signed-in website pages
+
+1. The app calls `POST /api/v1/web-link {to: "fees/generate"}`.
+2. The school returns a one-time link: `/app/{school}/from-app/{token}`. It works once, for 2 minutes, only for that person in that school, and only for a plain path inside the school.
+3. The browser opens it. The website signs the person in and goes to the page.

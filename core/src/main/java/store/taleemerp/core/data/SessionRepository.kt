@@ -3,6 +3,7 @@ package store.taleemerp.core.data
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import store.taleemerp.core.network.WebLinkRequest
 import store.taleemerp.core.network.ApiClient
 import store.taleemerp.core.network.ApiError
 import store.taleemerp.core.network.Device
@@ -60,14 +61,25 @@ class SessionRepository(
 
     suspend fun school(slug: String): Result<School> = apiCall { api.school(slug).data }
 
-    /** Signs in to [school]. On success the account is saved and becomes active. */
-    suspend fun signIn(school: School, login: String, password: String): Result<Boolean> = apiCall {
-        val res = api.login(LoginRequest(school.slug, login.trim(), password, device.name, device.model, device.osVersion, device.appVersion))
+    /**
+     * Signs in. With [school] null the server finds the school from the login; when the
+     * login works in several schools the result asks the person to choose one.
+     * On success the account is saved and becomes active.
+     */
+    suspend fun signIn(school: School?, login: String, password: String): Result<SignInOutcome> = apiCall {
+        val raw = api.login(LoginRequest(school?.slug, login.trim(), password, device.name, device.model, device.osVersion, device.appVersion))
+        if (raw.chooseSchool) return@apiCall SignInOutcome.ChooseSchool(raw.schools)
+        val res = SignedInReply(
+            token = raw.token ?: throw ApiError.Unknown("The school did not finish signing you in. Please try again."),
+            mustChangePassword = raw.mustChangePassword,
+            school = raw.school ?: throw ApiError.Unknown("The school did not finish signing you in. Please try again."),
+            user = raw.user ?: throw ApiError.Unknown("The school did not finish signing you in. Please try again."),
+        )
         val account = Account(
             key = "${res.school.slug}:${res.user.id}",
             schoolSlug = res.school.slug,
             schoolName = res.school.name,
-            schoolLogo = res.school.logoUrl ?: school.logoUrl,
+            schoolLogo = res.school.logoUrl ?: school?.logoUrl,
             userId = res.user.id,
             userName = res.user.name,
             roleLabel = res.user.roleLabel,
@@ -79,8 +91,13 @@ class SessionRepository(
         currentToken = res.token
         currentBranch = null
         _me.value = null
-        res.mustChangePassword
+        SignInOutcome.SignedIn(res.mustChangePassword)
     }
+
+    private data class SignedInReply(val token: String, val mustChangePassword: Boolean, val school: store.taleemerp.core.network.LoginSchool, val user: store.taleemerp.core.network.LoginUser)
+
+    /** A one-time link to [path] on this school's website, already signed in (screens that stay on the website). */
+    suspend fun webLink(path: String?): Result<String> = apiCall { api.webLink(WebLinkRequest(path)).url }
 
     /**
      * Refreshes /me. Uses the ETag so an unchanged profile costs almost no data.
@@ -190,4 +207,12 @@ class SessionRepository(
         _me.value = null
         restore()
     }
+}
+
+/** What happened when signing in. */
+sealed interface SignInOutcome {
+    data class SignedIn(val mustChangePassword: Boolean) : SignInOutcome
+
+    /** This login and password work in several schools; sign in again with the chosen one. */
+    data class ChooseSchool(val schools: List<store.taleemerp.core.network.SchoolChoice>) : SignInOutcome
 }

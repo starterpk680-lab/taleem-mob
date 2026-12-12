@@ -6,34 +6,87 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import store.taleemerp.app.navigation.Layout
 import store.taleemerp.app.navigation.RoleNav
+import store.taleemerp.app.ui.home.menuGroups
 
 class RoleNavTest {
-    private val allModules = listOf("fees", "exams", "homework", "communication", "portal", "payroll")
+    private val allModules = listOf("fees", "exams", "homework", "communication", "portal", "payroll", "attendance", "events", "library", "certificates", "inventory")
 
     @Test
     fun parentSeesFamilyScreensOnlyForEnabledModules() {
-        val items = RoleNav.items("parent", false, listOf("portal.access"), listOf("fees", "portal")).map { it.key }
-        assertEquals(listOf("home", "diary", "attendance", "fees", "timetable", "notifications", "profile"), items)
+        val items = RoleNav.items("parent", false, emptyList(), listOf("fees")).map { it.key }
+        assertEquals(listOf("home", "attendance", "fees", "diary", "timetable", "notifications", "profile"), items)
     }
 
     @Test
     fun teacherMenuFollowsPermissions() {
-        val perms = listOf("attendance.mark", "timetable.view", "homework.create", "marks.enter", "students.view")
+        val perms = listOf("attendance.mark", "homework.create", "marks.enter", "students.view", "diary.create", "timetable.view")
         assertEquals(Layout.Teacher, RoleNav.layout("staff", false, perms))
         val items = RoleNav.items("staff", false, perms, allModules).map { it.key }
-        assertTrue(items.containsAll(listOf("home", "classes", "attendance", "homework", "marks", "students")))
-        assertFalse("fees" in items)
+        assertEquals(listOf("home", "classes", "attendance", "homework"), items.take(4))
+        assertTrue(items.containsAll(listOf("marks", "students", "diary")))
+        assertFalse(items.any { it == "fees" || it.startsWith("web:fees") })
     }
 
     @Test
-    fun ownerGetsTheAdminMenu() {
+    fun ownerGetsEveryWebsiteSectionAndTheRightTabs() {
         assertEquals(Layout.Admin, RoleNav.layout("staff", true, emptyList()))
-        val items = RoleNav.items("staff", true, emptyList(), allModules).map { it.key }
-        assertEquals("home", items.first())
-        assertEquals("profile", items.last())
-        assertTrue("fees" in items && "exams" in items && "reports" in items)
-        // The owner's everyday screens come first, so they land in the phone's bottom bar.
-        assertEquals(listOf("home", "students", "attendance", "fees"), items.take(4))
+        val items = RoleNav.items("staff", true, emptyList(), allModules)
+        assertEquals(listOf("home", "students", "attendance", "fees"), items.take(4).map { it.key })
+        assertEquals("profile", items.last().key)
+        val keys = items.map { it.key }
+        assertTrue("exams" in keys && "reports" in keys && "staff" in keys)
+        // Long forms stay on the website.
+        assertTrue(items.first { it.key == "web:students/create" }.web)
+        assertTrue(items.first { it.key == "web:payroll" }.web)
+        assertTrue(items.first { it.key == "web:settings" }.web)
+        // Keys are unique.
+        assertEquals(keys.size, keys.toSet().size)
+    }
+
+    @Test
+    fun accountantSeesFeesNotAcademics() {
+        val perms = listOf("fees.view", "fees.collect", "expenses.view", "dashboard.view")
+        val items = RoleNav.items("staff", false, perms, allModules)
+        assertEquals(Layout.Admin, RoleNav.layout("staff", false, perms))
+        assertEquals(listOf("home", "fees"), items.take(2).map { it.key })
+        assertTrue(items.any { it.key == "web:accounts/expenses" })
+        assertFalse(items.any { it.group == "Academics" || it.key == "students" })
+    }
+
+    @Test
+    fun everyAppMenuItemHasAScreen() {
+        val people = listOf(
+            Triple("parent", false, emptyList<String>()),
+            Triple("student", false, emptyList()),
+            Triple("staff", true, emptyList()),
+            Triple("staff", false, listOf("attendance.mark", "homework.create", "marks.enter", "students.view", "diary.create", "timetable.view", "leave.apply", "events.view", "library.view", "chat.use", "notices.view")),
+            Triple("staff", false, listOf("fees.view", "fees.collect", "expenses.view")),
+        )
+        for ((type, owner, perms) in people) {
+            val layout = RoleNav.layout(type, owner, perms)
+            RoleNav.items(type, owner, perms, allModules, chat = true).filterNot { it.web }.forEach {
+                assertTrue("${it.key} has no app screen for $layout", it.key in RoleNav.appScreens.getValue(layout))
+            }
+        }
+    }
+
+    @Test
+    fun websitePagesUseSafePaths() {
+        RoleNav.items("staff", true, emptyList(), allModules, chat = true).filter { it.web }.forEach {
+            assertTrue(it.webPath, Regex("^[a-z0-9\\-/]+$").matches(it.webPath))
+        }
+    }
+
+    @Test
+    fun moreMenuIsGroupedLikeTheWebsiteAndSearchable() {
+        val items = RoleNav.items("staff", true, emptyList(), allModules)
+        val groups = menuGroups(items).map { it.first }
+        assertEquals("Overview", groups.first())
+        assertEquals("Account", groups.last())
+        assertTrue(groups.indexOf("Students") < groups.indexOf("Fees & accounts"))
+        val found = menuGroups(items, "payroll").flatMap { it.second }.map { it.label }
+        assertTrue("Payroll" in found)
+        assertTrue(menuGroups(items, "zzzz").isEmpty())
     }
 
     @Test
@@ -42,14 +95,13 @@ class RoleNavTest {
         val (primary, more) = RoleNav.split(items, 4)
         assertEquals(4, primary.size)
         assertEquals(items.size - 4, more.size)
-        val tiny = listOf("home", "diary", "notifications", "profile").map { store.taleemerp.app.navigation.NavItem(it, it, 1, "") }
+        val tiny = items.take(5)
         assertTrue(RoleNav.split(tiny, 4).second.isEmpty())
-        // Everyone can reach notifications.
         assertTrue(RoleNav.items("staff", false, emptyList(), emptyList()).any { it.key == "notifications" })
     }
 
     @Test fun messages_tab_only_when_the_school_has_chat_on_and_never_for_students() {
-        val perms = listOf("portal.access")
+        val perms = listOf("chat.use")
         assertTrue(RoleNav.items("parent", false, perms, listOf("homework"), chat = false).none { it.key == "messages" })
         val parent = RoleNav.items("parent", false, perms, listOf("homework"), chat = true).map { it.key }
         assertTrue("messages" in parent.take(4)) // on the bottom bar, not hidden under More

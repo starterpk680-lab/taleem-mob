@@ -42,6 +42,24 @@ class HomeViewModel(
         refresh()
     }
 
+    /** True while the school is preparing a signed-in website link. */
+    val openingWebsite = MutableStateFlow(false)
+
+    /**
+     * Opens a website page already signed in: the school gives a one-time link that works
+     * for two minutes. If that fails (offline, old server) the plain page opens instead
+     * and the website asks to sign in.
+     */
+    fun openOnWebsite(path: String, plainUrl: String, open: (String) -> Unit) {
+        if (openingWebsite.value) return
+        openingWebsite.value = true
+        viewModelScope.launch {
+            val url = session.webLink(path).getOrNull() ?: plainUrl
+            openingWebsite.value = false
+            open(url)
+        }
+    }
+
     /** Shows the saved copy first; this only updates it in the background. */
     fun refresh() {
         if (ui.value.refreshing) return
