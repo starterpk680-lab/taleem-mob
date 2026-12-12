@@ -50,6 +50,9 @@ class AdminViewModel(
         noticeJob = viewModelScope.launch { delay(5_000); notice.value = null }
     }
 
+    /** Collect fee, receipts and expenses (Phase 3). */
+    val money = FeesController(viewModelScope, repo, opener, files)
+
     /* ------------------------------------------------------------ Admission */
 
     val admission = MutableStateFlow(AdmissionState())

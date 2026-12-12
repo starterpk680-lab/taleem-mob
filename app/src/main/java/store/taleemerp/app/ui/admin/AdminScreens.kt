@@ -363,8 +363,23 @@ fun StaffScreen(res: Resource<List<StaffRow>>, onRefresh: () -> Unit) {
 /* ------------------------------------------------------------ Fees */
 
 @Composable
-fun FeesBoardScreen(res: Resource<FeesBoard>, schoolName: String?, onRefresh: () -> Unit) {
+fun FeesBoardScreen(
+    res: Resource<FeesBoard>,
+    schoolName: String?,
+    onRefresh: () -> Unit,
+    actions: List<Pair<String, String>> = emptyList(),
+    onAction: (String) -> Unit = {},
+    onCollectFor: ((Long) -> Unit)? = null,
+) {
     ScreenFrame(res, onRefresh, header = { Text("Fees", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold) }) { b ->
+        if (actions.isNotEmpty()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                actions.forEachIndexed { i, (key, label) ->
+                    if (i == 0) androidx.compose.material3.Button(onClick = { onAction(key) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp)) { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
+                    else androidx.compose.material3.OutlinedButton(onClick = { onAction(key) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp)) { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
+                }
+            }
+        }
         b.summary?.let { f ->
             val tiles = listOf("Today" to f.today, "This month" to f.month, "Owed" to f.outstanding)
             ResponsiveGrid(tiles.size, minItemWidth = 110.dp, maxPerRow = 3) { i, m ->
@@ -399,6 +414,7 @@ fun FeesBoardScreen(res: Resource<FeesBoard>, schoolName: String?, onRefresh: ()
                     }
                     Text(Formats.money(o.balance), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                 }
+                if (onCollectFor != null) androidx.compose.material3.TextButton(onClick = { onCollectFor(o.studentId) }) { Text("Collect fee") }
                 ContactButtons(o.phone, "Assalam-o-Alaikum${o.guardian?.let { " $it" } ?: ""}, a reminder from ${schoolName ?: "the school"}: the fee of ${o.name ?: "your child"} (${Formats.money(o.balance)}) is past the due date. Please pay at the school office. Thank you.")
             }
         }
