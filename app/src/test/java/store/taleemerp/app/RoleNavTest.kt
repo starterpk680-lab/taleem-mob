@@ -7,6 +7,7 @@ import org.junit.Test
 import store.taleemerp.app.navigation.Layout
 import store.taleemerp.app.navigation.RoleNav
 import store.taleemerp.app.ui.home.menuGroups
+import store.taleemerp.app.ui.home.tabFor
 
 class RoleNavTest {
     private val allModules = listOf("fees", "exams", "homework", "communication", "portal", "payroll", "attendance", "events", "library", "certificates", "inventory")
@@ -138,7 +139,6 @@ class RoleNavTest {
     fun bottomBarKeepsTheTabYouCameFrom() {
         val tabs = listOf("home", "students", "attendance", "fees")
         val more = store.taleemerp.app.ui.home.MORE_TAB
-        val tabFor = store.taleemerp.app.ui.home::tabFor
         assertEquals("fees", tabFor("fees", tabs, false, false, "fees"))
         assertEquals("fees", tabFor("receipts", tabs, false, false, "fees"))       // opened from the Fees screen
         assertEquals("students", tabFor("admit", tabs, false, false, "students"))  // Students → Admit
