@@ -727,7 +727,7 @@ class ScreenshotTest {
             store.taleemerp.core.network.PaymentRow(3, "RCP-000410", "RCP-000410", "2026-12-12", 3000.0, 0.0, "Cash", status = "reversed", reverseReason = "Wrong student", student = store.taleemerp.core.network.PaymentStudent(4, "Sara Ali", "ADM-0110")),
         )
         store.taleemerp.app.ui.admin.ReceiptsScreen(
-            store.taleemerp.app.ui.admin.ReceiptsState(page = store.taleemerp.core.network.PaymentsPage(store.taleemerp.core.network.Paged(rows), store.taleemerp.core.network.PaymentTotals(7200.0, 0.0, 2), store.taleemerp.core.network.ReverseCan(true)), rows = rows),
+            store.taleemerp.app.ui.admin.ReceiptsState(page = store.taleemerp.core.network.PaymentsPage(store.taleemerp.core.network.WebPage(rows), store.taleemerp.core.network.PaymentTotals(7200.0, 0.0, 2), store.taleemerp.core.network.ReverseCan(true)), rows = rows),
             noFeeActions, {},
         )
     }
@@ -740,7 +740,7 @@ class ScreenshotTest {
         )
         store.taleemerp.app.ui.admin.ExpensesScreen(
             store.taleemerp.app.ui.admin.ExpensesState(page = store.taleemerp.core.network.ExpensesPage(
-                store.taleemerp.core.network.Paged(rows), store.taleemerp.core.network.ExpenseTotals(1500.0, 8200.0),
+                store.taleemerp.core.network.WebPage(rows), store.taleemerp.core.network.ExpenseTotals(1500.0, 8200.0),
                 listOf(store.taleemerp.core.network.CategoryTotal("Stationery", 1500.0)),
                 can = store.taleemerp.core.network.ExpenseCan(create = true, approve = true),
             ), rows = rows),

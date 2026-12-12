@@ -108,7 +108,7 @@ data class PaymentRow(
 
 /** A Laravel page of rows (paginate()). */
 @Serializable
-data class Paged<T>(
+data class WebPage<T>(
     val data: List<T> = emptyList(),
     @SerialName("current_page") val currentPage: Int = 1,
     @SerialName("last_page") val lastPage: Int = 1,
@@ -124,7 +124,7 @@ data class ReverseCan(val reverse: Boolean = false)
 /** GET /api/v1/admin/fees/payments */
 @Serializable
 data class PaymentsPage(
-    val items: Paged<PaymentRow> = Paged(),
+    val items: WebPage<PaymentRow> = WebPage(),
     val totals: PaymentTotals = PaymentTotals(),
     val can: ReverseCan = ReverseCan(),
 )
@@ -160,7 +160,7 @@ data class ExpenseCan(val create: Boolean = false, val edit: Boolean = false, va
 /** GET /api/v1/admin/expenses */
 @Serializable
 data class ExpensesPage(
-    val items: Paged<ExpenseRow> = Paged(),
+    val items: WebPage<ExpenseRow> = WebPage(),
     val totals: ExpenseTotals = ExpenseTotals(),
     val byCategory: List<CategoryTotal> = emptyList(),
     val categories: List<ExpenseCategoryRef> = emptyList(),
