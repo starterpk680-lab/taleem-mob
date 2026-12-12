@@ -131,6 +131,37 @@ jobs:
           done
           ls -la website/downloads
 
+      # Puts the new apps on the website by itself (only for main). Needs the same four
+      # HOSTINGER_SSH_* secrets as the website repo; without them this step just skips and the
+      # files can be uploaded by hand from the "website-downloads" artifact.
+      # The .json files go last, so phones only see the update once the new app is there.
+      - name: Publish apps to the website
+        if: steps.key.outputs.file != '' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        env:
+          SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
+          PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          USER: ${{ secrets.HOSTINGER_SSH_USER }}
+          SITE: taleemerp.store
+        run: |
+          if [ -z "$HOST" ] || [ -z "$SSH_KEY" ] || [ -z "$USER" ]; then
+            echo "::notice::HOSTINGER_SSH_* secrets not set: download 'website-downloads' and upload it to public_html/downloads/ by hand."
+            exit 0
+          fi
+          mkdir -p ~/.ssh && printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          SSH="ssh -i $HOME/.ssh/id_deploy -p ${PORT:-65002} -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
+          $SSH "$USER@$HOST" 'rm -rf ~/.app-upload && mkdir -p ~/.app-upload'
+          scp -i ~/.ssh/id_deploy -P "${PORT:-65002}" -o StrictHostKeyChecking=accept-new -o BatchMode=yes website/downloads/* "$USER@$HOST:.app-upload/"
+          $SSH "$USER@$HOST" "set -e
+            D=\$HOME/domains/$SITE/public_html; [ -d \"\$D\" ] || D=\$HOME/public_html
+            mkdir -p \"\$D/downloads\"
+            for f in ~/.app-upload/*.apk; do mv -f \"\$f\" \"\$D/downloads/\"; done
+            for f in ~/.app-upload/*.json; do mv -f \"\$f\" \"\$D/downloads/\"; done
+            rm -rf ~/.app-upload
+            ls -la \"\$D/downloads\""
+          rm -f ~/.ssh/id_deploy
+          echo "Published version 1.0.${{ github.run_number }} to https://$SITE/download"
+
       - name: Upload website downloads
         if: steps.key.outputs.file != ''
         uses: actions/upload-artifact@v4
