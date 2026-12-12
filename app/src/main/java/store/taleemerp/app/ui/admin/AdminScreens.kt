@@ -130,7 +130,7 @@ fun AdminHomeScreen(
             HeroGreeting(Formats.greeting(), name?.substringBefore(' '), role)
             HeroHeadline("Every finished task is ", "time given back", ".")
             d.attendance?.let { a ->
-                HeroInset(onClick = if (d.can.attendance) ({ onOpen("attendance") }) else null) {
+                HeroInset(onClick = if (d.can.attendance && store.taleemerp.app.ui.home.canOpen("attendance")) ({ onOpen("attendance") }) else null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Registers ${a.taken} of ${a.sections} taken", style = MaterialTheme.typography.labelMedium, color = Color.White, modifier = Modifier.weight(1f))
                         if (a.sections > 0) Text("${a.taken * 100 / a.sections}%", style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1))
@@ -143,7 +143,7 @@ fun AdminHomeScreen(
                             if (next != null) "Next: take attendance for $next" + (if (a.pending.size > 1) " (+${a.pending.size - 1} more)" else "") else "All registers are taken today",
                             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = Color.White, modifier = Modifier.weight(1f), maxLines = 2,
                         )
-                        if (d.can.attendance) Icon(Icons.Outlined.ChevronRight, null, tint = Color(0xFFCBD5E1), modifier = Modifier.size(16.dp))
+                        if (d.can.attendance && store.taleemerp.app.ui.home.canOpen("attendance")) Icon(Icons.Outlined.ChevronRight, null, tint = Color(0xFFCBD5E1), modifier = Modifier.size(16.dp))
                     }
                 }
             }
@@ -151,8 +151,8 @@ fun AdminHomeScreen(
 
         // Quick actions: only what this person may open.
         val actions = buildList {
-            if (d.can.attendance) add(Triple(Icons.Outlined.EventAvailable, "Attendance", "attendance"))
-            if (d.can.fees) add(Triple(Icons.Outlined.Payments, "Fees", "fees"))
+            if (d.can.attendance && store.taleemerp.app.ui.home.canOpen("attendance")) add(Triple(Icons.Outlined.EventAvailable, "Attendance", "attendance"))
+            if (d.can.fees && store.taleemerp.app.ui.home.canOpen("fees")) add(Triple(Icons.Outlined.Payments, "Fees", "fees"))
             if (d.can.students) add(Triple(Icons.Outlined.Groups, "Students", "students"))
             if (d.can.notices) add(Triple(Icons.Outlined.Campaign, "Notices", "notices"))
             if (size < 4 && d.can.staff) add(Triple(Icons.Outlined.Badge, "Staff", "staff"))
@@ -182,8 +182,8 @@ fun AdminHomeScreen(
         }
 
         d.attendance?.let { a ->
-            SectionHeader("Attendance today", link = if (d.can.attendance) "Open" else null, onLink = { onOpen("attendance") })
-            InfoCard(onClick = if (d.can.attendance) ({ onOpen("attendance") }) else null) {
+            SectionHeader("Attendance today", link = if (d.can.attendance && store.taleemerp.app.ui.home.canOpen("attendance")) "Open" else null, onLink = { onOpen("attendance") })
+            InfoCard(onClick = if (d.can.attendance && store.taleemerp.app.ui.home.canOpen("attendance")) ({ onOpen("attendance") }) else null) {
                 Row(Modifier.fillMaxWidth()) {
                     Figure(a.present.toString(), "Present", c.success, Modifier.weight(1f))
                     Figure(a.absent.toString(), "Absent", c.danger, Modifier.weight(1f))
@@ -195,12 +195,12 @@ fun AdminHomeScreen(
         }
 
         d.fees?.let { f ->
-            SectionHeader("Fees", link = if (d.can.fees) "Open" else null, onLink = { onOpen("fees") })
+            SectionHeader("Fees", link = if (d.can.fees && store.taleemerp.app.ui.home.canOpen("fees")) "Open" else null, onLink = { onOpen("fees") })
             DarkSummary("Collected this month", Formats.money(f.month)) {
                 if (f.overdueStudents > 0) Text("— ${f.overdueStudents} overdue", style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = c.gold)
             }
             if (f.expensesMonth != null || f.pendingExpenses > 0) {
-                InfoCard(onClick = if (d.can.fees) ({ onOpen("fees") }) else null) {
+                InfoCard(onClick = if (d.can.fees && store.taleemerp.app.ui.home.canOpen("fees")) ({ onOpen("fees") }) else null) {
                     f.expensesMonth?.let { Text("Expenses this month: ${Formats.money(it)}", style = MaterialTheme.typography.bodyMedium) }
                     if (f.pendingExpenses > 0) Text("${f.pendingExpenses} expenses waiting for approval (website)", style = MaterialTheme.typography.bodySmall, color = c.warning)
                 }

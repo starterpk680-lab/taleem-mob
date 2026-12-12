@@ -322,24 +322,22 @@ fun HomeShell(
             }
         },
     ) { key, wide ->
-      androidx.compose.runtime.CompositionLocalProvider(LocalUnreadNotifications provides unread, LocalUserRole provides me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) }, LocalUserName provides me?.user?.name) {
+      androidx.compose.runtime.CompositionLocalProvider(LocalUnreadNotifications provides unread, LocalUserRole provides me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) }, LocalUserName provides me?.user?.name, LocalOpenable provides items.map { it.key }.toSet()) {
         val item = items.firstOrNull { it.key == key } ?: items.first()
         val family = me?.user?.userType == "parent" || me?.user?.userType == "student"
-        when {
-            key in store.taleemerp.app.ui.school.SCHOOL_KEYS && schoolVm != null -> store.taleemerp.app.ui.school.SchoolTab(schoolVm, key, family, parentVm)
-            key == "classes" && schoolVm != null && teacherVm != null -> store.taleemerp.app.ui.school.TeacherClassesTab(teacherVm, schoolVm)
-            key == "students" && adminVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Teacher ->
-                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name, choose, canAdmit = items.any { it.key == "admit" }, has = { k -> items.any { it.key == k } })
-            key == "messages" && chatVm != null -> store.taleemerp.app.ui.chat.ChatTab(chatVm, me?.user?.userType ?: "parent", chatThread) { chatThread = null }
-            key == "notifications" && notifVm != null -> NotificationsScreen(notifVm, me?.push) { n -> openRequests?.value = OpenRequest(me?.school?.slug, n.type, n.child) }
-            family && key in store.taleemerp.app.ui.parent.PARENT_KEYS -> store.taleemerp.app.ui.parent.ParentTab(parentVm, key, wide, choose)
-            adminVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Admin && key in store.taleemerp.app.ui.admin.ADMIN_KEYS ->
-                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name, choose, canAdmit = items.any { it.key == "admit" }, has = { k -> items.any { it.key == k } })
-            teacherVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Teacher && key in store.taleemerp.app.ui.teacher.TEACHER_KEYS ->
-                store.taleemerp.app.ui.teacher.TeacherTab(teacherVm, key, me?.user?.name, choose)
-            key == "home" -> HomeScreen(vm, items, wide, choose)
-            key == "profile" -> ProfileScreen(vm, onAddSchool, onChangePassword, onSignedOut)
-            else -> OnWebsite(item) { openPage(item) }
+        val layout = me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } ?: store.taleemerp.app.navigation.Layout.Parent
+        val adminTab = @Composable { adminVm?.let { store.taleemerp.app.ui.admin.AdminTab(it, teacherVm, key, me?.user?.name, me?.school?.name, choose, canAdmit = items.any { i -> i.key == "admit" }, has = { k -> items.any { i -> i.key == k } }) } }
+        when (hostFor(key, layout)) {
+            ScreenHost.School -> schoolVm?.let { store.taleemerp.app.ui.school.SchoolTab(it, key, family, parentVm) }
+            ScreenHost.TeacherClasses -> if (schoolVm != null && teacherVm != null) store.taleemerp.app.ui.school.TeacherClassesTab(teacherVm, schoolVm) else Unit
+            ScreenHost.Chat -> chatVm?.let { store.taleemerp.app.ui.chat.ChatTab(it, me?.user?.userType ?: "parent", chatThread) { chatThread = null } }
+            ScreenHost.Notifications -> notifVm?.let { NotificationsScreen(it, me?.push) { n -> openRequests?.value = OpenRequest(me?.school?.slug, n.type, n.child) } }
+            ScreenHost.Parent -> store.taleemerp.app.ui.parent.ParentTab(parentVm, key, wide, choose)
+            ScreenHost.Admin -> adminTab()
+            ScreenHost.Teacher -> teacherVm?.let { store.taleemerp.app.ui.teacher.TeacherTab(it, key, me?.user?.name, choose) }
+            ScreenHost.Home -> HomeScreen(vm, items, wide, choose)
+            ScreenHost.Profile -> ProfileScreen(vm, onAddSchool, onChangePassword, onSignedOut)
+            ScreenHost.Website -> OnWebsite(item) { openPage(item) }
         }
       }
     }
@@ -377,6 +375,12 @@ fun ShellFrame(
         if (n > 0) BadgedBox(badge = { Badge { Text(if (n > 99) "99+" else n.toString()) } }) { Icon(iconFor(key), null) } else Icon(iconFor(key), null)
     }
     var moreOpen by rememberSaveable { mutableStateOf(false) }
+    var openedFromMore by rememberSaveable { mutableStateOf(false) }
+    var lastTab by rememberSaveable { mutableStateOf<String?>(null) }
+    val primaryKeys = RoleNav.split(items, maxPrimary = 4).first.map { it.key }
+    LaunchedEffect(selected, primaryKeys) {
+        if (selected in primaryKeys) { lastTab = selected; openedFromMore = false }
+    }
     val order = items.map { it.key }
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val wide = maxWidth >= 600.dp
@@ -438,7 +442,9 @@ fun ShellFrame(
             val (primary, more) = RoleNav.split(items, maxPrimary = 4)
             val tabs = primary.map { TabSpec(it.key, it.label, iconFor(it.key), badges[it.key] ?: 0) } +
                 if (more.isNotEmpty()) listOf(TabSpec(MORE_KEY, "More", Icons.Outlined.GridView, more.sumOf { badges[it.key] ?: 0 })) else emptyList()
-            val current = if (moreOpen || more.any { it.key == selected }) MORE_KEY else selected
+            // Which bottom tab is lit: a screen opened from inside a tab (Fees → Receipts,
+            // Students → Admit) keeps that tab lit; only screens opened from the More menu light More.
+            val current = tabFor(selected, primary.map { it.key }, moreOpen, openedFromMore, lastTab)
             Column(Modifier.fillMaxSize()) {
                 body(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars))
                 TaleemTabBar(tabs, current) { key -> if (key == MORE_KEY) moreOpen = !moreOpen else { moreOpen = false; onSelect(key) } }
@@ -450,7 +456,7 @@ fun ShellFrame(
             ) {
                 androidx.activity.compose.BackHandler { moreOpen = false }
                 Column(Modifier.fillMaxSize()) {
-                    MoreMenu(more, selected, badges, userName, userRole, schoolName, Modifier.weight(1f)) { key -> onSelect(key); moreOpen = false }
+                    MoreMenu(more, selected, badges, userName, userRole, schoolName, Modifier.weight(1f)) { key -> openedFromMore = key !in primaryKeys; onSelect(key); moreOpen = false }
                     TaleemTabBar(tabs, MORE_KEY) { key -> if (key == MORE_KEY) moreOpen = false else { moreOpen = false; onSelect(key) } }
                 }
             }
@@ -459,6 +465,43 @@ fun ShellFrame(
 }
 
 private const val MORE_KEY = "__more"
+
+/** Which part of the app draws a menu item's screen. */
+enum class ScreenHost { School, TeacherClasses, Chat, Notifications, Parent, Admin, Teacher, Home, Profile, Website }
+
+/** The one place that decides where each menu item goes (checked by RoleNavTest for every role). */
+fun hostFor(key: String, layout: store.taleemerp.app.navigation.Layout): ScreenHost {
+    val family = layout == store.taleemerp.app.navigation.Layout.Parent || layout == store.taleemerp.app.navigation.Layout.Student
+    return when {
+        key in store.taleemerp.app.ui.school.SCHOOL_KEYS -> ScreenHost.School
+        key == "classes" -> ScreenHost.TeacherClasses
+        key == "messages" -> ScreenHost.Chat
+        key == "notifications" -> ScreenHost.Notifications
+        family && key in store.taleemerp.app.ui.parent.PARENT_KEYS -> ScreenHost.Parent
+        layout == store.taleemerp.app.navigation.Layout.Admin && key in store.taleemerp.app.ui.admin.ADMIN_KEYS -> ScreenHost.Admin
+        // Teachers use the admin screens for the student list and notices (the school decides what they may do).
+        layout == store.taleemerp.app.navigation.Layout.Teacher && key in setOf("students", "notices") -> ScreenHost.Admin
+        layout == store.taleemerp.app.navigation.Layout.Teacher && key in store.taleemerp.app.ui.teacher.TEACHER_KEYS -> ScreenHost.Teacher
+        key == "home" -> ScreenHost.Home
+        key == "profile" -> ScreenHost.Profile
+        else -> ScreenHost.Website
+    }
+}
+
+/**
+ * The bottom tab to light for the open screen. A bottom tab lights itself; More lights while
+ * the menu is open or for screens picked from it; any other screen keeps the tab it was
+ * opened from (e.g. Receipts opened from the Fees tab keeps Fees lit).
+ */
+fun tabFor(selected: String, tabs: List<String>, moreOpen: Boolean, openedFromMore: Boolean, lastTab: String?): String = when {
+    moreOpen -> MORE_KEY
+    selected in tabs -> selected
+    openedFromMore || lastTab == null || lastTab !in tabs -> MORE_KEY
+    else -> lastTab
+}
+
+/** For tests: the key of the "More" tab. */
+const val MORE_TAB = MORE_KEY
 
 data class TabSpec(val key: String, val label: String, val icon: ImageVector, val badge: Int)
 

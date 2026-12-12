@@ -21,8 +21,8 @@ A professional app that looks like the website (navy sidebar, TaleemERP green, s
 | 1 | Foundation: website colours; navy tab bar and side menu; sign in without searching for the school; the menu mirrors the website groups by permission and plan; website pages open signed in; a menu check test | Done |
 | 2 | Students & admissions: quick admission (short form with photo, class fees, duplicate check). Search and profile were already in the app. Update check every hour | Done |
 | 3 | Fees: collect fee (family, discount, wallet reference), share/print receipt PDF, WhatsApp reminder, receipts with reverse, expenses with bill photo and approval | Done |
-| 4 | Staff attendance (P/A/L/H/Lv, all present, any past day); results: calculate, class list, publish/unpublish. Period attendance and marks entry were already in the app | This PR |
-| 5 | Parents/students polish and a final check of every screen | |
+| 4 | Staff attendance (P/A/L/H/Lv, all present, any past day); results: calculate, class list, publish/unpublish. Period attendance and marks entry were already in the app | Done |
+| 5 | Final check: every role's menu opens a real screen (automatic test); the bottom bar keeps the tab you came from; buttons to screens a person doesn't have are hidden; leave shown in blue | This PR |
 
 ## How the menu is built (Phase 1)
 
@@ -67,3 +67,13 @@ A professional app that looks like the website (navy sidebar, TaleemERP green, s
 1. The app calls `POST /api/v1/web-link {to: "fees/generate"}`.
 2. The school returns a one-time link: `/app/{school}/from-app/{token}`. It works once, for 2 minutes, only for that person in that school, and only for a plain path inside the school.
 3. The browser opens it. The website signs the person in and goes to the page.
+
+## Final check (Phase 5)
+
+- `RoleNavTest.everyMenuItemOfEveryRoleOpensARealScreen`: owner, accountant, teacher, parent and student. Every menu item with an app screen must open it, never the fallback page. All routing goes through one function, `hostFor()`.
+- `RoleNavTest.bottomBarKeepsTheTabYouCameFrom`: a screen opened from inside a tab (Fees → Receipts, Students → Admit) keeps that tab lit. Only screens picked in More light More.
+- Buttons that jump to another screen (fee card "View", "See all", "Timetable", …) show only when the person has that screen (`canOpen()`).
+- Fixes found:
+  - teachers' Notices had no screen;
+  - students saw a fee "View" button with no Fees screen;
+  - leave looked like present on the attendance calendar.

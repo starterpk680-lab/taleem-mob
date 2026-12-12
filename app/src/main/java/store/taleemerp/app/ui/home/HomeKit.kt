@@ -47,6 +47,13 @@ val LocalUnreadNotifications = androidx.compose.runtime.compositionLocalOf { 0 }
 /** "Owner", "Admin", "Teacher", "Parent" or "Student" for the signed-in person. */
 val LocalUserRole = androidx.compose.runtime.compositionLocalOf<String?> { null }
 
+/** The screens this person can open (their menu). Buttons that jump to a screen they don't have are hidden. Null = not known (previews). */
+val LocalOpenable = androidx.compose.runtime.compositionLocalOf<Set<String>?> { null }
+
+/** True when [key] is in this person's menu (or the menu is not known, as in previews). */
+@androidx.compose.runtime.Composable
+fun canOpen(key: String): Boolean = LocalOpenable.current?.contains(key) ?: true
+
 /** The signed-in person's name (for greetings). */
 val LocalUserName = androidx.compose.runtime.compositionLocalOf<String?> { null }
 
