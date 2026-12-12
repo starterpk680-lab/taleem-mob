@@ -7,6 +7,7 @@ import org.junit.Test
 import store.taleemerp.app.navigation.Layout
 import store.taleemerp.app.navigation.RoleNav
 import store.taleemerp.app.ui.home.menuGroups
+import store.taleemerp.app.ui.home.tabFor
 
 class RoleNavTest {
     private val allModules = listOf("fees", "exams", "homework", "communication", "portal", "payroll", "attendance", "events", "library", "certificates", "inventory")
@@ -109,5 +110,40 @@ class RoleNavTest {
         assertTrue("messages" in parent.take(4)) // on the bottom bar, not hidden under More
         assertTrue(RoleNav.items("student", false, perms, listOf("homework"), chat = true).none { it.key == "messages" })
         assertTrue(RoleNav.items("staff", false, listOf("chat.use", "attendance.mark"), emptyList(), chat = true).any { it.key == "messages" && it.webPath == "chat" })
+    }
+
+    /** Every role, every menu item that has an app screen: it must open that screen, never the fallback page. */
+    @Test
+    fun everyMenuItemOfEveryRoleOpensARealScreen() {
+        val modules = allModules + "events"
+        val roles = mapOf(
+            "owner" to Triple("staff", true, emptyList<String>()),
+            "accountant" to Triple("staff", false, listOf("dashboard.view", "fees.view", "fees.collect", "fees.generate", "fees.reports", "expenses.view", "expenses.create", "income.view", "cashbook.view")),
+            "teacher" to Triple("staff", false, listOf("attendance.mark", "homework.create", "diary.create", "marks.enter", "students.view", "timetable.view", "leave.apply", "events.view", "library.view", "chat.use", "notices.view", "certificates.view", "inventory.view", "classes.view", "attendance.reports")),
+            "parent" to Triple("parent", false, emptyList()),
+            "student" to Triple("student", false, emptyList()),
+        )
+        for ((role, r) in roles) {
+            val (type, owner, perms) = r
+            val layout = RoleNav.layout(type, owner, perms)
+            RoleNav.items(type, owner, perms, modules, chat = true).forEach { item ->
+                val host = store.taleemerp.app.ui.home.hostFor(item.key, layout)
+                if (item.web) return@forEach
+                assertTrue("$role: ${item.label} (${item.key}) has no screen", host != store.taleemerp.app.ui.home.ScreenHost.Website)
+            }
+        }
+    }
+
+    /** The bottom bar keeps the tab you came from (Fees → Receipts keeps Fees lit); More only for screens picked in More. */
+    @Test
+    fun bottomBarKeepsTheTabYouCameFrom() {
+        val tabs = listOf("home", "students", "attendance", "fees")
+        val more = store.taleemerp.app.ui.home.MORE_TAB
+        assertEquals("fees", tabFor("fees", tabs, false, false, "fees"))
+        assertEquals("fees", tabFor("receipts", tabs, false, false, "fees"))       // opened from the Fees screen
+        assertEquals("students", tabFor("admit", tabs, false, false, "students"))  // Students → Admit
+        assertEquals(more, tabFor("receipts", tabs, false, true, "fees"))          // picked in the More menu
+        assertEquals(more, tabFor("fees", tabs, true, false, "fees"))              // More menu open
+        assertEquals(more, tabFor("expenses", tabs, false, false, null))
     }
 }

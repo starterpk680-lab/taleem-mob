@@ -167,7 +167,7 @@ fun TeacherHomeScreen(
         }
 
         if (h.periods.isNotEmpty()) {
-            SectionHeader("Today's classes", link = "Timetable", onLink = { onOpen("classes") })
+            SectionHeader("Today's classes", link = if (store.taleemerp.app.ui.home.canOpen("classes")) "Timetable" else null, onLink = { onOpen("classes") })
             TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
                 h.periods.forEachIndexed { i, p ->
                     if (i > 0) RowDivider()
@@ -177,7 +177,7 @@ fun TeacherHomeScreen(
         }
 
         if (h.can.attendance) {
-            SectionHeader("Attendance today", link = if (h.registers.isNotEmpty()) "All" else null, onLink = { onOpen("attendance") })
+            SectionHeader("Attendance today", link = if (h.registers.isNotEmpty() && store.taleemerp.app.ui.home.canOpen("attendance")) "All" else null, onLink = { onOpen("attendance") })
             when {
                 h.attendanceMode == "period" -> Text("Your school takes attendance in each period. Open My classes to take it period by period.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 h.registers.isEmpty() -> Text("No classes are linked to you yet. Ask the office to make you class teacher or subject teacher.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -186,7 +186,7 @@ fun TeacherHomeScreen(
         }
 
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatCard("To review", h.handInsWaiting.toString(), Modifier.weight(1f).fillMaxHeight(), caption = "homework hand-ins", onClick = { onOpen("homework") })
+            StatCard("To review", h.handInsWaiting.toString(), Modifier.weight(1f).fillMaxHeight(), caption = "homework hand-ins", onClick = if (store.taleemerp.app.ui.home.canOpen("homework")) ({ onOpen("homework") }) else null)
             StatCard(
                 "Diary today", h.diaryToday.toString(), Modifier.weight(1f).fillMaxHeight(),
                 valueColor = if (h.diaryToday == 0 && h.can.diary) c.warning else MaterialTheme.colorScheme.onSurface,

@@ -91,7 +91,7 @@ fun ParentHome(res: Resource<PortalSummary>, wide: Boolean, onRefresh: () -> Uni
         val att = s.summary.attendance
         val c = LocalTaleemColors.current
         // Dark child status card (handoff 2e).
-        store.taleemerp.core.designsystem.Hero(Modifier.fillMaxWidth().clickable { onOpenTab("attendance") }, padding = androidx.compose.foundation.layout.PaddingValues(18.dp)) {
+        store.taleemerp.core.designsystem.Hero(Modifier.fillMaxWidth().clickable(enabled = store.taleemerp.app.ui.home.canOpen("attendance")) { onOpenTab("attendance") }, padding = androidx.compose.foundation.layout.PaddingValues(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(listOfNotNull(s.child.className, s.child.admissionNo).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color(0xFFCBD5E1), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(Formats.dayShort(s.today), style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color(0xFFCBD5E1))
@@ -120,7 +120,7 @@ fun ParentHome(res: Resource<PortalSummary>, wide: Boolean, onRefresh: () -> Uni
         }
 
         if (s.modules.fees) s.summary.fees?.let { f ->
-            store.taleemerp.core.designsystem.TCard(onClick = { onOpenTab("fees") }) {
+            store.taleemerp.core.designsystem.TCard(onClick = if (store.taleemerp.app.ui.home.canOpen("fees")) ({ onOpenTab("fees") }) else null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val tone = when { f.overdue > 0 -> c.danger to c.dangerBg; f.balance > 0 -> c.warning to c.warningBg; else -> c.success to c.successBg }
                     store.taleemerp.core.designsystem.IconChip(Icons.Outlined.Payments, tone.first, tone.second, size = 40.dp, iconSize = 20.dp)
@@ -136,18 +136,18 @@ fun ParentHome(res: Resource<PortalSummary>, wide: Boolean, onRefresh: () -> Uni
                             style = MaterialTheme.typography.bodySmall, color = if (f.overdue > 0) c.danger else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    Text("View", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                    if (store.taleemerp.app.ui.home.canOpen("fees")) Text("View", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
         }
 
         if (s.modules.homework) {
-            SectionTitle("Homework due (${s.homeworkDueCount})") { if (s.homeworkDueCount > 0) TextButton(onClick = { onOpenTab("homework") }) { Text("See all") } }
+            SectionTitle("Homework due (${s.homeworkDueCount})") { if (s.homeworkDueCount > 0 && store.taleemerp.app.ui.home.canOpen("homework")) TextButton(onClick = { onOpenTab("homework") }) { Text("See all") } }
             if (s.homeworkDue.isEmpty()) Text("Nothing due. 🎉", color = MaterialTheme.colorScheme.onSurfaceVariant)
             else s.homeworkDue.take(3).forEach { HomeworkCard(it, onOpen) }
         }
 
-        SectionTitle("Today’s diary") { TextButton(onClick = { onOpenTab("diary") }) { Text("Diary") } }
+        SectionTitle("Today’s diary") { if (store.taleemerp.app.ui.home.canOpen("diary")) TextButton(onClick = { onOpenTab("diary") }) { Text("Diary") } }
         val todays = s.diary.filter { it.date == s.today }
         if (todays.isEmpty()) Text(if (s.diary.isEmpty()) "Teachers have not written the diary yet." else "Nothing written for today yet. Last entry: ${Formats.dayShort(s.diary.first().date)}.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         else todays.forEach { DiaryCard(it, onOpen) }
@@ -163,7 +163,7 @@ fun ParentHome(res: Resource<PortalSummary>, wide: Boolean, onRefresh: () -> Uni
         }
 
         if (s.modules.notices && s.notices.isNotEmpty()) {
-            SectionTitle("Notices") { TextButton(onClick = { onOpenTab("notices") }) { Text("See all") } }
+            SectionTitle("Notices") { if (store.taleemerp.app.ui.home.canOpen("notices")) TextButton(onClick = { onOpenTab("notices") }) { Text("See all") } }
             s.notices.forEach { NoticeCard(it, onOpen) }
         }
         Spacer(Modifier.size(8.dp))
@@ -337,7 +337,7 @@ private fun CalendarGrid(a: AttendanceMonth) {
     val cells = Formats.monthGrid(a.month)
     val c = LocalTaleemColors.current
     val err = MaterialTheme.colorScheme.error
-    val info = MaterialTheme.colorScheme.primary
+    val info = LocalTaleemColors.current.blue // leave: blue, so it never looks like present (green)
     InfoCard {
         Row(Modifier.fillMaxWidth()) {
             listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEach {
@@ -376,7 +376,7 @@ private fun Legend() {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         listOf("present" to "Present", "absent" to "Absent", "leave" to "Leave", "late" to "Late").forEach { (k, l) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val col = attendanceColor(k, LocalTaleemColors.current, MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.primary)!!
+                val col = attendanceColor(k, LocalTaleemColors.current, MaterialTheme.colorScheme.error, LocalTaleemColors.current.blue)!!
                 Box(Modifier.size(10.dp).clip(CircleShape).background(col))
                 Text(" $l", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
