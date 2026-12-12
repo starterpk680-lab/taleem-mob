@@ -64,7 +64,7 @@ data class SchoolChoice(
 )
 
 @Serializable
-data class WebLinkRequest(val to: String?)
+data class WebLinkRequest(val to: String?, val embed: Boolean = false)
 
 @Serializable
 data class WebLinkResponse(val url: String, @SerialName("expires_in") val expiresIn: Int = 120)

@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.home
 
+import store.taleemerp.app.ui.web.clearWebSession
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,11 +51,11 @@ class HomeViewModel(
      * for two minutes. If that fails (offline, old server) the plain page opens instead
      * and the website asks to sign in.
      */
-    fun openOnWebsite(path: String, plainUrl: String, open: (String) -> Unit) {
+    fun openOnWebsite(path: String, plainUrl: String, embed: Boolean = false, open: (String) -> Unit) {
         if (openingWebsite.value) return
         openingWebsite.value = true
         viewModelScope.launch {
-            val url = session.webLink(path).getOrNull() ?: plainUrl
+            val url = session.webLink(path, embed).getOrNull() ?: plainUrl
             openingWebsite.value = false
             open(url)
         }
@@ -106,6 +107,7 @@ class HomeViewModel(
     fun setTheme(mode: ThemeMode) = viewModelScope.launch { store.setTheme(mode) }
 
     fun switchTo(key: String, done: () -> Unit) = viewModelScope.launch {
+        clearWebSession()
         session.switchTo(key)
         ui.update { HomeUi() }
         done()
@@ -113,6 +115,7 @@ class HomeViewModel(
     }
 
     fun signOut(done: (anotherAccountLeft: Boolean) -> Unit) = viewModelScope.launch {
+        clearWebSession()
         session.signOut()
         done(store.active() != null)
     }

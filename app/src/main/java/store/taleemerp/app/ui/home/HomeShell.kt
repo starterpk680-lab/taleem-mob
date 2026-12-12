@@ -127,6 +127,11 @@ import store.taleemerp.app.ui.profile.ProfileScreen
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.SchoolLogo
+import androidx.compose.foundation.layout.PaddingValues
+import store.taleemerp.core.designsystem.TCard
+import store.taleemerp.core.designsystem.RowDivider
+import store.taleemerp.core.designsystem.SearchField
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Settings
@@ -233,10 +238,16 @@ fun HomeShell(
     if (items.none { it.key == selected }) selected = "home"
     // Website pages open in the browser, already signed in; everything else is an app screen.
     val websiteBase = me?.school?.websiteUrl
+    // Website pages open as an app screen (website in app mode, signed in, locked to the school).
+    var webPage by remember { mutableStateOf<Pair<NavItem, String>?>(null) }
+    val webHost = remember(websiteBase) { android.net.Uri.parse(websiteBase ?: "https://taleemerp.store").host ?: "taleemerp.store" }
+    val openPage: (NavItem) -> Unit = { item ->
+        vm.openOnWebsite(item.webPath, websiteUrl(websiteBase, item.webPath), embed = true) { url -> webPage = item to url }
+    }
     val choose: (String) -> Unit = { k ->
         val item = items.firstOrNull { it.key == k }
         if (item?.web == true) {
-            vm.openOnWebsite(item.webPath, websiteUrl(websiteBase, item.webPath)) { url -> openUrl(context, url) }
+            openPage(item)
         } else {
             selected = k
         }
@@ -282,6 +293,7 @@ fun HomeShell(
         onPauseOrDispose {}
     }
 
+    Box(Modifier.fillMaxSize()) {
     ShellFrame(
         items, selected, choose, online, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread, "messages" to chatUnreadLive),
         userName = me?.user?.name,
@@ -317,9 +329,17 @@ fun HomeShell(
                 store.taleemerp.app.ui.teacher.TeacherTab(teacherVm, key, me?.user?.name, choose)
             key == "home" -> HomeScreen(vm, items, wide, choose)
             key == "profile" -> ProfileScreen(vm, onAddSchool, onChangePassword, onSignedOut)
-            else -> OnWebsite(item) { vm.openOnWebsite(item.webPath, websiteUrl(websiteBase, item.webPath)) { url -> openUrl(context, url) } }
+            else -> OnWebsite(item) { openPage(item) }
         }
       }
+    }
+    webPage?.let { (item, url) ->
+        store.taleemerp.app.ui.web.InAppWebScreen(
+            title = item.label, url = url, allowedHost = webHost,
+            onBack = { webPage = null },
+            onSignInAgain = { openPage(item) },
+        )
+    }
     }
 }
 
@@ -411,7 +431,7 @@ fun ShellFrame(
             val current = if (moreOpen || more.any { it.key == selected }) MORE_KEY else selected
             Column(Modifier.fillMaxSize()) {
                 body(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars))
-                TaleemTabBar(tabs, current, dark = moreOpen) { key -> if (key == MORE_KEY) moreOpen = !moreOpen else { moreOpen = false; onSelect(key) } }
+                TaleemTabBar(tabs, current) { key -> if (key == MORE_KEY) moreOpen = !moreOpen else { moreOpen = false; onSelect(key) } }
             }
             AnimatedVisibility(
                 moreOpen,
@@ -421,7 +441,7 @@ fun ShellFrame(
                 androidx.activity.compose.BackHandler { moreOpen = false }
                 Column(Modifier.fillMaxSize()) {
                     MoreMenu(more, selected, badges, userName, userRole, schoolName, Modifier.weight(1f)) { key -> onSelect(key); moreOpen = false }
-                    TaleemTabBar(tabs, MORE_KEY, dark = true) { key -> if (key == MORE_KEY) moreOpen = false else { moreOpen = false; onSelect(key) } }
+                    TaleemTabBar(tabs, MORE_KEY) { key -> if (key == MORE_KEY) moreOpen = false else { moreOpen = false; onSelect(key) } }
                 }
             }
         }
@@ -507,82 +527,94 @@ fun menuGroups(items: List<NavItem>, query: String = ""): List<Pair<String, List
     return groups.filter { it.first != "Account" } + groups.filter { it.first == "Account" }
 }
 
-/** The "More" screen: the website's sidebar re-laid as a navy grid, grouped and searchable. */
+/** Colour of each menu group's icons, so groups are easy to tell apart. */
+@Composable
+private fun groupTone(group: String): Pair<Color, Color> {
+    val c = LocalTaleemColors.current
+    return when (group) {
+        "Overview", "Academics" -> c.blue to c.blueBg
+        "Students", "People", "My child", "My school day" -> c.success to c.successBg
+        "Fees & accounts", "HR & payroll" -> Tk.Amber700 to c.warningBg
+        "Attendance", "Examinations" -> c.purple to c.purpleBg
+        "Communication", "School" -> Tk.Green600 to c.successBg
+        "School life" -> c.blue to c.blueBg
+        else -> c.text2 to c.track
+    }
+}
+
+/**
+ * The "More" screen: a profile card on top, then the rest of the menu as grouped lists
+ * (the website's sidebar groups), with a search box. Website pages open inside the app.
+ */
 @Composable
 fun MoreMenu(items: List<NavItem>, selected: String, badges: Map<String, Int>, userName: String?, userRole: String?, schoolName: String?, modifier: Modifier = Modifier, onSelect: (String) -> Unit) {
     var query by rememberSaveable { mutableStateOf("") }
-    Column(modifier.fillMaxWidth().background(Tk.Navy900).windowInsetsPadding(WindowInsets.statusBars)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Tk.Green600), contentAlignment = Alignment.Center) {
-                Text((userName ?: schoolName ?: "T").trim().take(1).uppercase(), color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
-            }
-            Column(Modifier.weight(1f)) {
-                Text(userName ?: "Menu", color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull(userRole, schoolName).joinToString(" · "), color = Tk.Subtle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        if (items.size > 8) MenuSearch(query, { query = it }, Modifier.padding(horizontal = 18.dp).padding(bottom = 12.dp))
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.06f)))
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val groups = menuGroups(items, query)
-            if (groups.isEmpty()) {
-                Text("Nothing matches “$query”.", color = Color(0xFF8A97AB), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 24.dp))
-            }
-            groups.forEach { (group, list) ->
-                GroupLabel(group, Modifier.padding(top = 8.dp, bottom = 2.dp), color = Color(0xFF8A97AB))
-                list.chunked(2).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        row.forEach { item -> MoreTile(item, item.key == selected, badges[item.key] ?: 0, Modifier.weight(1f)) { onSelect(item.key) } }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
-                    }
+    val c = LocalTaleemColors.current
+    val list = items.filter { it.key != "profile" }
+    Column(
+        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        // Profile card
+        TCard(onClick = { onSelect("profile") }, padding = PaddingValues(16.dp), color = Tk.Navy900, borderColor = Tk.Navy900, shape = RoundedCornerShape(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Box(Modifier.size(54.dp).clip(CircleShape).background(Tk.Green600), contentAlignment = Alignment.Center) {
+                    Text(
+                        (userName ?: "?").split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "?" },
+                        color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    )
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(userName ?: "My profile", color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (userRole != null) Text(userRole, color = Tk.Green300, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))
+                    if (schoolName != null) Text(schoolName, color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                Column(horizontalAlignment = Alignment.End) {
+                    Text("Profile", color = Color(0xFFAEB9CA), style = MaterialTheme.typography.labelSmall)
+                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Color.White)
                 }
             }
-            if (items.any { it.web }) {
-                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, tint = Color(0xFF8A97AB), modifier = Modifier.size(13.dp))
-                    Text("Opens on the website, already signed in", color = Color(0xFF8A97AB), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp))
+        }
+        if (list.size > 8) SearchField(query, { query = it }, "Search menu")
+        val groups = menuGroups(list, query)
+        if (groups.isEmpty()) {
+            Text("Nothing matches “$query”.", color = c.subtle, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 24.dp))
+        }
+        groups.forEach { (group, rows) ->
+            GroupLabel(group, Modifier.padding(start = 4.dp, top = 8.dp))
+            val (tint, tintBg) = groupTone(group)
+            TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
+                rows.forEachIndexed { i, item ->
+                    if (i > 0) RowDivider(Modifier.padding(start = 62.dp))
+                    MenuRow(item, item.key == selected, badges[item.key] ?: 0, tint, tintBg) { onSelect(item.key) }
                 }
             }
-            Spacer(Modifier.height(12.dp))
         }
+        Spacer(Modifier.height(8.dp))
     }
 }
 
 @Composable
-private fun MenuSearch(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun MenuRow(item: NavItem, selected: Boolean, badge: Int, tint: Color, tintBg: Color, onClick: () -> Unit) {
     Row(
-        modifier.fillMaxWidth().heightIn(min = 42.dp).clip(RoundedCornerShape(11.dp)).background(Color.White.copy(alpha = 0.06f)).padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 56.dp)
+            .background(if (selected) LocalTaleemColors.current.successBg else Color.Transparent)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Icon(Icons.Outlined.Search, null, tint = Color(0xFF8A97AB), modifier = Modifier.size(18.dp))
-        Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text("Search menu", color = Color(0xFF8A97AB), style = MaterialTheme.typography.bodyMedium)
-            BasicTextField(
-                value, onChange, singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
-                cursorBrush = SolidColor(Tk.Green300),
-                modifier = Modifier.fillMaxWidth(),
-            )
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(tintBg), contentAlignment = Alignment.Center) {
+            Icon(iconFor(item.key), null, tint = tint, modifier = Modifier.size(18.dp))
         }
-    }
-}
-
-@Composable
-private fun MoreTile(item: NavItem, selected: Boolean, badge: Int, modifier: Modifier, onClick: () -> Unit) {
-    val interaction = remember { MutableInteractionSource() }
-    Row(
-        modifier.pressable(interaction).heightIn(min = 46.dp).clip(RoundedCornerShape(11.dp))
-            .background(if (selected) Tk.Green600.copy(alpha = 0.28f) else Color.White.copy(alpha = 0.04f))
-            .clickable(interaction, androidx.compose.material3.ripple(color = Color.White), role = Role.Button, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        Icon(iconFor(item.key), null, tint = Tk.Green300, modifier = Modifier.size(17.dp))
-        Text(item.label, color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (badge > 0) Box(Modifier.size(8.dp).clip(CircleShape).background(Tk.NotifDot))
-        if (item.web) Icon(Icons.AutoMirrored.Outlined.OpenInNew, "Opens on website", tint = Color(0xFF64748B), modifier = Modifier.size(13.dp))
+        Text(item.label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        if (badge > 0) {
+            Box(Modifier.clip(RoundedCornerShape(50)).background(Tk.NotifDot).padding(horizontal = 7.dp, vertical = 2.dp)) {
+                Text(if (badge > 99) "99+" else "$badge", color = Color.White, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
+            }
+        }
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = LocalTaleemColors.current.subtle, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -593,11 +625,11 @@ fun OnWebsite(item: NavItem, onOpen: () -> Unit) {
         EmptyState(
             icon = iconFor(item.key),
             title = item.label,
-            message = "${item.label} has many fields, so it works best on the TaleemERP website. It opens there already signed in.",
+            message = "Tap below to open ${item.label}.",
             modifier = Modifier.padding(top = 48.dp),
             action = {
                 Spacer(Modifier.height(4.dp))
-                PrimaryButton("Open on website", onClick = onOpen, modifier = Modifier.padding(horizontal = 24.dp))
+                PrimaryButton("Open ${item.label}", onClick = onOpen, modifier = Modifier.padding(horizontal = 24.dp))
             },
         )
     }
