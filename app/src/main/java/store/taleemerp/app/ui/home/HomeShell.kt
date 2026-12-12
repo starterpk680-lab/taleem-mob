@@ -146,6 +146,7 @@ fun iconFor(key: String): ImageVector = when (key) {
     // Website pages ("web:<path>") get the icon of their area.
     "admit" -> Icons.Outlined.PersonAdd
     "collect" -> Icons.Outlined.Payments
+    "staff-attendance" -> Icons.Outlined.Badge
     "receipts" -> Icons.AutoMirrored.Outlined.ReceiptLong
     "expenses" -> Icons.Outlined.Wallet
     "web:students/create", "web:students/promotion", "web:students/import" -> Icons.Outlined.Groups

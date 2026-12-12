@@ -94,6 +94,26 @@ class AdminRepository(private val portal: PortalRepository, private val writer: 
         }, SaveResult.serializer(), key)
 
     fun staff() = portal.load("api/v1/admin/staff", ListOf.serializer(StaffRow.serializer()))
+
+    /* -------- Staff attendance (Phase 4) */
+    suspend fun staffAttendance(date: String) =
+        writer.json("GET", "api/v1/admin/staff-attendance?date=$date", null, store.taleemerp.core.network.StaffAttendancePage.serializer())
+
+    /** rows: employee id → (status, check in, check out, remark). Times and remarks set on the website are sent back unchanged. */
+    suspend fun saveStaffAttendance(date: String, rows: Map<Long, store.taleemerp.core.network.StaffDay>, key: String) =
+        writer.json("POST", "api/v1/admin/staff-attendance", buildJsonObject {
+            put("date", date)
+            put("rows", buildJsonObject {
+                rows.forEach { (id, r) ->
+                    put(id.toString(), buildJsonObject {
+                        put("status", r.status ?: "present")
+                        r.checkIn?.let { put("check_in", it) }
+                        r.checkOut?.let { put("check_out", it) }
+                        r.remark?.let { put("remark", it) }
+                    })
+                }
+            })
+        }, store.taleemerp.core.network.StaffSaved.serializer(), key)
     fun fees() = portal.load("api/v1/admin/fees", FeesBoard.serializer())
     fun notices() = portal.load("api/v1/admin/notices", NoticesBoard.serializer())
 

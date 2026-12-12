@@ -287,6 +287,43 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
     fun loadAdminExams() = collect("adminExams", adminExams, repo.exams())
     fun loadReports() = collect("reports", reports, repo.reports())
 
+    /* ---------------- Results (Phase 4) */
+
+    val results = MutableStateFlow(ResultsState())
+
+    fun openResults(examId: Long?, classId: Long? = null) {
+        if (examId == null) { results.value = ResultsState(); return }
+        results.value = results.value.copy(examId = examId, loading = true, error = null, message = null, page = if (results.value.examId == examId) results.value.page else null)
+        viewModelScope.launch {
+            repo.examResults(examId, classId)
+                .onSuccess { p -> results.value = results.value.copy(page = p, loading = false) }
+                .onFailure { e -> results.value = results.value.copy(loading = false, error = e.message) }
+        }
+    }
+
+    fun askResults(action: String?) { results.value = results.value.copy(confirm = action) }
+
+    /** "calculate", "publish" or "unpublish": the website's own action (same checks and locks). */
+    fun resultsAction(action: String) {
+        val s = results.value
+        val id = s.examId ?: return
+        if (s.busy) return
+        results.value = s.copy(busy = true, confirm = null, error = null, message = null)
+        viewModelScope.launch {
+            val r = when (action) {
+                "calculate" -> repo.calculateResults(id)
+                else -> repo.publishResults(id, action == "publish")
+            }
+            r.onSuccess { m ->
+                results.value = results.value.copy(busy = false, message = m.message)
+                openResults(id, results.value.page?.classId)
+                loadAdminExams()
+            }.onFailure { e ->
+                results.value = results.value.copy(busy = false, error = (e as? store.taleemerp.core.network.ApiError.Validation)?.fields?.values?.firstOrNull() ?: e.message)
+            }
+        }
+    }
+
     fun openReport(key: String?) {
         reportKey.value = key
         if (key != null) collect("report", report, repo.report(key)) else report.value = Resource()

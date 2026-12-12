@@ -77,7 +77,7 @@ object RoleNav {
 
         Def("Attendance", "Attendance", "attendance", listOf("attendance.view", "attendance.mark", "attendance.mark_all"), "attendance", app = "attendance"),
         Def("Attendance", "Period attendance", "attendance/periods", listOf("attendance.mark", "attendance.mark_all", "attendance.reports"), "attendance"),
-        Def("Attendance", "Staff attendance", "attendance/staff", listOf("staff_attendance.view", "staff_attendance.mark"), "attendance"),
+        Def("Attendance", "Staff attendance", "attendance/staff", listOf("staff_attendance.view", "staff_attendance.mark"), "attendance", app = "staff-attendance", teacherApp = null),
         Def("Attendance", "Attendance reports", "attendance/reports", listOf("attendance.reports", "staff_attendance.view"), "attendance"),
 
         Def("Examinations", "Exams & marks", "exams", listOf("exams.view", "marks.enter", "marks.enter_all", "results.calculate"), "exams", app = "exams", teacherApp = "marks", teacherLabel = "Marks"),
@@ -181,6 +181,6 @@ object RoleNav {
         Layout.Parent to setOf("home", "diary", "homework", "attendance", "results", "fees", "timetable", "notices", "messages", "calendar", "library", "notifications", "profile"),
         Layout.Student to setOf("home", "diary", "homework", "timetable", "attendance", "results", "notices", "calendar", "library", "notifications", "profile"),
         Layout.Teacher to setOf("home", "classes", "attendance", "diary", "homework", "students", "notices", "marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports", "messages", "notifications", "profile"),
-        Layout.Admin to setOf("home", "students", "admit", "collect", "receipts", "expenses", "staff", "attendance", "fees", "notices", "marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports", "messages", "notifications", "profile"),
+        Layout.Admin to setOf("home", "students", "admit", "collect", "receipts", "expenses", "staff-attendance", "staff", "attendance", "fees", "notices", "marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports", "messages", "notifications", "profile"),
     )
 }

@@ -83,6 +83,15 @@ class SchoolRepository(private val portal: PortalRepository, private val writer:
     fun inventory() = portal.load("api/v1/admin/inventory", InventoryPage.serializer())
     fun classes() = portal.load("api/v1/admin/classes", ClassesPage.serializer())
     fun exams() = portal.load("api/v1/admin/exams", AdminExamsPage.serializer())
+
+    /* -------- Results (Phase 4): the website's own calculate / publish. */
+    suspend fun examResults(exam: Long, classId: Long?) =
+        writer.json("GET", "api/v1/admin/exams/$exam/results" + (classId?.let { "?class=$it" } ?: ""), null, store.taleemerp.core.network.ExamResultsPage.serializer())
+
+    suspend fun calculateResults(exam: Long) = writer.json("POST", "api/v1/admin/exams/$exam/results/calculate", null, store.taleemerp.core.network.SaveResult.serializer())
+
+    suspend fun publishResults(exam: Long, publish: Boolean) =
+        writer.json("POST", "api/v1/admin/exams/$exam/" + (if (publish) "publish" else "unpublish"), null, store.taleemerp.core.network.SaveResult.serializer())
     fun reports() = portal.load("api/v1/admin/reports", ReportsIndex.serializer())
     fun report(key: String) = portal.load("api/v1/admin/reports/$key", ReportPage.serializer())
 }

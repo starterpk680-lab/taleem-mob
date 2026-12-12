@@ -20,8 +20,8 @@ A professional app that looks like the website (navy sidebar, TaleemERP green, s
 |---|---|---|
 | 1 | Foundation: website colours; navy tab bar and side menu; sign in without searching for the school; the menu mirrors the website groups by permission and plan; website pages open signed in; a menu check test | Done |
 | 2 | Students & admissions: quick admission (short form with photo, class fees, duplicate check). Search and profile were already in the app. Update check every hour | Done |
-| 3 | Fees: collect fee (family, discount, wallet reference), share/print receipt PDF, WhatsApp reminder, receipts with reverse, expenses with bill photo and approval | This PR |
-| 4 | Teachers: attendance polish, staff attendance, period attendance, publishing results | |
+| 3 | Fees: collect fee (family, discount, wallet reference), share/print receipt PDF, WhatsApp reminder, receipts with reverse, expenses with bill photo and approval | Done |
+| 4 | Staff attendance (P/A/L/H/Lv, all present, any past day); results: calculate, class list, publish/unpublish. Period attendance and marks entry were already in the app | This PR |
 | 5 | Parents/students polish and a final check of every screen | |
 
 ## How the menu is built (Phase 1)
