@@ -747,4 +747,38 @@ class ScreenshotTest {
             noFeeActions, {},
         )
     }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun staff_attendance() = shot("84_staff_attendance") {
+        val staff = listOf(
+            store.taleemerp.core.network.StaffDay(1, "Sana Riaz", "EMP-01", "Class teacher", true, "present", "07:55"),
+            store.taleemerp.core.network.StaffDay(2, "Bilal Ahmed", "EMP-02", "Maths teacher", true, "late", "08:25"),
+            store.taleemerp.core.network.StaffDay(3, "Asma Khan", "EMP-03", "English teacher", true, "leave"),
+            store.taleemerp.core.network.StaffDay(4, "Rashid Ali", "EMP-07", "Guard", false, "absent"),
+        )
+        val page = store.taleemerp.core.network.StaffAttendancePage("2026-12-12", "2026-12-12", true, staff, mapOf("present" to "Present"), marked = true, canMark = true)
+        store.taleemerp.app.ui.admin.StaffAttendanceScreen(
+            store.taleemerp.app.ui.admin.StaffDayState(date = "2026-12-12", page = page, rows = staff.associateBy { it.id }),
+            {}, { _, _ -> }, {}, {}, {}, {},
+        )
+    }
+
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi")
+    fun exam_results() = shot("85_exam_results") {
+        val rows = listOf(
+            store.taleemerp.core.network.ResultRow(1, 1, "Hira Batool", "ADM-0110", 4, "A", 182.0, 200.0, 91.0, "A+", "pass", 0, 1),
+            store.taleemerp.core.network.ResultRow(2, 2, "Ahmed Raza", "ADM-0101", 1, "A", 160.0, 200.0, 80.0, "A+", "pass", 0, 2),
+            store.taleemerp.core.network.ResultRow(3, 3, "Fatima Raza", "ADM-0102", 2, "B", 141.0, 200.0, 70.5, "A", "pass", 0, 3),
+            store.taleemerp.core.network.ResultRow(4, 4, "Bilal Khan", "ADM-0107", 3, "A", 70.0, 200.0, 35.0, "F", "fail", 2, null),
+        )
+        store.taleemerp.app.ui.school.ExamResultsScreen(
+            store.taleemerp.app.ui.school.ResultsState(examId = 1, page = store.taleemerp.core.network.ExamResultsPage(
+                store.taleemerp.core.network.ResultExam(1, "Mid-term 2026"),
+                listOf(store.taleemerp.core.network.IdName(1, "Class 3"), store.taleemerp.core.network.IdName(2, "Class 4")), 1, rows,
+                store.taleemerp.core.network.ResultSummary(4, 3, 1, 0, 69.1, 91.0),
+                store.taleemerp.core.network.ResultCan(calculate = true, publish = true),
+            )),
+            {}, {}, {}, {}, {},
+        )
+    }
 }

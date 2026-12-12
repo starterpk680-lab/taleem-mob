@@ -53,6 +53,54 @@ class AdminViewModel(
     /** Collect fee, receipts and expenses (Phase 3). */
     val money = FeesController(viewModelScope, repo, opener, files)
 
+    /* ------------------------------------------------------------ Staff attendance (Phase 4) */
+
+    val staffDay = MutableStateFlow(StaffDayState())
+
+    fun openStaffDay(date: String? = null) {
+        val d = date ?: staffDay.value.date ?: java.time.LocalDate.now(java.time.ZoneId.of("Asia/Karachi")).toString()
+        staffDay.value = staffDay.value.copy(date = d, loading = true, error = null, message = null)
+        viewModelScope.launch {
+            repo.staffAttendance(d)
+                .onSuccess { p ->
+                    // Not marked yet: everyone starts as present (the usual case); change only who is not.
+                    val rows = p.staff.associate { it.id to if (it.status == null) it.copy(status = "present") else it }
+                    staffDay.value = staffDay.value.copy(page = p, rows = rows, loading = false, changed = !p.marked)
+                }
+                .onFailure { e -> staffDay.value = staffDay.value.copy(loading = false, error = e.message) }
+        }
+    }
+
+    fun staffShift(days: Long) {
+        val cur = java.time.LocalDate.parse(staffDay.value.date ?: return)
+        val next = cur.plusDays(days)
+        if (next.isAfter(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Karachi")))) return
+        openStaffDay(next.toString())
+    }
+
+    fun staffStatus(id: Long, status: String) {
+        val s = staffDay.value
+        val r = s.rows[id] ?: return
+        staffDay.value = s.copy(rows = s.rows + (id to r.copy(status = status)), changed = true, message = null)
+    }
+
+    fun staffAll(status: String) {
+        val s = staffDay.value
+        staffDay.value = s.copy(rows = s.rows.mapValues { it.value.copy(status = status) }, changed = true, message = null)
+    }
+
+    fun saveStaffDay() {
+        val s = staffDay.value
+        val d = s.date ?: return
+        if (s.busy || s.rows.isEmpty()) return
+        staffDay.value = s.copy(busy = true, error = null)
+        viewModelScope.launch {
+            repo.saveStaffAttendance(d, s.rows, s.key)
+                .onSuccess { r -> staffDay.value = staffDay.value.copy(busy = false, changed = false, message = r.message, key = StaffDayState.newKey(), page = staffDay.value.page?.copy(marked = true)) }
+                .onFailure { e -> staffDay.value = staffDay.value.copy(busy = false, error = (e as? store.taleemerp.core.network.ApiError.Validation)?.fields?.values?.firstOrNull() ?: e.message) }
+        }
+    }
+
     /* ------------------------------------------------------------ Admission */
 
     val admission = MutableStateFlow(AdmissionState())

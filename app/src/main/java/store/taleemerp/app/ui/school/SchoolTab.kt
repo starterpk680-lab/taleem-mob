@@ -78,7 +78,17 @@ fun SchoolTab(vm: SchoolViewModel, key: String, family: Boolean, parentVm: Paren
         "certificates" -> { val r by vm.certificates.collectAsStateWithLifecycle(); LaunchedEffect(Unit) { vm.loadCertificates() }; CertificatesScreen(r, vm::loadCertificates) }
         "inventory" -> { val r by vm.inventory.collectAsStateWithLifecycle(); LaunchedEffect(Unit) { vm.loadInventory() }; InventoryScreen(r, vm::loadInventory) }
         "academics" -> { val r by vm.classes.collectAsStateWithLifecycle(); LaunchedEffect(Unit) { vm.loadClasses() }; ClassesScreen(r, vm::loadClasses) }
-        "exams" -> { val r by vm.adminExams.collectAsStateWithLifecycle(); LaunchedEffect(Unit) { vm.loadAdminExams() }; AdminExamsScreen(r, vm::loadAdminExams) }
+        "exams" -> {
+            val rs by vm.results.collectAsStateWithLifecycle()
+            if (rs.examId != null) {
+                androidx.activity.compose.BackHandler { vm.openResults(null) }
+                ExamResultsScreen(rs, { cid -> vm.openResults(rs.examId, cid) }, vm::resultsAction, vm::askResults, { vm.openResults(rs.examId, rs.page?.classId) }, { vm.openResults(null) })
+            } else {
+                val r by vm.adminExams.collectAsStateWithLifecycle()
+                LaunchedEffect(Unit) { vm.loadAdminExams() }
+                AdminExamsScreen(r, vm::loadAdminExams, onOpen = { id -> vm.openResults(id) })
+            }
+        }
         "reports" -> {
             val open by vm.reportKey.collectAsStateWithLifecycle()
             if (open == null) {

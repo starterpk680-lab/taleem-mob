@@ -534,13 +534,14 @@ fun ClassesScreen(res: Resource<ClassesPage>, onRefresh: () -> Unit) {
 }
 
 @Composable
-fun AdminExamsScreen(res: Resource<AdminExamsPage>, onRefresh: () -> Unit) {
+fun AdminExamsScreen(res: Resource<AdminExamsPage>, onRefresh: () -> Unit, onOpen: ((Long) -> Unit)? = null) {
     ScreenFrame(res, onRefresh, empty = { it.exams.isEmpty() }, emptyContent = {
         NothingHere(Icons.Outlined.WorkspacePremium, "No exams this session", "Exams created on the website appear here.")
     }) { d ->
         Text("Exams", style = MaterialTheme.typography.headlineSmall)
+        if (onOpen != null) Text("Tap an exam to work out and publish its results.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         d.exams.forEach { e ->
-            InfoCard {
+            InfoCard(onClick = onOpen?.let { { it(e.id) } }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(e.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)

@@ -9,7 +9,7 @@ import store.taleemerp.app.ui.teacher.TeacherViewModel
 import store.taleemerp.core.data.Resource
 
 /** Screens the owner/admin app shows itself (the rest open "coming to the app"). */
-val ADMIN_KEYS = setOf("home", "students", "admit", "staff", "attendance", "fees", "collect", "receipts", "expenses", "notices")
+val ADMIN_KEYS = setOf("home", "students", "admit", "staff", "attendance", "fees", "collect", "receipts", "expenses", "staff-attendance", "notices")
 
 @Composable
 fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name: String?, schoolName: String?, onOpenTab: (String) -> Unit, canAdmit: Boolean = false, has: (String) -> Boolean = { false }) {
@@ -36,6 +36,11 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
             LaunchedEffect(Unit) { if (vm.students.value.data == null) vm.search() }
             StudentsScreen(res, q, cls, classes, total, more, { vm.search(q = it, debounce = true) }, { vm.search(classId = it) }, { vm.search() }, vm::moreStudents, vm::openStudent, onAdmit = if (canAdmit) ({ onOpenTab("admit") }) else null)
             if (open != null) StudentProfileSheet(profile, schoolName) { vm.openStudent(null) }
+        }
+        "staff-attendance" -> {
+            val s by vm.staffDay.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { vm.openStaffDay() }
+            StaffAttendanceScreen(s, vm::staffShift, vm::staffStatus, vm::staffAll, vm::saveStaffDay, { vm.openStaffDay() }, onBack = { onOpenTab("home") })
         }
         "collect" -> {
             val s by vm.money.collect.collectAsStateWithLifecycle()
