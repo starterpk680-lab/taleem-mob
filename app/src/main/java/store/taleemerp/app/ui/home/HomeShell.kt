@@ -580,7 +580,7 @@ private fun MoreTile(item: NavItem, selected: Boolean, badge: Int, modifier: Mod
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Icon(iconFor(item.key), null, tint = Tk.Green300, modifier = Modifier.size(17.dp))
-        Text(item.label, color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        Text(item.label, color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 16.sp), maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (badge > 0) Box(Modifier.size(8.dp).clip(CircleShape).background(Tk.NotifDot))
         if (item.web) Icon(Icons.AutoMirrored.Outlined.OpenInNew, "Opens on website", tint = Color(0xFF64748B), modifier = Modifier.size(13.dp))
     }

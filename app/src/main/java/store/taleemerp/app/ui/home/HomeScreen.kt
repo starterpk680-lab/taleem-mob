@@ -104,7 +104,8 @@ fun HomeContent(me: Me?, ui: HomeUi, items: List<NavItem>, wide: Boolean, onRefr
                     }
                 }
 
-                val shortcuts = items.filter { it.key != "home" && it.key != "profile" }
+                // App screens only: website pages live under More.
+                val shortcuts = items.filter { it.key != "home" && it.key != "profile" && it.key != "notifications" && !it.web }
                 if (shortcuts.isNotEmpty()) {
                     Text("Quick access", style = MaterialTheme.typography.titleLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp), maxItemsInEachRow = if (wide) 4 else 2) {
