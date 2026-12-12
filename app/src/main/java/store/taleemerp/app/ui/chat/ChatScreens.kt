@@ -125,7 +125,7 @@ fun ChatListScreen(
                 }
             }
             if (ui.loading && ui.threads.isEmpty()) {
-                item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+                item { store.taleemerp.core.designsystem.SkeletonList(rows = 6, summary = false) }
             } else if (ui.threads.isEmpty() && ui.error == null) {
                 item {
                     EmptyState(
@@ -259,7 +259,7 @@ fun NewChatSheet(ui: NewChatUi, role: String, onSearch: (String) -> Unit, onStar
             ui.error?.let { ErrorNote(it) }
             val contacts = ui.contacts
             when {
-                contacts == null -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                contacts == null -> store.taleemerp.core.designsystem.SkeletonList(rows = 5, summary = false)
                 contacts.isEmpty() -> Text(if (role == "parent") "No teachers are linked to your child's class yet." else "No students found, or their parents do not have a login yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             contacts?.forEach { c ->

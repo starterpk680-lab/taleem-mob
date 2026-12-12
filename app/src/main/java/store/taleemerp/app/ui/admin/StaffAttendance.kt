@@ -90,7 +90,7 @@ fun StaffAttendanceScreen(
             IconButton(onClick = { onShift(1) }, enabled = s.date != null && s.date != p?.today) { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, "Next day") }
         }
         when {
-            p == null && s.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            p == null && s.loading -> store.taleemerp.core.designsystem.SkeletonList(summary = false)
             p == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 EmptyState(Icons.Outlined.Badge, "Couldn't open staff attendance", s.error ?: "Check the internet connection.", Modifier.padding(top = 40.dp), action = { PrimaryButton("Try again", onRetry, Modifier.padding(horizontal = 24.dp)) })
             }

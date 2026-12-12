@@ -72,7 +72,7 @@ fun ExamResultsScreen(
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         ScreenHeader(p?.exam?.name ?: "Results", p?.exam?.let { if (it.published) "Published to parents" else "Not published yet" }, onBack = onBack, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
         when {
-            p == null && s.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            p == null && s.loading -> store.taleemerp.core.designsystem.SkeletonList()
             p == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 EmptyState(Icons.Outlined.WorkspacePremium, "Couldn't open the results", s.error ?: "Check the internet connection.", Modifier.padding(top = 40.dp), action = { PrimaryButton("Try again", onRetry, Modifier.padding(horizontal = 24.dp)) })
             }

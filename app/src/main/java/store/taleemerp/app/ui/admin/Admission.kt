@@ -158,7 +158,7 @@ fun AdmissionScreen(
         ScreenHeader("New admission", form?.session?.let { "Session ${it.name}" }, onBack = onBack, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
         when {
             s.done != null -> Admitted(s.done, onOpenProfile, onAnother)
-            form == null && s.form.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator() }
+            form == null && s.form.loading -> store.taleemerp.core.designsystem.SkeletonForm()
             form == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 EmptyState(Icons.Outlined.PersonAdd, "Couldn't open the form", s.form.error ?: "Check the internet connection.", Modifier.padding(top = 40.dp), action = { PrimaryButton("Try again", onRetry, Modifier.padding(horizontal = 24.dp)) })
             }
