@@ -224,10 +224,8 @@ private fun AdmissionFields(
                     store.taleemerp.core.designsystem.ChipRow(cls.sections.map { it.id }, d.sectionId, { id -> cls.sections.first { it.id == id }.name }, { id -> onChange { it.copy(sectionId = id) } })
                 }
                 (e["section_id"] ?: e["session_id"])?.let { FieldError(it) }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    TextInput(d.rollNo, { v -> onChange { it.copy(rollNo = v.filter(Char::isDigit).take(4)) } }, "Roll no.", Modifier.weight(1f), placeholder = "Next free", error = e["roll_no"], keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
-                    Column(Modifier.weight(1.4f)) { DateButton("Admitted", d.admissionDate) { v -> onChange { it.copy(admissionDate = v) } } }
-                }
+                TextInput(d.rollNo, { v -> onChange { it.copy(rollNo = v.filter(Char::isDigit).take(4)) } }, "Roll no.", placeholder = "Leave empty for the next free number", error = e["roll_no"], keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+                DateButton("Admission date", d.admissionDate) { v -> onChange { it.copy(admissionDate = v) } }
                 e["admission_date"]?.let { FieldError(it) }
             }
 
@@ -338,13 +336,12 @@ private fun PhotoPicker(photo: ApiWriter.Upload?, required: Boolean, error: Stri
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(if (required) "Photo *" else "Photo (optional)", style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), color = c.text2)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(onClick = { cameraTarget()?.let { (f, u) -> cameraPath = f.absolutePath; camera.launch(u) } }, modifier = Modifier.heightIn(min = 44.dp)) {
-                    Icon(Icons.Outlined.CameraAlt, null, Modifier.size(16.dp)); Text("  Camera")
-                }
-                OutlinedButton(onClick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, modifier = Modifier.heightIn(min = 44.dp)) {
-                    Icon(Icons.Outlined.PhotoLibrary, null, Modifier.size(16.dp)); Text("  Gallery")
-                }
+            // Stacked, so the buttons never squeeze on small phones or with large text.
+            OutlinedButton(onClick = { cameraTarget()?.let { (f, u) -> cameraPath = f.absolutePath; camera.launch(u) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
+                Icon(Icons.Outlined.CameraAlt, null, Modifier.size(16.dp)); Text("  Take photo", maxLines = 1)
+            }
+            OutlinedButton(onClick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
+                Icon(Icons.Outlined.PhotoLibrary, null, Modifier.size(16.dp)); Text("  From gallery", maxLines = 1)
             }
         }
     }
