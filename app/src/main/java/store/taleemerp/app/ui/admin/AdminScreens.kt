@@ -236,9 +236,14 @@ fun StudentsScreen(
     onRefresh: () -> Unit,
     onMore: () -> Unit,
     onOpen: (Long) -> Unit,
+    onAdmit: (() -> Unit)? = null,
 ) {
     ScreenFrame(res, onRefresh, header = {
-        LargeTitle("Students", if (res.data != null) "$total ${if (total == 1) "student" else "students"}" else null)
+        LargeTitle("Students", if (res.data != null) "$total ${if (total == 1) "student" else "students"}" else null, action = onAdmit?.let { admit -> {
+            androidx.compose.material3.Button(onClick = admit, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), modifier = Modifier.heightIn(min = 44.dp)) {
+                Icon(Icons.Outlined.PersonAdd, null, Modifier.size(18.dp)); Text("  Admit")
+            }
+        } })
         SearchField(query, onQuery, "Search name, admission no or parent's phone")
         if (classes.isNotEmpty()) {
             val options = listOf<Long?>(null) + classes.map { it.id }

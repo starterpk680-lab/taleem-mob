@@ -641,4 +641,48 @@ class ScreenshotTest {
     fun teacher_register_dark() = shot("73_register_dark", dark = true) {
         teacherFrame("attendance") { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}) }
     }
+
+    private val admissionForm = store.taleemerp.core.network.AdmissionForm(
+        session = store.taleemerp.core.network.AdmissionSession(1, "2026-27"),
+        classes = listOf(
+            store.taleemerp.core.network.AdmissionClass(1, "Nursery", listOf(store.taleemerp.core.network.AdmissionSection(1, "A"))),
+            store.taleemerp.core.network.AdmissionClass(2, "Class 1", listOf(store.taleemerp.core.network.AdmissionSection(2, "A"), store.taleemerp.core.network.AdmissionSection(3, "B"))),
+            store.taleemerp.core.network.AdmissionClass(3, "Class 2", listOf(store.taleemerp.core.network.AdmissionSection(4, "A"))),
+        ),
+        feeHeads = listOf(
+            store.taleemerp.core.network.AdmissionFeeHead(1, "Tuition fee", "tuition", "monthly"),
+            store.taleemerp.core.network.AdmissionFeeHead(2, "Admission fee", "admission", "once"),
+        ),
+        classDefaults = kotlinx.serialization.json.buildJsonObject {
+            put("2", kotlinx.serialization.json.buildJsonObject { put("1", kotlinx.serialization.json.JsonPrimitive(3000)); put("2", kotlinx.serialization.json.JsonPrimitive(5000)) })
+        },
+    )
+
+    @Test @Config(qualifiers = "w360dp-h1400dp-xhdpi")
+    fun admission_form() = shot("75_admission_form") {
+        val f = admissionForm
+        store.taleemerp.app.ui.admin.AdmissionScreen(
+            store.taleemerp.app.ui.admin.AdmissionState(
+                form = store.taleemerp.core.data.Resource(f),
+                draft = store.taleemerp.app.ui.admin.AdmissionDraft(
+                    name = "Hamza Tariq", classId = 2, sectionId = 3, admissionDate = "2026-12-12",
+                    fatherName = "Tariq Mehmood", fatherPhone = "0301 2223334", motherName = "Bushra Tariq",
+                    fees = store.taleemerp.app.ui.admin.feesFor(f, 2),
+                ),
+                errors = mapOf("father.phone" to "Give at least one parent or guardian mobile number."),
+            ),
+            {}, {}, {}, { null }, {}, {}, {}, {}, {}, {}, {}, {},
+        )
+    }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun admission_done() = shot("76_admission_done") {
+        store.taleemerp.app.ui.admin.AdmissionScreen(
+            store.taleemerp.app.ui.admin.AdmissionState(
+                form = store.taleemerp.core.data.Resource(admissionForm),
+                done = store.taleemerp.core.network.AdmittedStudent(7, "Hamza Tariq", "ADM-0142", "Class 1 B", 18),
+            ),
+            {}, {}, {}, { null }, {}, {}, {}, {}, {}, {}, {}, {},
+        )
+    }
 }

@@ -135,12 +135,14 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
 
 fun iconFor(key: String): ImageVector = when (key) {
     // Website pages ("web:<path>") get the icon of their area.
+    "admit" -> Icons.Outlined.PersonAdd
     "web:students/create", "web:students/promotion", "web:students/import" -> Icons.Outlined.Groups
     "web:academics/sessions", "web:academics/subjects", "web:academics/class-subjects" -> Icons.AutoMirrored.Outlined.MenuBook
     "web:academics/periods", "web:academics/timetable" -> Icons.Outlined.CalendarMonth
@@ -288,6 +290,8 @@ fun HomeShell(
     val updater = (context.applicationContext as? store.taleemerp.app.TaleemApp)?.container?.updater
     val upd by (updater?.state ?: MutableStateFlow(store.taleemerp.core.update.UpdateState.Idle)).collectAsStateWithLifecycle()
     LaunchedEffect(updater) { updater?.check() }
+    // Also look again whenever the app comes back to the front (at most once an hour).
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { scope.launch { updater?.check() } }
     androidx.lifecycle.compose.LifecycleResumeEffect(updater) {
         updater?.recheckPermission() // back from "Install unknown apps" settings
         onPauseOrDispose {}
@@ -319,12 +323,12 @@ fun HomeShell(
             key in store.taleemerp.app.ui.school.SCHOOL_KEYS && schoolVm != null -> store.taleemerp.app.ui.school.SchoolTab(schoolVm, key, family, parentVm)
             key == "classes" && schoolVm != null && teacherVm != null -> store.taleemerp.app.ui.school.TeacherClassesTab(teacherVm, schoolVm)
             key == "students" && adminVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Teacher ->
-                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name, choose)
+                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name, choose, canAdmit = items.any { it.key == "admit" })
             key == "messages" && chatVm != null -> store.taleemerp.app.ui.chat.ChatTab(chatVm, me?.user?.userType ?: "parent", chatThread) { chatThread = null }
             key == "notifications" && notifVm != null -> NotificationsScreen(notifVm, me?.push) { n -> openRequests?.value = OpenRequest(me?.school?.slug, n.type, n.child) }
             family && key in store.taleemerp.app.ui.parent.PARENT_KEYS -> store.taleemerp.app.ui.parent.ParentTab(parentVm, key, wide, choose)
             adminVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Admin && key in store.taleemerp.app.ui.admin.ADMIN_KEYS ->
-                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name, choose)
+                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name, choose, canAdmit = items.any { it.key == "admit" })
             teacherVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Teacher && key in store.taleemerp.app.ui.teacher.TEACHER_KEYS ->
                 store.taleemerp.app.ui.teacher.TeacherTab(teacherVm, key, me?.user?.name, choose)
             key == "home" -> HomeScreen(vm, items, wide, choose)
