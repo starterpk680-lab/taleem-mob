@@ -46,6 +46,22 @@ A professional app that looks like the website (navy sidebar, TaleemERP green, s
 - If the same login and password work in more than one school, the app asks "Which school?".
 - A school's own link (deep link) still opens that school's login.
 
+## More screen (Phase 1.1)
+
+- Light, with a profile card on top (tap to open the profile).
+- The menu is shown as grouped lists. Each group has its own icon colour.
+
+## Website pages inside the app (Phase 1.1)
+
+- Pages without an app screen open **inside the app** with the app's own title bar. The website runs in app mode, with no sidebar or header.
+- Locked down:
+  - only https pages on the school's own address load; other links open outside;
+  - no file access, no mixed content, no JavaScript bridge, no pop-ups;
+  - certificate errors stop the page;
+  - the in-app sign-in is wiped on sign-out and on account switch.
+- If the website session ends, the app gets a fresh one-time link once.
+- Downloads (receipts, exports) are saved to the phone's Downloads folder.
+
 ## Signed-in website pages
 
 1. The app calls `POST /api/v1/web-link {to: "fees/generate"}`.
