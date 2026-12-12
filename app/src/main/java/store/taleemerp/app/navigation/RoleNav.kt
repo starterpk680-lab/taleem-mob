@@ -60,7 +60,7 @@ object RoleNav {
         Def("Academics", "Timetable", "academics/timetable", listOf("timetable.view"), app = null, teacherApp = "classes", teacherLabel = "My classes"),
 
         Def("Students", "Students", "students", listOf("students.view"), app = "students"),
-        Def("Students", "New admission", "students/create", listOf("students.create")),
+        Def("Students", "New admission", "students/create", listOf("students.create"), app = "admit", teacherApp = null),
         Def("Students", "Promotion", "students/promotion", listOf("students.promote")),
         Def("Students", "Import students", "students/import", listOf("students.import")),
 
@@ -181,6 +181,6 @@ object RoleNav {
         Layout.Parent to setOf("home", "diary", "homework", "attendance", "results", "fees", "timetable", "notices", "messages", "calendar", "library", "notifications", "profile"),
         Layout.Student to setOf("home", "diary", "homework", "timetable", "attendance", "results", "notices", "calendar", "library", "notifications", "profile"),
         Layout.Teacher to setOf("home", "classes", "attendance", "diary", "homework", "students", "notices", "marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports", "messages", "notifications", "profile"),
-        Layout.Admin to setOf("home", "students", "staff", "attendance", "fees", "notices", "marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports", "messages", "notifications", "profile"),
+        Layout.Admin to setOf("home", "students", "admit", "staff", "attendance", "fees", "notices", "marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports", "messages", "notifications", "profile"),
     )
 }

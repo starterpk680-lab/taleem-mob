@@ -37,12 +37,12 @@ class ApiWriter(
     suspend fun <T> json(method: String, path: String, body: JsonElement?, serializer: KSerializer<T>, key: String? = null): Result<T> =
         send(path, key, serializer) { b -> b.method(method, body?.let { ApiClient.json.encodeToString(JsonElement.serializer(), it).toRequestBody("application/json".toMediaType()) } ?: if (method == "GET") null else ByteArray(0).toRequestBody(null)) }
 
-    /** Multipart form: text fields (arrays as name[]) and files[]. */
-    suspend fun <T> form(path: String, fields: Map<String, String?>, files: List<Upload>, serializer: KSerializer<T>, key: String? = null, method: String = "POST"): Result<T> =
+    /** Multipart form: text fields (arrays as name[]) and files (as [fileField], files[] by default). */
+    suspend fun <T> form(path: String, fields: Map<String, String?>, files: List<Upload>, serializer: KSerializer<T>, key: String? = null, method: String = "POST", fileField: String = "files[]"): Result<T> =
         send(path, key, serializer) { b ->
             val form = MultipartBody.Builder().setType(MultipartBody.FORM)
             fields.forEach { (k, v) -> if (v != null) form.addFormDataPart(k, v) }
-            files.forEach { f -> form.addFormDataPart("files[]", f.name, f.file.asRequestBody(f.mime.toMediaType())) }
+            files.forEach { f -> form.addFormDataPart(fileField, f.name, f.file.asRequestBody(f.mime.toMediaType())) }
             b.method(method, form.build())
         }
 

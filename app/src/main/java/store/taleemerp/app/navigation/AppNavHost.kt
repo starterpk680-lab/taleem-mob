@@ -104,7 +104,7 @@ fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: St
                 notifVm = viewModel { NotificationsViewModel(container.session, container.portal, container.api, container.push, container.pushArrived) },
                 openRequests = container.openRequests,
                 teacherVm = viewModel { store.taleemerp.app.ui.teacher.TeacherViewModel(container.teacher, container.attachments, container.teacherFiles, container.saver) },
-                adminVm = viewModel { store.taleemerp.app.ui.admin.AdminViewModel(container.admin, container.attachments, container.saver) },
+                adminVm = viewModel { store.taleemerp.app.ui.admin.AdminViewModel(container.admin, container.attachments, container.saver, container.teacherFiles) },
                 saver = container.saver,
                 schoolVm = viewModel { store.taleemerp.app.ui.school.SchoolViewModel(container.school, container.saver) },
                 chatVm = viewModel { store.taleemerp.app.ui.chat.ChatViewModel(container.chat, container.saver) },

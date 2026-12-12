@@ -5,6 +5,8 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import store.taleemerp.core.network.AdminDashboard
+import store.taleemerp.core.network.AdmissionForm
+import store.taleemerp.core.network.AdmitResult
 import store.taleemerp.core.network.FeesBoard
 import store.taleemerp.core.network.ListOf
 import store.taleemerp.core.network.NoticesBoard
@@ -38,6 +40,13 @@ class AdminRepository(private val portal: PortalRepository, private val writer: 
     )
 
     fun student(id: Long) = portal.load("api/v1/admin/students/$id", StudentProfile.serializer())
+
+    /** The admission form's options (classes, sections, fee structure, school rules). */
+    fun admissionForm() = portal.load("api/v1/admin/students/new", AdmissionForm.serializer())
+
+    /** Admits a student through the website's own admission (same checks). [key] stops a double tap admitting twice. */
+    suspend fun admit(fields: Map<String, String?>, photo: ApiWriter.Upload?, key: String) =
+        writer.form("api/v1/admin/students", fields, listOfNotNull(photo), AdmitResult.serializer(), key, fileField = "photo")
     fun staff() = portal.load("api/v1/admin/staff", ListOf.serializer(StaffRow.serializer()))
     fun fees() = portal.load("api/v1/admin/fees", FeesBoard.serializer())
     fun notices() = portal.load("api/v1/admin/notices", NoticesBoard.serializer())

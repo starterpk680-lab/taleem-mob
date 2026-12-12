@@ -36,7 +36,8 @@ class RoleNavTest {
         val keys = items.map { it.key }
         assertTrue("exams" in keys && "reports" in keys && "staff" in keys)
         // Long forms stay on the website.
-        assertTrue(items.first { it.key == "web:students/create" }.web)
+        assertFalse(items.first { it.key == "admit" }.web) // admission has its own app screen
+        assertTrue(items.first { it.key == "web:students/promotion" }.web)
         assertTrue(items.first { it.key == "web:payroll" }.web)
         assertTrue(items.first { it.key == "web:settings" }.web)
         // Keys are unique.

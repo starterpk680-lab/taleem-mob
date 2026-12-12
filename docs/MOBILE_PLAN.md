@@ -18,8 +18,8 @@ A professional app that looks like the website (navy sidebar, TaleemERP green, s
 
 | Phase | What | Status |
 |---|---|---|
-| 1 | Foundation: website colours; navy tab bar and side menu; sign in without searching for the school; the menu mirrors the website groups by permission and plan; website pages open signed in; a menu check test | This PR |
-| 2 | Students & admissions: student profile, quick admission (short form), search | Next |
+| 1 | Foundation: website colours; navy tab bar and side menu; sign in without searching for the school; the menu mirrors the website groups by permission and plan; website pages open signed in; a menu check test | Done |
+| 2 | Students & admissions: quick admission (short form with photo, class fees, duplicate check). Search and profile were already in the app. Update check every hour | This PR |
 | 3 | Fees: collect fee and print/share receipt, receipts list, expenses | |
 | 4 | Teachers: attendance polish, staff attendance, period attendance, publishing results | |
 | 5 | Parents/students polish and a final check of every screen | |

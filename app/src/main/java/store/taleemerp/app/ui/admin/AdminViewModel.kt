@@ -29,6 +29,7 @@ class AdminViewModel(
     private val repo: AdminRepository,
     private val opener: AttachmentOpener?,
     private val saver: store.taleemerp.core.data.OfflineSaver? = null,
+    private val files: store.taleemerp.app.TeacherFiles? = null,
 ) : ViewModel() {
     val dashboard = MutableStateFlow(Resource<AdminDashboard>())
     val staff = MutableStateFlow(Resource<ListOf<StaffRow>>())
@@ -48,6 +49,94 @@ class AdminViewModel(
         noticeJob?.cancel()
         noticeJob = viewModelScope.launch { delay(5_000); notice.value = null }
     }
+
+    /* ------------------------------------------------------------ Admission */
+
+    val admission = MutableStateFlow(AdmissionState())
+
+    fun openAdmission() {
+        if (admission.value.done != null) admission.value = AdmissionState()
+        if (admission.value.draft.admissionDate.isBlank()) admission.value = admission.value.copy(draft = admission.value.draft.copy(admissionDate = java.time.LocalDate.now().toString()))
+        jobs["admission"]?.cancel()
+        jobs["admission"] = viewModelScope.launch {
+            repo.admissionForm().collect { r ->
+                admission.value = admission.value.copy(form = r).let { s ->
+                    // First class picked for convenience only when there is exactly one.
+                    val f = r.data
+                    if (f != null && s.draft.classId == null && f.classes.size == 1) s.withClass(f.classes[0].id) else s
+                }
+            }
+        }
+    }
+
+    private fun AdmissionState.withClass(id: Long): AdmissionState {
+        val f = form.data ?: return this
+        val cls = f.classes.firstOrNull { it.id == id } ?: return this
+        return copy(draft = draft.copy(classId = id, sectionId = cls.sections.singleOrNull()?.id ?: cls.sections.firstOrNull()?.id, fees = feesFor(f, id)), errors = errors - "section_id")
+    }
+
+    fun admissionClass(id: Long) { admission.value = admission.value.withClass(id) }
+
+    fun editAdmission(change: (AdmissionDraft) -> AdmissionDraft) {
+        admission.value = admission.value.copy(draft = change(admission.value.draft), error = null)
+    }
+
+    fun admissionPhoto(uri: android.net.Uri) = attachPhoto { files!!.photo(uri) }
+    fun admissionCamera(file: java.io.File) = attachPhoto { files!!.cameraPhoto(file) }
+    fun admissionCameraTarget() = files?.newCameraTarget()
+
+    private fun attachPhoto(make: suspend () -> store.taleemerp.core.data.ApiWriter.Upload) {
+        if (files == null) return
+        viewModelScope.launch {
+            runCatching { make() }
+                .onSuccess { up -> admission.value.draft.photo?.let { files.forget(listOf(it)) }; editAdmission { it.copy(photo = up) }; admission.value = admission.value.copy(errors = admission.value.errors - "photo") }
+                .onFailure { e -> admission.value = admission.value.copy(errors = admission.value.errors + ("photo" to (e.message ?: "This picture could not be used."))) }
+        }
+    }
+
+    fun admit(confirmDuplicate: Boolean = false) {
+        val s = admission.value
+        val form = s.form.data ?: return
+        if (s.busy) return
+        // Quick checks before sending; the website checks everything again.
+        val local = buildMap {
+            if (s.draft.name.isBlank()) put("name", "Enter the student's name.")
+            if (s.draft.sectionId == null) put("section_id", "Choose a class.")
+            if (form.settings.requirePhoto && s.draft.photo == null) put("photo", "A photo is required for admission.")
+        }
+        if (local.isNotEmpty()) { admission.value = s.copy(errors = local, error = "Please fill in the marked fields.", duplicate = null); return }
+        admission.value = s.copy(busy = true, errors = emptyMap(), error = null, duplicate = null)
+        viewModelScope.launch {
+            repo.admit(s.draft.fields(form, confirmDuplicate), s.draft.photo, s.key)
+                .onSuccess { r ->
+                    s.draft.photo?.let { files?.forget(listOf(it)) }
+                    lastClass = s.draft.classId
+                    admission.value = admission.value.copy(busy = false, done = r.student, draft = AdmissionDraft(), key = AdmissionState.newKey())
+                    if (vmStudentsLoaded()) search()
+                }
+                .onFailure { e ->
+                    val v = e as? store.taleemerp.core.network.ApiError.Validation
+                    val dup = v?.fields?.get("duplicate")
+                    admission.value = admission.value.copy(
+                        busy = false,
+                        duplicate = dup,
+                        errors = v?.fields.orEmpty() - "duplicate",
+                        error = if (dup != null) null else if (v != null) "Please check the marked fields." else e.message,
+                    )
+                }
+        }
+    }
+
+    fun dismissDuplicate() { admission.value = admission.value.copy(duplicate = null) }
+
+    fun admitAnother() {
+        val keepClass = lastClass
+        admission.value = AdmissionState(form = admission.value.form, draft = AdmissionDraft(admissionDate = java.time.LocalDate.now().toString())).let { if (keepClass != null) it.withClass(keepClass) else it }
+    }
+
+    private var lastClass: Long? = null
+
+    private fun vmStudentsLoaded() = students.value.data != null
 
     fun loadDashboard() = collect("dash", dashboard, repo.dashboard())
     fun loadStaff() = collect("staff", staff, repo.staff())

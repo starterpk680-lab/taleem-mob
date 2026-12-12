@@ -66,9 +66,9 @@ class AppUpdater(
     val state: StateFlow<UpdateState> = _state.asStateFlow()
     private val dir get() = File(context.cacheDir, "updates").apply { mkdirs() }
 
-    /** At most once every 12 hours unless [force] (the "Check for updates" button). */
+    /** At most once an hour unless [force] (the "Check for updates" button). The check is one tiny request. */
     suspend fun check(force: Boolean = false) {
-        if (!force && System.currentTimeMillis() - prefs.getLong("checked", 0) < 12 * 3600_000L) {
+        if (!force && System.currentTimeMillis() - prefs.getLong("checked", 0) < 3600_000L) {
             prefs.getString("release", null)?.let { cached -> runCatching { ApiClient.json.decodeFromString(Release.serializer(), cached) }.getOrNull() }
                 ?.takeIf { it.versionCode > currentVersion }?.let { _state.value = UpdateState.Available(it) }
             return

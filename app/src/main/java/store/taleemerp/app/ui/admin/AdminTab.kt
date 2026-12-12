@@ -9,10 +9,10 @@ import store.taleemerp.app.ui.teacher.TeacherViewModel
 import store.taleemerp.core.data.Resource
 
 /** Screens the owner/admin app shows itself (the rest open "coming to the app"). */
-val ADMIN_KEYS = setOf("home", "students", "staff", "attendance", "fees", "notices")
+val ADMIN_KEYS = setOf("home", "students", "admit", "staff", "attendance", "fees", "notices")
 
 @Composable
-fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name: String?, schoolName: String?, onOpenTab: (String) -> Unit) {
+fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name: String?, schoolName: String?, onOpenTab: (String) -> Unit, canAdmit: Boolean = false) {
     val notice by vm.notice.collectAsStateWithLifecycle()
     when (key) {
         "home" -> {
@@ -30,8 +30,21 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
             val open by vm.profileFor.collectAsStateWithLifecycle()
             val profile by vm.profile.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { if (vm.students.value.data == null) vm.search() }
-            StudentsScreen(res, q, cls, classes, total, more, { vm.search(q = it, debounce = true) }, { vm.search(classId = it) }, { vm.search() }, vm::moreStudents, vm::openStudent)
+            StudentsScreen(res, q, cls, classes, total, more, { vm.search(q = it, debounce = true) }, { vm.search(classId = it) }, { vm.search() }, vm::moreStudents, vm::openStudent, onAdmit = if (canAdmit) ({ onOpenTab("admit") }) else null)
             if (open != null) StudentProfileSheet(profile, schoolName) { vm.openStudent(null) }
+        }
+        "admit" -> {
+            val s by vm.admission.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { vm.openAdmission() }
+            androidx.activity.compose.BackHandler { onOpenTab(if (canAdmit) "students" else "home") }
+            AdmissionScreen(
+                s, vm::editAdmission, vm::admissionClass, vm::admissionPhoto, vm::admissionCameraTarget, vm::admissionCamera,
+                onSubmit = { vm.admit() }, onAdmitAnyway = { vm.admit(confirmDuplicate = true) }, onDismissDuplicate = vm::dismissDuplicate,
+                onRetry = vm::openAdmission,
+                onOpenProfile = { id -> onOpenTab("students"); vm.openStudent(id) },
+                onAnother = vm::admitAnother,
+                onBack = { onOpenTab("students") },
+            )
         }
         "staff" -> {
             val s by vm.staff.collectAsStateWithLifecycle()

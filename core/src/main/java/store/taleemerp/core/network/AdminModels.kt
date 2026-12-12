@@ -173,3 +173,60 @@ data class NoticesBoard(
     val today: String = "",
     val can: NoticeCan = NoticeCan(),
 )
+
+/* ------------------------------------------------------------------ Admission (Phase 2) */
+
+@Serializable
+data class AdmissionSession(val id: Long, val name: String)
+
+@Serializable
+data class AdmissionSection(val id: Long, val name: String, val capacity: Int? = null)
+
+@Serializable
+data class AdmissionClass(val id: Long, val name: String, val sections: List<AdmissionSection> = emptyList())
+
+@Serializable
+data class AdmissionFeeHead(val id: Long, val name: String, val code: String? = null, val frequency: String? = null)
+
+@Serializable
+data class AdmissionSettings(
+    @SerialName("require_b_form") val requireBForm: Boolean = false,
+    @SerialName("require_photo") val requirePhoto: Boolean = false,
+)
+
+@Serializable
+data class AdmissionUsage(val used: Int = 0, val limit: Int? = null)
+
+/** The website's admission form options (GET /api/v1/admin/students/new). */
+@Serializable
+data class AdmissionForm(
+    val session: AdmissionSession? = null,
+    val classes: List<AdmissionClass> = emptyList(),
+    val feeHeads: List<AdmissionFeeHead> = emptyList(),
+    /** { classId: { feeHeadId: amount } }; the website sends [] when there are none. */
+    val classDefaults: kotlinx.serialization.json.JsonElement? = null,
+    val settings: AdmissionSettings = AdmissionSettings(),
+    val usage: AdmissionUsage? = null,
+) {
+    /** Class fee structure for one class: fee head id → amount. */
+    fun defaultsFor(classId: Long): Map<Long, Double> {
+        val all = classDefaults as? kotlinx.serialization.json.JsonObject ?: return emptyMap()
+        val row = all[classId.toString()] as? kotlinx.serialization.json.JsonObject ?: return emptyMap()
+        return row.mapNotNull { (k, v) -> k.toLongOrNull()?.let { id -> (v as? kotlinx.serialization.json.JsonPrimitive)?.content?.toDoubleOrNull()?.let { id to it } } }.toMap()
+    }
+
+    /** True when the school's plan has no room for another student. */
+    val full: Boolean get() = usage?.limit?.let { usage.used >= it } ?: false
+}
+
+@Serializable
+data class AdmittedStudent(
+    val id: Long,
+    val name: String,
+    @SerialName("admission_no") val admissionNo: String? = null,
+    @SerialName("class") val className: String? = null,
+    @SerialName("roll_no") val rollNo: Int? = null,
+)
+
+@Serializable
+data class AdmitResult(val message: String? = null, val student: AdmittedStudent? = null)
