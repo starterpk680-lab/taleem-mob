@@ -3,6 +3,7 @@ package store.taleemerp.core.data
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import store.taleemerp.core.network.WebLinkRequest
 import store.taleemerp.core.network.ApiClient
 import store.taleemerp.core.network.ApiError
 import store.taleemerp.core.network.Device
@@ -96,7 +97,7 @@ class SessionRepository(
     private data class SignedInReply(val token: String, val mustChangePassword: Boolean, val school: store.taleemerp.core.network.LoginSchool, val user: store.taleemerp.core.network.LoginUser)
 
     /** A one-time link to [path] on this school's website, already signed in (screens that stay on the website). */
-    suspend fun webLink(path: String?): Result<String> = apiCall { api.webLink(store.taleemerp.core.network.WebLinkRequest(path)).url }
+    suspend fun webLink(path: String?): Result<String> = apiCall { api.webLink(WebLinkRequest(path)).url }
 
     /**
      * Refreshes /me. Uses the ETag so an unchanged profile costs almost no data.
