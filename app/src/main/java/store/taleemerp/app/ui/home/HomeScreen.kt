@@ -70,7 +70,7 @@ fun HomeScreen(vm: HomeViewModel, items: List<NavItem>, wide: Boolean, onOpen: (
     val me by vm.me.collectAsStateWithLifecycle()
     val ui by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    HomeContent(me, ui, items, wide, vm::refresh, onOpen) { openWebsite(context, me?.school?.websiteUrl, "") }
+    HomeContent(me, ui, items, wide, vm::refresh, onOpen) { vm.openOnWebsite("", websiteUrl(me?.school?.websiteUrl, "")) { openUrl(context, it) } }
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)

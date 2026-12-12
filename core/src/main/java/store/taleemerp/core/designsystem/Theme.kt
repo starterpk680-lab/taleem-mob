@@ -24,31 +24,32 @@ import androidx.compose.ui.unit.sp
 import store.taleemerp.core.R
 
 /**
- * Design tokens from the TaleemERP mobile design handoff (03-design-system.md).
- * Names follow the handoff so screens can be checked against it.
+ * Design tokens. Colours are the TaleemERP website's own (resources/css/app.css), so the
+ * app and the website look like one product: green #0b7a5c, amber accent, navy sidebar
+ * #0b1324 and the same greys; dark mode uses the website's dark values.
  */
 object Tk {
-    val Navy900 = Color(0xFF0C1424)
-    val Navy950 = Color(0xFF0A101D)
-    val Green600 = Color(0xFF1D7A57)
-    val Green700 = Color(0xFF145C41)
-    val Green50 = Color(0xFFE6F2EC)
-    val Green200 = Color(0xFFB7DCC8)
-    val Green300 = Color(0xFF7FC8A6)
-    val Gold400 = Color(0xFFF2B84B)
+    val Navy900 = Color(0xFF0B1324)
+    val Navy950 = Color(0xFF070C17)
+    val Green600 = Color(0xFF0B7A5C)
+    val Green700 = Color(0xFF086049)
+    val Green50 = Color(0xFFE7F3EE)
+    val Green200 = Color(0xFFB5DCCB)
+    val Green300 = Color(0xFF22C58B)
+    val Gold400 = Color(0xFFF59E0B)
     val Cream100 = Color(0xFFF5EFD6)
-    val Bg = Color(0xFFF7F8FA)
+    val Bg = Color(0xFFF6F8FA)
     val Surface = Color.White
-    val Border = Color(0xFFE6E8EC)
-    val BorderInput = Color(0xFFE2E8F0)
-    val Divider = Color(0xFFF1F5F9)
+    val Border = Color(0xFFE3E8EF)
+    val BorderInput = Color(0xFFDCE3EB)
+    val Divider = Color(0xFFEEF2F6)
     val Text = Color(0xFF0F172A)
     val Text2 = Color(0xFF334155)
     val Text3 = Color(0xFF475569)
-    val Muted = Color(0xFF64748B)
+    val Muted = Color(0xFF5B6B80)
     val Subtle = Color(0xFF94A3B8)
     val Dash = Color(0xFFCBD5E1)
-    val Track = Color(0xFFEEF1F5)
+    val Track = Color(0xFFEEF2F6)
     val Red600 = Color(0xFFC2412D)
     val Red50 = Color(0xFFFDECEA)
     val Red200 = Color(0xFFF5C2BA)
@@ -63,11 +64,11 @@ object Tk {
     val HeroGlow = Color(0xFF0F3B33)
 
     // Dark mode
-    val DarkBg = Color(0xFF0C1424)
-    val DarkSurface = Color(0xFF111B2E)
-    val DarkBorder = Color(0x14FFFFFF) // rgba(255,255,255,.08)
-    val DarkText = Color(0xFFE2E8F0)
-    val DarkMuted = Color(0xFF94A3B8)
+    val DarkBg = Color(0xFF0A101D)
+    val DarkSurface = Color(0xFF111A2B)
+    val DarkBorder = Color(0xFF1F2B44) // website dark border
+    val DarkText = Color(0xFFE5EAF2)
+    val DarkMuted = Color(0xFF93A1B6)
 }
 
 /** TaleemERP brand colours (kept for older code; the same green as the design handoff). */
@@ -118,8 +119,8 @@ private val Light = lightColorScheme(
 )
 
 private val Dark = darkColorScheme(
-    primary = Tk.Green600,
-    onPrimary = Color.White,
+    primary = Tk.Green300,
+    onPrimary = Color(0xFF0B1220),
     primaryContainer = Color(0xFF143D2E),
     onPrimaryContainer = Tk.Green300,
     secondary = Tk.Green300,

@@ -86,6 +86,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import store.taleemerp.core.data.SessionRepository
+import store.taleemerp.core.data.SignInOutcome
+import store.taleemerp.core.network.SchoolChoice
+import androidx.compose.ui.text.withStyle
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.SchoolLogo
@@ -100,10 +103,36 @@ data class LoginState(
     val error: String? = null,
     val loginError: String? = null,
     val passwordError: String? = null,
+    /** Set only when the person came through a school's link; otherwise the server finds the school. */
+    val school: School? = null,
+    /** The login and password work in several schools: pick one. */
+    val choices: List<SchoolChoice> = emptyList(),
 )
 
-class LoginViewModel(private val session: SessionRepository, private val school: School) : ViewModel() {
-    val state = MutableStateFlow(LoginState())
+/**
+ * Sign-in without choosing a school first: the server finds the school from the
+ * login (asks "Which school?" only when the same login works in several).
+ */
+class LoginViewModel(private val session: SessionRepository, school: School? = null) : ViewModel() {
+    val state = MutableStateFlow(LoginState(school = school))
+
+    init {
+        // A school link gives only the address: show the school's name and logo.
+        if (school != null && school.name.isBlank()) {
+            viewModelScope.launch { session.school(school.slug).onSuccess { full -> state.update { it.copy(school = full) } } }
+        }
+    }
+
+    /** Sign in without a particular school. */
+    fun anySchool() = state.update { it.copy(school = null, loginError = null, error = null) }
+
+    /** Picked from "Which school?": sign in to that one. */
+    fun choose(c: SchoolChoice, onDone: (mustChangePassword: Boolean) -> Unit) {
+        state.update { it.copy(school = School(slug = c.slug, name = c.name, logoUrl = c.logoUrl, city = c.city), choices = emptyList()) }
+        submit(onDone)
+    }
+
+    fun dismissChoices() = state.update { it.copy(choices = emptyList()) }
 
     fun onLogin(v: String) = state.update { it.copy(login = v, loginError = null, error = null) }
     fun onPassword(v: String) = state.update { it.copy(password = v, passwordError = null, error = null) }
@@ -115,8 +144,13 @@ class LoginViewModel(private val session: SessionRepository, private val school:
         if (s.password.isEmpty()) return state.update { it.copy(passwordError = "Enter your password.") }
         state.update { it.copy(loading = true, error = null) }
         viewModelScope.launch {
-            session.signIn(school, LoginInput.clean(s.login), s.password)
-                .onSuccess { must -> state.update { it.copy(loading = false, password = "") }; onDone(must) }
+            session.signIn(state.value.school, LoginInput.clean(s.login), s.password)
+                .onSuccess { outcome ->
+                    when (outcome) {
+                        is SignInOutcome.SignedIn -> { state.update { it.copy(loading = false, password = "") }; onDone(outcome.mustChangePassword) }
+                        is SignInOutcome.ChooseSchool -> state.update { it.copy(loading = false, choices = outcome.schools) }
+                    }
+                }
                 .onFailure { e ->
                     val field = (e as? ApiError.Validation)?.fields
                     state.update {
@@ -133,9 +167,9 @@ class LoginViewModel(private val session: SessionRepository, private val school:
 }
 
 @Composable
-fun LoginScreen(vm: LoginViewModel, school: School, onChangeSchool: () -> Unit, onSignedIn: (Boolean) -> Unit) {
+fun LoginScreen(vm: LoginViewModel, onSignedIn: (Boolean) -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
-    LoginContent(s, school, vm::onLogin, vm::onPassword, { vm.submit(onSignedIn) }, onChangeSchool)
+    LoginContent(s, s.school, vm::onLogin, vm::onPassword, { vm.submit(onSignedIn) }, vm::anySchool, onChoose = { vm.choose(it, onSignedIn) }, onDismissChoices = vm::dismissChoices)
 }
 
 /**
@@ -144,7 +178,16 @@ fun LoginScreen(vm: LoginViewModel, school: School, onChangeSchool: () -> Unit, 
  * tab takes email, CNIC or username — the server accepts all of them.
  */
 @Composable
-fun LoginContent(s: LoginState, school: School, onLogin: (String) -> Unit, onPassword: (String) -> Unit, onSubmit: () -> Unit, onChangeSchool: () -> Unit) {
+fun LoginContent(
+    s: LoginState,
+    school: School?,
+    onLogin: (String) -> Unit,
+    onPassword: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onAnySchool: () -> Unit,
+    onChoose: (SchoolChoice) -> Unit = {},
+    onDismissChoices: () -> Unit = {},
+) {
     var show by remember { mutableStateOf(false) }
     var forgot by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(if (s.login.isBlank() || LoginInput.kind(s.login) == LoginInput.Kind.Phone) 0 else 1) }
@@ -161,20 +204,37 @@ fun LoginContent(s: LoginState, school: School, onLogin: (String) -> Unit, onPas
             ) {
                 Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars).height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 18.dp)) {
-                    SchoolLogo(school.name, school.logoUrl, size = 44.dp)
-                    Column(Modifier.weight(1f)) {
-                        Text(school.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(listOfNotNull("School sign-in", school.city).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1))
+                    if (school != null && school.name.isNotBlank()) {
+                        SchoolLogo(school.name, school.logoUrl, size = 44.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(school.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(listOfNotNull("School sign-in", school.city).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1))
+                        }
+                        Text(
+                            "Any school",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = LocalTaleemColors.current.heroIcon,
+                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAnySchool).padding(horizontal = 8.dp, vertical = 12.dp),
+                        )
+                    } else {
+                        SchoolLogo("TaleemERP", null, size = 44.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                androidx.compose.ui.text.buildAnnotatedString {
+                                    append("Taleem")
+                                    withStyle(androidx.compose.ui.text.SpanStyle(color = LocalTaleemColors.current.heroIcon)) { append("ERP") }
+                                },
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 18.sp), color = Color.White,
+                            )
+                            Text("School management", style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1))
+                        }
                     }
-                    Text(
-                        "Change",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = LocalTaleemColors.current.heroIcon,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onChangeSchool).padding(horizontal = 8.dp, vertical = 12.dp),
-                    )
                 }
-                HeroHeadline("Welcome back to ", "your school", ".", Modifier.padding(top = 18.dp))
-                Text("One app for owners, staff, teachers, parents and students.", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal), color = Color(0xFFCBD5E1))
+                HeroHeadline("Welcome ", "back", ".", Modifier.padding(top = 18.dp))
+                Text(
+                    if (school != null) "Sign in with the account your school gave you." else "Sign in with the account your school gave you. We open your school and the right dashboard for you.",
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal), color = Color(0xFFCBD5E1),
+                )
             }
 
             Column(Modifier.padding(horizontal = 20.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -256,6 +316,7 @@ fun LoginContent(s: LoginState, school: School, onLogin: (String) -> Unit, onPas
             }
         }
     }
+    if (s.choices.isNotEmpty()) ChooseSchoolSheet(s.choices, onChoose, onDismissChoices)
     if (forgot) {
         AlertDialog(
             onDismissRequest = { forgot = false },
@@ -264,4 +325,33 @@ fun LoginContent(s: LoginState, school: School, onLogin: (String) -> Unit, onPas
             confirmButton = { TextButton(onClick = { forgot = false }) { Text("OK") } },
         )
     }
+}
+
+/** "Which school?": the login and password work in more than one school (e.g. children in two schools). */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+private fun ChooseSchoolSheet(choices: List<SchoolChoice>, onChoose: (SchoolChoice) -> Unit, onDismiss: () -> Unit) {
+    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
+        ChooseSchoolList(choices, onChoose)
+    }
+}
+
+@Composable
+fun ChooseSchoolList(choices: List<SchoolChoice>, onChoose: (SchoolChoice) -> Unit) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("Which school?", style = MaterialTheme.typography.titleLarge)
+            Text("Your login works in more than one school. Choose where to sign in — you can add the other one later from Profile.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            choices.forEach { c ->
+                store.taleemerp.core.designsystem.TCard(onClick = { onChoose(c) }, padding = PaddingValues(14.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SchoolLogo(c.name, c.logoUrl, size = 40.dp)
+                        Column(Modifier.weight(1f)) {
+                            Text(c.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(listOfNotNull(c.roleLabel, c.city).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ArrowForward, null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+        }
 }

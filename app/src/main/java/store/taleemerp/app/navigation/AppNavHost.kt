@@ -30,7 +30,7 @@ import store.taleemerp.app.ui.school.FindSchoolViewModel
 import store.taleemerp.core.network.School
 
 private fun NavHostController.goHomeFresh() = navigate(HomeRoute) { popUpTo(0) { inclusive = true }; launchSingleTop = true }
-private fun NavHostController.goFindSchoolFresh() = navigate(FindSchoolRoute()) { popUpTo(0) { inclusive = true } }
+private fun NavHostController.goLoginFresh() = navigate(LoginRoute()) { popUpTo(0) { inclusive = true } }
 
 @Composable
 fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: String?, onDeepLinkHandled: () -> Unit) {
@@ -38,15 +38,15 @@ fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: St
     val scope = rememberCoroutineScope()
     val me by container.session.me.collectAsStateWithLifecycle()
 
-    // A school's link while the app is open: show that school's sign-in.
+    // A school's link while the app is open: sign-in with that school filled in.
     LaunchedEffect(deepLinkSlug) {
-        deepLinkSlug?.let { nav.navigate(FindSchoolRoute(it)); onDeepLinkHandled() }
+        deepLinkSlug?.let { nav.navigate(LoginRoute(slug = it)); onDeepLinkHandled() }
     }
     // The server no longer accepts this phone's sign-in (password changed, signed out from the website…).
     LaunchedEffect(Unit) {
         container.signedOut.collect {
             container.session.forgetActive()
-            if (container.accounts.active() != null) nav.goHomeFresh() else nav.goFindSchoolFresh()
+            if (container.accounts.active() != null) nav.goHomeFresh() else nav.goLoginFresh()
         }
     }
     // First sign-in with a password from the school: choose a new one first.
@@ -58,22 +58,17 @@ fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: St
 
     NavHost(
         navController = nav,
-        startDestination = if (startSignedIn) HomeRoute else FindSchoolRoute(),
+        startDestination = if (startSignedIn) HomeRoute else LoginRoute(),
         enterTransition = { slideInHorizontally { it / 6 } + fadeIn() },
         exitTransition = { fadeOut() },
         popEnterTransition = { fadeIn() },
         popExitTransition = { slideOutHorizontally { it / 6 } + fadeOut() },
     ) {
-        composable<FindSchoolRoute> { entry ->
-            val route = entry.toRoute<FindSchoolRoute>()
-            val vm = viewModel { FindSchoolViewModel(container.session) }
-            FindSchoolScreen(vm, route.slug) { s -> nav.navigate(LoginRoute(s.slug, s.name, s.logoUrl)) }
-        }
         composable<LoginRoute> { entry ->
             val r = entry.toRoute<LoginRoute>()
-            val school = School(slug = r.slug, name = r.name, logoUrl = r.logoUrl)
+            val school = r.slug?.let { School(slug = it, name = r.name, logoUrl = r.logoUrl) }
             val vm = viewModel { LoginViewModel(container.session, school) }
-            LoginScreen(vm, school, onChangeSchool = { nav.popBackStack() }) { mustChange ->
+            LoginScreen(vm) { mustChange ->
                 if (mustChange) nav.navigate(ChangePasswordRoute(firstTime = true)) { popUpTo(0) { inclusive = true } } else nav.goHomeFresh()
             }
         }
@@ -88,7 +83,7 @@ fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: St
                     {
                         scope.launch {
                             container.session.signOut()
-                            if (container.accounts.active() != null) nav.goHomeFresh() else nav.goFindSchoolFresh()
+                            if (container.accounts.active() != null) nav.goHomeFresh() else nav.goLoginFresh()
                         }
                         Unit
                     }
@@ -103,9 +98,9 @@ fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: St
             HomeShell(
                 vm,
                 parentVm,
-                onAddSchool = { nav.navigate(FindSchoolRoute()) },
+                onAddSchool = { nav.navigate(LoginRoute()) },
                 onChangePassword = { nav.navigate(ChangePasswordRoute(firstTime = false)) },
-                onSignedOut = { another -> if (another) nav.goHomeFresh() else nav.goFindSchoolFresh() },
+                onSignedOut = { another -> if (another) nav.goHomeFresh() else nav.goLoginFresh() },
                 notifVm = viewModel { NotificationsViewModel(container.session, container.portal, container.api, container.push, container.pushArrived) },
                 openRequests = container.openRequests,
                 teacherVm = viewModel { store.taleemerp.app.ui.teacher.TeacherViewModel(container.teacher, container.attachments, container.teacherFiles, container.saver) },

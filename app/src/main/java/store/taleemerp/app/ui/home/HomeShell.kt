@@ -127,8 +127,24 @@ import store.taleemerp.app.ui.profile.ProfileScreen
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.SchoolLogo
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.graphics.SolidColor
 
 fun iconFor(key: String): ImageVector = when (key) {
+    // Website pages ("web:<path>") get the icon of their area.
+    "web:students/create", "web:students/promotion", "web:students/import" -> Icons.Outlined.Groups
+    "web:academics/sessions", "web:academics/subjects", "web:academics/class-subjects" -> Icons.AutoMirrored.Outlined.MenuBook
+    "web:academics/periods", "web:academics/timetable" -> Icons.Outlined.CalendarMonth
+    "web:attendance/periods", "web:attendance/staff", "web:attendance/reports" -> Icons.Outlined.EventAvailable
+    "web:question-papers" -> Icons.Outlined.WorkspacePremium
+    "web:diary" -> Icons.Outlined.EditNote
+    "web:homework" -> Icons.AutoMirrored.Outlined.Assignment
+    "web:users", "web:roles", "web:staff" -> Icons.Outlined.Badge
+    "web:settings", "web:branches", "web:settings/branding", "web:billing" -> Icons.Outlined.Settings
     "home" -> Icons.Outlined.Home
     "diary" -> Icons.Outlined.EditNote
     "homework" -> Icons.AutoMirrored.Outlined.Assignment
@@ -149,7 +165,13 @@ fun iconFor(key: String): ImageVector = when (key) {
     "library" -> Icons.AutoMirrored.Outlined.LibraryBooks
     "certificates" -> Icons.Outlined.Verified
     "inventory" -> Icons.Outlined.Inventory2
-    else -> Icons.Outlined.Workspaces
+    else -> when {
+        key.startsWith("web:fees") || key.startsWith("web:accounts") -> Icons.Outlined.Payments
+        key.startsWith("web:communication") || key == "web:notices" || key == "web:chat" -> Icons.Outlined.Campaign
+        key.startsWith("web:payroll") || key == "web:leave" -> Icons.Outlined.AccountBalanceWallet
+        key.startsWith("web:") -> Icons.AutoMirrored.Outlined.OpenInNew
+        else -> Icons.Outlined.Workspaces
+    }
 }
 
 /** Plain role name for headers: "Owner", "Teacher", "Parent"… */
@@ -161,11 +183,15 @@ fun roleLabel(userType: String, isOwner: Boolean, permissions: Collection<String
     else -> "Teacher"
 }
 
-/** Opens a page of the school's TaleemERP website in the phone's browser. */
-fun openWebsite(context: android.content.Context, base: String?, path: String) {
-    val url = (base ?: "https://taleemerp.store").trimEnd('/') + (if (path.isBlank()) "" else "/$path")
+fun websiteUrl(base: String?, path: String): String =
+    (base ?: "https://taleemerp.store").trimEnd('/') + (if (path.isBlank()) "" else "/${path.trimStart('/')}")
+
+fun openUrl(context: android.content.Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
+
+/** Opens a page of the school's TaleemERP website in the phone's browser. */
+fun openWebsite(context: android.content.Context, base: String?, path: String) = openUrl(context, websiteUrl(base, path))
 
 @Composable
 fun HomeShell(
@@ -198,12 +224,23 @@ fun HomeShell(
     // Saved items reached the school: refresh what is on screen.
     LaunchedEffect(outboxSent) { outboxSent?.collect { teacherVm?.loadHome(); adminVm?.loadNotices(); parentVm.load("homework", force = true) } }
     var selected by rememberSaveable { mutableStateOf("home") }
+    val context = androidx.compose.ui.platform.LocalContext.current
     val unread by (notifVm?.unread ?: MutableStateFlow(0)).collectAsStateWithLifecycle()
     val request by (openRequests ?: MutableStateFlow<OpenRequest?>(null)).collectAsStateWithLifecycle()
 
     val items = me?.let { RoleNav.items(it.user.userType, it.user.isOwner, it.permissions, it.school.modules, chat = it.chat.enabled && chatVm != null) }
         ?: listOf(NavItem("home", "Home", 1, ""), NavItem("profile", "Profile", 1, ""))
     if (items.none { it.key == selected }) selected = "home"
+    // Website pages open in the browser, already signed in; everything else is an app screen.
+    val websiteBase = me?.school?.websiteUrl
+    val choose: (String) -> Unit = { k ->
+        val item = items.firstOrNull { it.key == k }
+        if (item?.web == true) {
+            vm.openOnWebsite(item.webPath, websiteUrl(websiteBase, item.webPath)) { url -> openUrl(context, url) }
+        } else {
+            selected = k
+        }
+    }
 
     // A tapped notification: switch to its school if needed, then open its screen (and child).
     LaunchedEffect(request, me?.school?.slug) {
@@ -237,7 +274,6 @@ fun HomeShell(
     }
 
     // Self-update (the app is downloaded from taleemerp.store, not Play Store).
-    val context = androidx.compose.ui.platform.LocalContext.current
     val updater = (context.applicationContext as? store.taleemerp.app.TaleemApp)?.container?.updater
     val upd by (updater?.state ?: MutableStateFlow(store.taleemerp.core.update.UpdateState.Idle)).collectAsStateWithLifecycle()
     LaunchedEffect(updater) { updater?.check() }
@@ -247,7 +283,7 @@ fun HomeShell(
     }
 
     ShellFrame(
-        items, selected, { selected = it }, online, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread, "messages" to chatUnreadLive),
+        items, selected, choose, online, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread, "messages" to chatUnreadLive),
         userName = me?.user?.name,
         userRole = me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) },
         top = {
@@ -271,17 +307,17 @@ fun HomeShell(
             key in store.taleemerp.app.ui.school.SCHOOL_KEYS && schoolVm != null -> store.taleemerp.app.ui.school.SchoolTab(schoolVm, key, family, parentVm)
             key == "classes" && schoolVm != null && teacherVm != null -> store.taleemerp.app.ui.school.TeacherClassesTab(teacherVm, schoolVm)
             key == "students" && adminVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Teacher ->
-                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name) { selected = it }
+                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name, choose)
             key == "messages" && chatVm != null -> store.taleemerp.app.ui.chat.ChatTab(chatVm, me?.user?.userType ?: "parent", chatThread) { chatThread = null }
             key == "notifications" && notifVm != null -> NotificationsScreen(notifVm, me?.push) { n -> openRequests?.value = OpenRequest(me?.school?.slug, n.type, n.child) }
-            family && key in store.taleemerp.app.ui.parent.PARENT_KEYS -> store.taleemerp.app.ui.parent.ParentTab(parentVm, key, wide) { selected = it }
+            family && key in store.taleemerp.app.ui.parent.PARENT_KEYS -> store.taleemerp.app.ui.parent.ParentTab(parentVm, key, wide, choose)
             adminVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Admin && key in store.taleemerp.app.ui.admin.ADMIN_KEYS ->
-                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name) { selected = it }
+                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name, choose)
             teacherVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Teacher && key in store.taleemerp.app.ui.teacher.TEACHER_KEYS ->
-                store.taleemerp.app.ui.teacher.TeacherTab(teacherVm, key, me?.user?.name) { selected = it }
-            key == "home" -> HomeScreen(vm, items, wide) { selected = it }
+                store.taleemerp.app.ui.teacher.TeacherTab(teacherVm, key, me?.user?.name, choose)
+            key == "home" -> HomeScreen(vm, items, wide, choose)
             key == "profile" -> ProfileScreen(vm, onAddSchool, onChangePassword, onSignedOut)
-            else -> ComingSoon(item, me?.school?.websiteUrl)
+            else -> OnWebsite(item) { vm.openOnWebsite(item.webPath, websiteUrl(websiteBase, item.webPath)) { url -> openUrl(context, url) } }
         }
       }
     }
@@ -344,7 +380,7 @@ fun ShellFrame(
             Row(Modifier.fillMaxSize()) {
                 NavigationRail(
                     modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
-                    containerColor = MaterialTheme.colorScheme.surface,
+                    containerColor = Tk.Navy900, // like the website's sidebar
                     header = { schoolName?.let { SchoolLogo(it, schoolLogo, size = 40.dp, modifier = Modifier.padding(vertical = 8.dp)) } },
                 ) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -355,17 +391,17 @@ fun ShellFrame(
                                 icon = { navIcon(item.key) },
                                 label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp)) },
                                 colors = NavigationRailItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.primary,
-                                    selectedTextColor = MaterialTheme.colorScheme.primary,
-                                    indicatorColor = LocalTaleemColors.current.successBg,
-                                    unselectedIconColor = LocalTaleemColors.current.subtle,
-                                    unselectedTextColor = LocalTaleemColors.current.subtle,
+                                    selectedIconColor = Color.White,
+                                    selectedTextColor = Tk.Green300,
+                                    indicatorColor = Tk.Green600,
+                                    unselectedIconColor = Color(0xFF8A97AB),
+                                    unselectedTextColor = Color(0xFF8A97AB),
                                 ),
                             )
                         }
                     }
                 }
-                VerticalDivider(color = LocalTaleemColors.current.border)
+                VerticalDivider(color = Color.White.copy(alpha = 0.06f))
                 body(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
             }
         } else {
@@ -403,16 +439,16 @@ data class TabSpec(val key: String, val label: String, val icon: ImageVector, va
  */
 @Composable
 fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, onSelect: (String) -> Unit) {
-    val c = LocalTaleemColors.current
-    val bg = if (dark) Tk.Navy950 else MaterialTheme.colorScheme.surface
-    val active = if (dark) Tk.Green300 else MaterialTheme.colorScheme.primary
-    val inactive = if (dark) Tk.Muted else c.subtle
-    val pill = if (dark) Color.White.copy(alpha = 0.07f) else c.successBg
+    // Navy like the website's sidebar; the active tab is a green pill, as on the website.
+    val bg = if (dark) Tk.Navy950 else Tk.Navy900
+    val active = Tk.Green300
+    val inactive = Color(0xFF8A97AB)
+    val pill = Tk.Green600
     // With large text on a small phone, only the active tab shows its label.
     val tight = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f) < 300
     val index = tabs.indexOfFirst { it.key == selected }.coerceAtLeast(0)
     Column(Modifier.fillMaxWidth().background(bg)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(if (dark) Color.White.copy(alpha = 0.06f) else c.border))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.06f)))
         BoxWithConstraints(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(64.dp)) {
             val w = maxWidth / tabs.size.coerceAtLeast(1)
             val x by animateDpAsState(w * index, spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow), label = "tabPill")
@@ -422,6 +458,7 @@ fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, o
                 tabs.forEach { t ->
                     val on = t.key == selected
                     val tint by animateColorAsState(if (on) active else inactive, tween(200), label = "tabTint")
+                    val iconTint by animateColorAsState(if (on) Color.White else inactive, tween(200), label = "tabIcon")
                     val bump by animateFloatAsState(if (on) 1.08f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), label = "tabBump")
                     Column(
                         Modifier.weight(1f).fillMaxHeight()
@@ -432,7 +469,7 @@ fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, o
                     ) {
                         Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) {
                             Box {
-                                Icon(t.icon, null, tint = tint, modifier = Modifier.size(21.dp).scale(bump))
+                                Icon(t.icon, null, tint = iconTint, modifier = Modifier.size(21.dp).scale(bump))
                                 if (t.badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp).size(8.dp).clip(CircleShape).background(Tk.NotifDot))
                             }
                         }
@@ -446,24 +483,34 @@ fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, o
     }
 }
 
-/** Which web-sidebar group a menu item belongs to (More menu, handoff 1e). */
+/** Group for items that carry none (older menus): the website's sidebar groups. */
 fun groupFor(key: String): String = when (key) {
-    "home", "reports", "notifications" -> "Overview"
-    "classes", "timetable", "academics", "marks", "exams", "results", "calendar" -> "Academics"
-    "students", "attendance", "leave", "certificates" -> "Students"
+    "home", "reports" -> "Overview"
+    "classes", "timetable", "academics" -> "Academics"
+    "marks", "exams", "results" -> "Examinations"
+    "students", "certificates" -> "Students"
+    "attendance" -> "Attendance"
     "fees" -> "Fees & accounts"
-    "diary", "homework" -> "Homework & diary"
+    "diary", "homework", "calendar", "library", "inventory" -> "School life"
     "messages", "notices" -> "Communication"
-    "staff", "library", "inventory" -> "School"
-    "profile" -> "Account"
+    "staff" -> "People"
+    "leave" -> "HR & payroll"
+    "notifications", "profile" -> "Account"
     else -> "More"
 }
 
-private val GROUP_ORDER = listOf("Overview", "Academics", "Students", "Homework & diary", "Fees & accounts", "Communication", "School", "More", "Account")
+/** Groups in menu order (the website's sidebar order); "Account" always last. */
+fun menuGroups(items: List<NavItem>, query: String = ""): List<Pair<String, List<NavItem>>> {
+    val q = query.trim()
+    val shown = if (q.isEmpty()) items else items.filter { it.label.contains(q, ignoreCase = true) || it.group.contains(q, ignoreCase = true) }
+    val groups = shown.groupBy { it.group.ifBlank { groupFor(it.key) } }.toList()
+    return groups.filter { it.first != "Account" } + groups.filter { it.first == "Account" }
+}
 
-/** The "More" screen: the web sidebar re-laid as a dark grid, grouped by section. */
+/** The "More" screen: the website's sidebar re-laid as a navy grid, grouped and searchable. */
 @Composable
 fun MoreMenu(items: List<NavItem>, selected: String, badges: Map<String, Int>, userName: String?, userRole: String?, schoolName: String?, modifier: Modifier = Modifier, onSelect: (String) -> Unit) {
+    var query by rememberSaveable { mutableStateOf("") }
     Column(modifier.fillMaxWidth().background(Tk.Navy900).windowInsetsPadding(WindowInsets.statusBars)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Tk.Green600), contentAlignment = Alignment.Center) {
@@ -474,10 +521,15 @@ fun MoreMenu(items: List<NavItem>, selected: String, badges: Map<String, Int>, u
                 Text(listOfNotNull(userRole, schoolName).joinToString(" · "), color = Tk.Subtle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
+        if (items.size > 8) MenuSearch(query, { query = it }, Modifier.padding(horizontal = 18.dp).padding(bottom = 12.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.06f)))
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items.groupBy { groupFor(it.key) }.toList().sortedBy { GROUP_ORDER.indexOf(it.first).let { i -> if (i < 0) 99 else i } }.forEach { (group, list) ->
-                GroupLabel(group, Modifier.padding(top = 8.dp, bottom = 2.dp), color = Tk.Muted)
+            val groups = menuGroups(items, query)
+            if (groups.isEmpty()) {
+                Text("Nothing matches “$query”.", color = Color(0xFF8A97AB), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 24.dp))
+            }
+            groups.forEach { (group, list) ->
+                GroupLabel(group, Modifier.padding(top = 8.dp, bottom = 2.dp), color = Color(0xFF8A97AB))
                 list.chunked(2).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                         row.forEach { item -> MoreTile(item, item.key == selected, badges[item.key] ?: 0, Modifier.weight(1f)) { onSelect(item.key) } }
@@ -485,7 +537,33 @@ fun MoreMenu(items: List<NavItem>, selected: String, badges: Map<String, Int>, u
                     }
                 }
             }
+            if (items.any { it.web }) {
+                Row(Modifier.padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, tint = Color(0xFF8A97AB), modifier = Modifier.size(13.dp))
+                    Text("Opens on the website, already signed in", color = Color(0xFF8A97AB), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp))
+                }
+            }
             Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun MenuSearch(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 42.dp).clip(RoundedCornerShape(11.dp)).background(Color.White.copy(alpha = 0.06f)).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Icon(Icons.Outlined.Search, null, tint = Color(0xFF8A97AB), modifier = Modifier.size(18.dp))
+        Box(Modifier.weight(1f)) {
+            if (value.isEmpty()) Text("Search menu", color = Color(0xFF8A97AB), style = MaterialTheme.typography.bodyMedium)
+            BasicTextField(
+                value, onChange, singleLine = true,
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
+                cursorBrush = SolidColor(Tk.Green300),
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
@@ -504,22 +582,22 @@ private fun MoreTile(item: NavItem, selected: Boolean, badge: Int, modifier: Mod
         Icon(iconFor(item.key), null, tint = Tk.Green300, modifier = Modifier.size(17.dp))
         Text(item.label, color = Color(0xFFE2E8F0), style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (badge > 0) Box(Modifier.size(8.dp).clip(CircleShape).background(Tk.NotifDot))
+        if (item.web) Icon(Icons.AutoMirrored.Outlined.OpenInNew, "Opens on website", tint = Color(0xFF64748B), modifier = Modifier.size(13.dp))
     }
 }
 
-/** Honest placeholder: this screen arrives in a later app update; the website already has it. */
+/** Shown only if a menu item has no app screen: it opens on the website, signed in. */
 @Composable
-fun ComingSoon(item: NavItem, websiteUrl: String?) {
-    val context = LocalContext.current
+fun OnWebsite(item: NavItem, onOpen: () -> Unit) {
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         EmptyState(
             icon = iconFor(item.key),
             title = item.label,
-            message = "${item.label} is coming to the app in an upcoming update. You can already use it on the TaleemERP website with the same account.",
+            message = "${item.label} has many fields, so it works best on the TaleemERP website. It opens there already signed in.",
             modifier = Modifier.padding(top = 48.dp),
             action = {
                 Spacer(Modifier.height(4.dp))
-                PrimaryButton("Open on website", onClick = { openWebsite(context, websiteUrl, item.webPath) }, modifier = Modifier.padding(horizontal = 24.dp))
+                PrimaryButton("Open on website", onClick = onOpen, modifier = Modifier.padding(horizontal = 24.dp))
             },
         )
     }

@@ -6,7 +6,8 @@ import kotlinx.serialization.Serializable
 data class FindSchoolRoute(val slug: String? = null)
 
 @Serializable
-data class LoginRoute(val slug: String, val name: String, val logoUrl: String? = null)
+/** Sign-in. No school: the server finds it from the login. A school's link fills [slug]. */
+data class LoginRoute(val slug: String? = null, val name: String = "", val logoUrl: String? = null)
 
 @Serializable
 data class ChangePasswordRoute(val firstTime: Boolean)

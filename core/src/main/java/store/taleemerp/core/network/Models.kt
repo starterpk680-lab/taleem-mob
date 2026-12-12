@@ -21,7 +21,8 @@ data class DataItem<T>(val data: T)
 
 @Serializable
 data class LoginRequest(
-    val school: String,
+    /** Null: the server finds the school from the login (asks to choose if there are several). */
+    val school: String?,
     val login: String,
     val password: String,
     @SerialName("device_name") val deviceName: String,
@@ -43,11 +44,30 @@ data class LoginSchool(val slug: String, val name: String, @SerialName("logo_url
 
 @Serializable
 data class LoginResponse(
-    val token: String,
-    @SerialName("must_change_password") val mustChangePassword: Boolean,
-    val school: LoginSchool,
-    val user: LoginUser,
+    val token: String? = null,
+    @SerialName("must_change_password") val mustChangePassword: Boolean = false,
+    val school: LoginSchool? = null,
+    val user: LoginUser? = null,
+    /** The same login and password work in several schools: the person picks one. */
+    @SerialName("choose_school") val chooseSchool: Boolean = false,
+    val schools: List<SchoolChoice> = emptyList(),
 )
+
+/** A school where this login and password are right (only offered after the password matched). */
+@Serializable
+data class SchoolChoice(
+    val slug: String,
+    val name: String,
+    @SerialName("logo_url") val logoUrl: String? = null,
+    val city: String? = null,
+    @SerialName("role_label") val roleLabel: String? = null,
+)
+
+@Serializable
+data class WebLinkRequest(val to: String?)
+
+@Serializable
+data class WebLinkResponse(val url: String, @SerialName("expires_in") val expiresIn: Int = 120)
 
 @Serializable
 data class PasswordRequest(
