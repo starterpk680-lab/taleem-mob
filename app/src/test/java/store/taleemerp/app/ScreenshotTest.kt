@@ -685,4 +685,66 @@ class ScreenshotTest {
             {}, {}, {}, { null }, {}, {}, {}, {}, {}, {}, {}, {},
         )
     }
+
+    private val noFeeActions = object : store.taleemerp.app.ui.admin.FeeActions {}
+    private val family = store.taleemerp.core.network.CollectPage(
+        family = listOf(
+            store.taleemerp.core.network.FamilyChild(1, "Ahmed Raza", "ADM-0101", "Class 3 A", "active", listOf(
+                store.taleemerp.core.network.OpenFeeInvoice(11, "INV-000231", "December 2026", "2026-12-10", 3000.0, 0.0, 0.0, 3000.0, true),
+            )),
+            store.taleemerp.core.network.FamilyChild(2, "Fatima Raza", "ADM-0102", "Class 1 B", "active", listOf(
+                store.taleemerp.core.network.OpenFeeInvoice(12, "INV-000232", "December 2026", "2026-12-10", 2700.0, 1000.0, 0.0, 1700.0, true),
+            )),
+        ),
+        guardian = store.taleemerp.core.network.GuardianRef("Raza Ahmed", "father"),
+        methods = mapOf("cash" to "Cash", "bank" to "Bank transfer / deposit", "jazzcash" to "JazzCash", "easypaisa" to "Easypaisa"),
+        can = store.taleemerp.core.network.CollectCan(discount = true),
+    )
+
+    @Test @Config(qualifiers = "w360dp-h1200dp-xhdpi")
+    fun fees_collect() = shot("80_collect_fee") {
+        store.taleemerp.app.ui.admin.CollectFeeScreen(
+            store.taleemerp.app.ui.admin.CollectState(studentId = 1, page = family, method = "jazzcash", paidOn = "2026-12-12",
+                lines = mapOf(11L to store.taleemerp.app.ui.admin.LineInput("3000"), 12L to store.taleemerp.app.ui.admin.LineInput("1700")),
+                errors = mapOf("reference" to "Enter the transaction ID / cheque number.")),
+            noFeeActions, {}, {},
+        )
+    }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun fees_received() = shot("81_fee_received") {
+        store.taleemerp.app.ui.admin.CollectFeeScreen(
+            store.taleemerp.app.ui.admin.CollectState(done = store.taleemerp.core.network.CollectedReceipt("RCP-000412", 4700.0, 0.0, 1, "Ahmed Raza", "2026-12-12", 0.0, "https://x/receipt.pdf"), doneStudentId = 1),
+            noFeeActions, {}, {},
+        )
+    }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun fees_receipts() = shot("82_receipts") {
+        val rows = listOf(
+            store.taleemerp.core.network.PaymentRow(1, "RCP-000412", "RCP-000412", "2026-12-12", 4700.0, 0.0, "Cash", student = store.taleemerp.core.network.PaymentStudent(1, "Ahmed Raza", "ADM-0101")),
+            store.taleemerp.core.network.PaymentRow(2, "RCP-000411", "RCP-000411", "2026-12-12", 2500.0, 0.0, "JazzCash", "77120", student = store.taleemerp.core.network.PaymentStudent(3, "Bilal Khan", "ADM-0107")),
+            store.taleemerp.core.network.PaymentRow(3, "RCP-000410", "RCP-000410", "2026-12-12", 3000.0, 0.0, "Cash", status = "reversed", reverseReason = "Wrong student", student = store.taleemerp.core.network.PaymentStudent(4, "Sara Ali", "ADM-0110")),
+        )
+        store.taleemerp.app.ui.admin.ReceiptsScreen(
+            store.taleemerp.app.ui.admin.ReceiptsState(page = store.taleemerp.core.network.PaymentsPage(store.taleemerp.core.network.WebPage(rows), store.taleemerp.core.network.PaymentTotals(7200.0, 0.0, 2), store.taleemerp.core.network.ReverseCan(true)), rows = rows),
+            noFeeActions, {},
+        )
+    }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun fees_expenses() = shot("83_expenses") {
+        val rows = listOf(
+            store.taleemerp.core.network.ExpenseRow(1, "2026-12-11", 1500.0, "Stationery", "Ali Stationers", "Cash", by = "Sana Riaz"),
+            store.taleemerp.core.network.ExpenseRow(2, "2026-12-10", 8200.0, "Electricity", "LESCO", "Bank transfer / deposit", description = "November bill", status = "pending", by = "Sana Riaz"),
+        )
+        store.taleemerp.app.ui.admin.ExpensesScreen(
+            store.taleemerp.app.ui.admin.ExpensesState(page = store.taleemerp.core.network.ExpensesPage(
+                store.taleemerp.core.network.WebPage(rows), store.taleemerp.core.network.ExpenseTotals(1500.0, 8200.0),
+                listOf(store.taleemerp.core.network.CategoryTotal("Stationery", 1500.0)),
+                can = store.taleemerp.core.network.ExpenseCan(create = true, approve = true),
+            ), rows = rows),
+            noFeeActions, {},
+        )
+    }
 }

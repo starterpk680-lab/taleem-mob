@@ -9,10 +9,14 @@ import store.taleemerp.app.ui.teacher.TeacherViewModel
 import store.taleemerp.core.data.Resource
 
 /** Screens the owner/admin app shows itself (the rest open "coming to the app"). */
-val ADMIN_KEYS = setOf("home", "students", "admit", "staff", "attendance", "fees", "notices")
+val ADMIN_KEYS = setOf("home", "students", "admit", "staff", "attendance", "fees", "collect", "receipts", "expenses", "notices")
 
 @Composable
-fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name: String?, schoolName: String?, onOpenTab: (String) -> Unit, canAdmit: Boolean = false) {
+fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name: String?, schoolName: String?, onOpenTab: (String) -> Unit, canAdmit: Boolean = false, has: (String) -> Boolean = { false }) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val toast by vm.money.toast.collectAsStateWithLifecycle()
+    LaunchedEffect(toast) { toast?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show(); vm.money.toast.value = null } }
+    val openUrl: (String) -> Unit = { url -> runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
     val notice by vm.notice.collectAsStateWithLifecycle()
     when (key) {
         "home" -> {
@@ -32,6 +36,21 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
             LaunchedEffect(Unit) { if (vm.students.value.data == null) vm.search() }
             StudentsScreen(res, q, cls, classes, total, more, { vm.search(q = it, debounce = true) }, { vm.search(classId = it) }, { vm.search() }, vm::moreStudents, vm::openStudent, onAdmit = if (canAdmit) ({ onOpenTab("admit") }) else null)
             if (open != null) StudentProfileSheet(profile, schoolName) { vm.openStudent(null) }
+        }
+        "collect" -> {
+            val s by vm.money.collect.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { vm.money.openCollect() }
+            CollectFeeScreen(s, vm.money, openUrl, onBack = { onOpenTab(if (has("fees")) "fees" else "home") })
+        }
+        "receipts" -> {
+            val s by vm.money.receipts.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { vm.money.loadReceipts() }
+            ReceiptsScreen(s, vm.money, onBack = { onOpenTab(if (has("fees")) "fees" else "home") })
+        }
+        "expenses" -> {
+            val s by vm.money.expenses.collectAsStateWithLifecycle()
+            LaunchedEffect(Unit) { vm.money.loadExpenses() }
+            ExpensesScreen(s, vm.money, onBack = { onOpenTab(if (has("fees")) "fees" else "home") })
         }
         "admit" -> {
             val s by vm.admission.collectAsStateWithLifecycle()
@@ -56,7 +75,12 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
         "fees" -> {
             val f by vm.fees.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.loadFees() }
-            FeesBoardScreen(f, schoolName, vm::loadFees)
+            FeesBoardScreen(
+                f, schoolName, vm::loadFees,
+                actions = listOf("collect" to "Collect fee", "receipts" to "Receipts", "expenses" to "Expenses").filter { has(it.first) },
+                onAction = onOpenTab,
+                onCollectFor = if (has("collect")) ({ id -> vm.money.openCollect(id); onOpenTab("collect") }) else null,
+            )
         }
         "notices" -> {
             val n by vm.notices.collectAsStateWithLifecycle()

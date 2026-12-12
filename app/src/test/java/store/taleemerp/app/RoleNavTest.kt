@@ -50,7 +50,8 @@ class RoleNavTest {
         val items = RoleNav.items("staff", false, perms, allModules)
         assertEquals(Layout.Admin, RoleNav.layout("staff", false, perms))
         assertEquals(listOf("home", "fees"), items.take(2).map { it.key })
-        assertTrue(items.any { it.key == "web:accounts/expenses" })
+        assertTrue(items.any { it.key == "expenses" && !it.web })
+        assertEquals(listOf("home", "fees", "collect", "receipts"), items.take(4).map { it.key }) // the accountant's tabs
         assertFalse(items.any { it.group == "Academics" || it.key == "students" })
     }
 

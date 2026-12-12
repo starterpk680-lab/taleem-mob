@@ -47,6 +47,52 @@ class AdminRepository(private val portal: PortalRepository, private val writer: 
     /** Admits a student through the website's own admission (same checks). [key] stops a double tap admitting twice. */
     suspend fun admit(fields: Map<String, String?>, photo: ApiWriter.Upload?, key: String) =
         writer.form("api/v1/admin/students", fields, listOfNotNull(photo), AdmitResult.serializer(), key, fileField = "photo")
+    /* -------- Fees (Phase 3): the website's collect fee, receipts and expenses. Money screens always ask the school (no old copy). */
+
+    suspend fun feeSearch(q: String) =
+        writer.json("GET", "api/v1/admin/fees/collect/search?q=" + java.net.URLEncoder.encode(q, "UTF-8"), null, store.taleemerp.core.network.FeeSearch.serializer())
+
+    suspend fun collectPage(studentId: Long?) =
+        writer.json("GET", "api/v1/admin/fees/collect" + (studentId?.let { "?student=$it" } ?: ""), null, store.taleemerp.core.network.CollectPage.serializer())
+
+    /** lines: invoice id → (amount, discount). [key] stops a double tap taking the money twice. */
+    suspend fun collect(lines: Map<Long, Pair<Double, Double>>, paidOn: String, method: String, reference: String?, note: String?, discountReason: String?, key: String) =
+        writer.json("POST", "api/v1/admin/fees/collect", buildJsonObject {
+            put("lines", buildJsonObject {
+                lines.forEach { (id, l) -> put(id.toString(), buildJsonObject { put("amount", l.first); put("discount", l.second) }) }
+            })
+            put("paid_on", paidOn)
+            put("method", method)
+            reference?.takeIf { it.isNotBlank() }?.let { put("reference", it.trim()) }
+            note?.takeIf { it.isNotBlank() }?.let { put("note", it.trim()) }
+            discountReason?.takeIf { it.isNotBlank() }?.let { put("discount_reason", it.trim()) }
+        }, store.taleemerp.core.network.CollectResult.serializer(), key)
+
+    suspend fun feeReminder(studentId: Long) =
+        writer.json("GET", "api/v1/admin/fees/students/$studentId/message", null, store.taleemerp.core.network.FeeReminder.serializer())
+
+    suspend fun payments(search: String, from: String, to: String, page: Int) =
+        writer.json(
+            "GET",
+            "api/v1/admin/fees/payments?from=$from&to=$to&page=$page" + (if (search.isBlank()) "" else "&search=" + java.net.URLEncoder.encode(search.trim(), "UTF-8")),
+            null, store.taleemerp.core.network.PaymentsPage.serializer(),
+        )
+
+    suspend fun reverseReceipt(group: String, reason: String, key: String) =
+        writer.json("POST", "api/v1/admin/fees/receipts/" + java.net.URLEncoder.encode(group, "UTF-8") + "/reverse", buildJsonObject { put("reason", reason.trim()) }, SaveResult.serializer(), key)
+
+    suspend fun expenses(from: String, to: String, page: Int) =
+        writer.json("GET", "api/v1/admin/expenses?from=$from&to=$to&page=$page", null, store.taleemerp.core.network.ExpensesPage.serializer())
+
+    suspend fun addExpense(fields: Map<String, String?>, bill: ApiWriter.Upload?, key: String) =
+        writer.form("api/v1/admin/expenses", fields, listOfNotNull(bill), store.taleemerp.core.network.ExpenseSaved.serializer(), key, fileField = "attachment")
+
+    suspend fun decideExpense(id: Long, approve: Boolean, reason: String?, key: String) =
+        writer.json("POST", "api/v1/admin/expenses/$id/decide", buildJsonObject {
+            put("decision", if (approve) "approve" else "reject")
+            reason?.takeIf { it.isNotBlank() }?.let { put("reason", it.trim()) }
+        }, SaveResult.serializer(), key)
+
     fun staff() = portal.load("api/v1/admin/staff", ListOf.serializer(StaffRow.serializer()))
     fun fees() = portal.load("api/v1/admin/fees", FeesBoard.serializer())
     fun notices() = portal.load("api/v1/admin/notices", NoticesBoard.serializer())

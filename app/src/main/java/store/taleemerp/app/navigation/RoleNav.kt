@@ -65,12 +65,12 @@ object RoleNav {
         Def("Students", "Import students", "students/import", listOf("students.import")),
 
         Def("Fees & accounts", "Fees", "fees/collect", listOf("fees.view", "fees.collect", "fees.reports"), "fees", app = "fees", teacherApp = null),
-        Def("Fees & accounts", "Collect fee", "fees/collect", listOf("fees.collect"), "fees"),
+        Def("Fees & accounts", "Collect fee", "fees/collect", listOf("fees.collect"), "fees", app = "collect", teacherApp = null),
         Def("Fees & accounts", "Invoices", "fees/invoices", listOf("fees.view"), "fees"),
         Def("Fees & accounts", "Generate fees", "fees/generate", listOf("fees.generate"), "fees"),
-        Def("Fees & accounts", "Receipts", "fees/payments", listOf("fees.view", "fees.collect"), "fees"),
+        Def("Fees & accounts", "Receipts", "fees/payments", listOf("fees.view", "fees.collect"), "fees", app = "receipts", teacherApp = null),
         Def("Fees & accounts", "Fee structure", "fees/structure", listOf("fees.view", "fees.structure.edit"), "fees"),
-        Def("Fees & accounts", "Expenses", "accounts/expenses", listOf("expenses.view"), "fees"),
+        Def("Fees & accounts", "Expenses", "accounts/expenses", listOf("expenses.view"), "fees", app = "expenses", teacherApp = null),
         Def("Fees & accounts", "Other income", "accounts/income", listOf("income.view"), "fees"),
         Def("Fees & accounts", "Cashbook", "accounts/cashbook", listOf("cashbook.view"), "fees"),
         Def("Fees & accounts", "Finance reports", "accounts/reports", listOf("fees.reports", "accounts.reports"), "fees"),
@@ -114,7 +114,7 @@ object RoleNav {
 
     /** Bottom tabs, best first: the first four the person has (the rest go under "More"). */
     private val preferredTabs = mapOf(
-        Layout.Admin to listOf("home", "students", "attendance", "fees", "staff", "notices", "exams"),
+        Layout.Admin to listOf("home", "students", "attendance", "fees", "collect", "receipts", "expenses", "staff", "notices", "exams"),
         Layout.Teacher to listOf("home", "classes", "attendance", "homework", "diary", "marks", "students"),
         Layout.Parent to listOf("home", "homework", "attendance", "messages", "fees", "results", "diary"),
         Layout.Student to listOf("home", "timetable", "homework", "results", "attendance", "diary"),
@@ -181,6 +181,6 @@ object RoleNav {
         Layout.Parent to setOf("home", "diary", "homework", "attendance", "results", "fees", "timetable", "notices", "messages", "calendar", "library", "notifications", "profile"),
         Layout.Student to setOf("home", "diary", "homework", "timetable", "attendance", "results", "notices", "calendar", "library", "notifications", "profile"),
         Layout.Teacher to setOf("home", "classes", "attendance", "diary", "homework", "students", "notices", "marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports", "messages", "notifications", "profile"),
-        Layout.Admin to setOf("home", "students", "admit", "staff", "attendance", "fees", "notices", "marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports", "messages", "notifications", "profile"),
+        Layout.Admin to setOf("home", "students", "admit", "collect", "receipts", "expenses", "staff", "attendance", "fees", "notices", "marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports", "messages", "notifications", "profile"),
     )
 }

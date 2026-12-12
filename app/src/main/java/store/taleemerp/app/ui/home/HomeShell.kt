@@ -136,6 +136,8 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Wallet
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.ui.graphics.SolidColor
@@ -143,6 +145,9 @@ import androidx.compose.ui.graphics.SolidColor
 fun iconFor(key: String): ImageVector = when (key) {
     // Website pages ("web:<path>") get the icon of their area.
     "admit" -> Icons.Outlined.PersonAdd
+    "collect" -> Icons.Outlined.Payments
+    "receipts" -> Icons.AutoMirrored.Outlined.ReceiptLong
+    "expenses" -> Icons.Outlined.Wallet
     "web:students/create", "web:students/promotion", "web:students/import" -> Icons.Outlined.Groups
     "web:academics/sessions", "web:academics/subjects", "web:academics/class-subjects" -> Icons.AutoMirrored.Outlined.MenuBook
     "web:academics/periods", "web:academics/timetable" -> Icons.Outlined.CalendarMonth
@@ -323,12 +328,12 @@ fun HomeShell(
             key in store.taleemerp.app.ui.school.SCHOOL_KEYS && schoolVm != null -> store.taleemerp.app.ui.school.SchoolTab(schoolVm, key, family, parentVm)
             key == "classes" && schoolVm != null && teacherVm != null -> store.taleemerp.app.ui.school.TeacherClassesTab(teacherVm, schoolVm)
             key == "students" && adminVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Teacher ->
-                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name, choose, canAdmit = items.any { it.key == "admit" })
+                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name, choose, canAdmit = items.any { it.key == "admit" }, has = { k -> items.any { it.key == k } })
             key == "messages" && chatVm != null -> store.taleemerp.app.ui.chat.ChatTab(chatVm, me?.user?.userType ?: "parent", chatThread) { chatThread = null }
             key == "notifications" && notifVm != null -> NotificationsScreen(notifVm, me?.push) { n -> openRequests?.value = OpenRequest(me?.school?.slug, n.type, n.child) }
             family && key in store.taleemerp.app.ui.parent.PARENT_KEYS -> store.taleemerp.app.ui.parent.ParentTab(parentVm, key, wide, choose)
             adminVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Admin && key in store.taleemerp.app.ui.admin.ADMIN_KEYS ->
-                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name, choose, canAdmit = items.any { it.key == "admit" })
+                store.taleemerp.app.ui.admin.AdminTab(adminVm, teacherVm, key, me?.user?.name, me?.school?.name, choose, canAdmit = items.any { it.key == "admit" }, has = { k -> items.any { it.key == k } })
             teacherVm != null && me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Teacher && key in store.taleemerp.app.ui.teacher.TEACHER_KEYS ->
                 store.taleemerp.app.ui.teacher.TeacherTab(teacherVm, key, me?.user?.name, choose)
             key == "home" -> HomeScreen(vm, items, wide, choose)

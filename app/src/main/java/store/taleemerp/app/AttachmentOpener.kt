@@ -20,18 +20,9 @@ import java.io.File
 class AttachmentOpener(private val context: Context, private val http: OkHttpClient) {
     private val dir = File(context.cacheDir, "attachments").apply { mkdirs() }
 
-    suspend fun open(a: Attachment): Result<Unit> = withContext(Dispatchers.IO) {
+    suspend fun open(a: Attachment, fresh: Boolean = false): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {
-            val safeName = a.name.replace(Regex("[^A-Za-z0-9._ -]"), "_").take(80).ifBlank { "file" }
-            val file = File(dir, a.url.hashCode().toUInt().toString(16) + "-" + safeName)
-            if (!file.exists() || file.length() == 0L) {
-                http.newCall(Request.Builder().url(a.url).build()).execute().use { res ->
-                    if (!res.isSuccessful) throw ApiError.fromHttp(res.code, null)
-                    val tmp = File(dir, file.name + ".part")
-                    res.body!!.byteStream().use { input -> tmp.outputStream().use { input.copyTo(it) } }
-                    tmp.renameTo(file)
-                }
-            }
+            val file = fetch(a, fresh)
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
             val mime = a.mime ?: context.contentResolver.getType(uri) ?: guessMime(a.name)
             val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime)
@@ -44,6 +35,35 @@ class AttachmentOpener(private val context: Context, private val http: OkHttpCli
                 }
             }
         }.recoverCatching { throw ApiError.from(it) }
+    }
+
+    /** Shares a file (e.g. a fee receipt PDF) to WhatsApp or any other app the person picks. */
+    suspend fun share(a: Attachment, text: String? = null): Result<Unit> = withContext(Dispatchers.IO) {
+        runCatching {
+            val file = fetch(a, fresh = true)
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
+            val send = Intent(Intent.ACTION_SEND).setType(a.mime ?: guessMime(a.name)).putExtra(Intent.EXTRA_STREAM, uri)
+                .apply { if (text != null) putExtra(Intent.EXTRA_TEXT, text) }
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            withContext(Dispatchers.Main) {
+                context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION))
+            }
+        }.recoverCatching { throw ApiError.from(it) }
+    }
+
+    private fun fetch(a: Attachment, fresh: Boolean): File {
+            val safeName = a.name.replace(Regex("[^A-Za-z0-9._ -]"), "_").take(80).ifBlank { "file" }
+            val file = File(dir, a.url.hashCode().toUInt().toString(16) + "-" + safeName)
+            if (fresh || !file.exists() || file.length() == 0L) {
+                http.newCall(Request.Builder().url(a.url).build()).execute().use { res ->
+                    if (!res.isSuccessful) throw ApiError.fromHttp(res.code, null)
+                    val tmp = File(dir, file.name + ".part")
+                    res.body!!.byteStream().use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                    file.delete()
+                    tmp.renameTo(file)
+                }
+            }
+            return file
     }
 
     private fun guessMime(name: String): String = when (name.substringAfterLast('.', "").lowercase()) {
