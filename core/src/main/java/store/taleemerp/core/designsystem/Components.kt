@@ -11,11 +11,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -103,7 +105,75 @@ fun InitialsAvatar(name: String, size: Dp = 40.dp, modifier: Modifier = Modifier
 fun Skeleton(modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "skeleton")
     val a by t.animateFloat(0.45f, 0.9f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "alpha")
-    Box(modifier.alpha(a).clip(RoundedCornerShape(16.dp)).background(LocalTaleemColors.current.track))
+    // The border shade: clearly visible on the page background in light and dark.
+    Box(modifier.alpha(a).clip(RoundedCornerShape(16.dp)).background(LocalTaleemColors.current.border))
+}
+
+/** Placeholder for a list screen: a summary card, then rows (circle + two lines), so it never looks stuck. */
+@Composable
+fun SkeletonList(modifier: Modifier = Modifier, rows: Int = 6, summary: Boolean = true, sidePadding: Dp = 16.dp) {
+    Column(modifier.fillMaxWidth().padding(horizontal = sidePadding, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (summary) Skeleton(Modifier.fillMaxWidth().height(96.dp))
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            repeat(rows) { i ->
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Skeleton(Modifier.size(36.dp).clip(RoundedCornerShape(50)))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Skeleton(Modifier.fillMaxWidth(if (i % 2 == 0) 0.62f else 0.48f).height(13.dp))
+                        Skeleton(Modifier.fillMaxWidth(if (i % 2 == 0) 0.4f else 0.55f).height(10.dp))
+                    }
+                    Skeleton(Modifier.width(54.dp).height(14.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Placeholder for a form: cards of labels and input boxes. */
+@Composable
+fun SkeletonForm(modifier: Modifier = Modifier, sections: Int = 3) {
+    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        repeat(sections) { sIdx ->
+            Skeleton(Modifier.width(90.dp).height(11.dp))
+            Column(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                repeat(if (sIdx == 0) 3 else 2) {
+                    Skeleton(Modifier.width(110.dp).height(10.dp))
+                    Skeleton(Modifier.fillMaxWidth().height(48.dp))
+                }
+            }
+        }
+    }
+}
+
+/** Placeholder for a website page shown in the app: title, a card and a table of rows. */
+@Composable
+fun SkeletonPage(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Skeleton(Modifier.fillMaxWidth(0.55f).height(22.dp))
+        Skeleton(Modifier.fillMaxWidth(0.8f).height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            repeat(3) { Skeleton(Modifier.weight(1f).height(70.dp)) }
+        }
+        Skeleton(Modifier.fillMaxWidth().height(44.dp))
+        Column(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            repeat(7) { i ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Skeleton(Modifier.weight(1.4f).height(12.dp))
+                    Skeleton(Modifier.weight(1f).height(12.dp))
+                    Skeleton(Modifier.weight(if (i % 2 == 0) 0.7f else 0.9f).height(12.dp))
+                }
+            }
+        }
+    }
 }
 
 /** Centred empty or informational state. */

@@ -42,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -64,13 +65,16 @@ import store.taleemerp.core.designsystem.ScreenHeader
  */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-fun InAppWebScreen(title: String, url: String, allowedHost: String, onBack: () -> Unit, onSignInAgain: () -> Unit) {
+fun InAppWebScreen(title: String, url: String?, allowedHost: String, onBack: () -> Unit, onSignInAgain: () -> Unit) {
     val context = LocalContext.current
     var progress by remember { mutableIntStateOf(0) }
     var failed by remember { mutableStateOf(false) }
     var retried by remember(url) { mutableStateOf(false) }
     var webView by remember { mutableStateOf<WebView?>(null) }
     var canGoBack by remember { mutableStateOf(false) }
+    // Skeleton until the website has drawn its page (no white screen while it loads).
+    var drawing by remember { mutableStateOf(true) }
+    val bg = MaterialTheme.colorScheme.background.toArgb()
 
     BackHandler { if (canGoBack) webView?.goBack() else onBack() }
     DisposableEffect(Unit) { onDispose { webView?.apply { stopLoading(); destroy() } } }
@@ -81,10 +85,11 @@ fun InAppWebScreen(title: String, url: String, allowedHost: String, onBack: () -
             if (progress in 1..99) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            AndroidView(
+            if (url != null) AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
                     WebView(ctx).apply {
+                        setBackgroundColor(bg)
                         settings.apply {
                             javaScriptEnabled = true
                             domStorageEnabled = true
@@ -115,9 +120,15 @@ fun InAppWebScreen(title: String, url: String, allowedHost: String, onBack: () -
 
                             override fun onPageStarted(view: WebView, pageUrl: String?, favicon: Bitmap?) {
                                 failed = false
+                                drawing = true
                                 val u = pageUrl?.let(Uri::parse)
                                 if (u != null && isAllowed(u, allowedHost) && isLoginPage(u)) { view.stopLoading(); signInAgainOnce() }
                             }
+
+                            // The page has drawn its first frame: the skeleton can go.
+                            override fun onPageCommitVisible(view: WebView, pageUrl: String?) { drawing = false }
+
+                            override fun onPageFinished(view: WebView, pageUrl: String?) { drawing = false }
 
                             override fun doUpdateVisitedHistory(view: WebView, pageUrl: String?, isReload: Boolean) {
                                 canGoBack = view.canGoBack()
@@ -139,7 +150,7 @@ fun InAppWebScreen(title: String, url: String, allowedHost: String, onBack: () -
                         }
                         setDownloadListener { dUrl, ua, disposition, mime, _ -> download(ctx, dUrl, ua, disposition, mime, allowedHost) }
                         webView = this
-                        if (isAllowed(Uri.parse(url), allowedHost)) loadUrl(url)
+                        if (isAllowed(Uri.parse(url), allowedHost)) loadUrl(url) else failed = true
                     }
                 },
                 update = { view ->
@@ -150,6 +161,12 @@ fun InAppWebScreen(title: String, url: String, allowedHost: String, onBack: () -
                     }
                 },
             )
+            // Fetching the sign-in link, or the website still drawing: show the page's shape instead of white.
+            androidx.compose.animation.AnimatedVisibility(
+                visible = !failed && (url == null || drawing),
+                enter = androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(220)),
+            ) { store.taleemerp.core.designsystem.SkeletonPage() }
             if (failed) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
                     EmptyState(

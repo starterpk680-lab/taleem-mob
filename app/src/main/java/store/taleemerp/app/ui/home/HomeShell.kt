@@ -247,10 +247,13 @@ fun HomeShell(
     // Website pages open in the browser, already signed in; everything else is an app screen.
     val websiteBase = me?.school?.websiteUrl
     // Website pages open as an app screen (website in app mode, signed in, locked to the school).
-    var webPage by remember { mutableStateOf<Pair<NavItem, String>?>(null) }
+    var webPage by remember { mutableStateOf<Pair<NavItem, String?>?>(null) }
     val webHost = remember(websiteBase) { android.net.Uri.parse(websiteBase ?: "https://taleemerp.store").host ?: "taleemerp.store" }
     val openPage: (NavItem) -> Unit = { item ->
-        vm.openOnWebsite(item.webPath, websiteUrl(websiteBase, item.webPath), embed = true) { url -> webPage = item to url }
+        // The page opens straight away (skeleton) while the one-time sign-in link is fetched.
+        // Signing in again (website session ended) keeps the page that is open.
+        if (webPage?.first?.key != item.key) webPage = item to null
+        vm.openOnWebsite(item.webPath, websiteUrl(websiteBase, item.webPath), embed = true) { url -> if (webPage?.first?.key == item.key) webPage = item to url }
     }
     val choose: (String) -> Unit = { k ->
         val item = items.firstOrNull { it.key == k }

@@ -437,7 +437,7 @@ fun CollectFeeScreen(
         when {
             s.done != null -> Received(s.done, s.doneStudentId, c, onOpenUrl, onBack)
             s.studentId == null -> FindStudent(s, c)
-            s.page == null && s.loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            s.page == null && s.loading -> store.taleemerp.core.designsystem.SkeletonForm(sections = 2)
             s.page == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 EmptyState(Icons.Outlined.Payments, "Couldn't open this student's fees", s.loadError ?: "Check the internet connection.", Modifier.padding(top = 40.dp),
                     action = { PrimaryButton("Try again", { s.studentId?.let(c::pick) }, Modifier.padding(horizontal = 24.dp)) })
@@ -452,7 +452,7 @@ private fun FindStudent(s: CollectState, c: FeeActions) {
     val col = LocalTaleemColors.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SearchField(s.query, c::search, "Name, admission no., father or parent mobile")
-        if (s.searching) Text("Searching…", style = MaterialTheme.typography.bodySmall, color = col.subtle)
+        if (s.searching && s.results.isEmpty()) store.taleemerp.core.designsystem.SkeletonList(rows = 4, summary = false, sidePadding = 0.dp)
         if (s.query.trim().length >= 2 && !s.searching && s.results.isEmpty()) Text("No student found for “${s.query.trim()}”.", style = MaterialTheme.typography.bodyMedium, color = col.subtle)
         if (s.results.isNotEmpty()) TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
             s.results.forEachIndexed { i, st ->
@@ -615,7 +615,7 @@ fun ReceiptsScreen(s: ReceiptsState, c: FeeActions, onBack: () -> Unit) {
                     Text("${p.totals.count} ${if (p.totals.count == 1) "receipt" else "receipts"}" + (if (p.totals.discount > 0) " · discount ${Formats.money(p.totals.discount)}" else ""), color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall)
                 }
             }
-            if (s.loading && s.rows.isEmpty()) Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            if (s.loading && s.rows.isEmpty()) store.taleemerp.core.designsystem.SkeletonList(sidePadding = 0.dp)
             s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             if (!s.loading && s.page != null && s.rows.isEmpty()) EmptyState(Icons.AutoMirrored.Outlined.ReceiptLong, "No receipts", if (s.search.isBlank()) "Nothing received in this period yet." else "Nothing matches “${s.search}”.")
             if (s.rows.isNotEmpty()) TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
@@ -694,7 +694,7 @@ fun ExpensesScreen(s: ExpensesState, c: FeeActions, onBack: () -> Unit) {
                     p.byCategory.take(3).forEach { t -> Text("${t.name}: ${Formats.money(t.total)}", color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall) }
                 }
             }
-            if (s.loading && s.rows.isEmpty()) Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            if (s.loading && s.rows.isEmpty()) store.taleemerp.core.designsystem.SkeletonList(sidePadding = 0.dp)
             s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             if (!s.loading && s.page != null && s.rows.isEmpty()) EmptyState(Icons.Outlined.Wallet, "No expenses", "Nothing recorded in this period.")
             if (s.rows.isNotEmpty()) TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {

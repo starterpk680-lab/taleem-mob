@@ -781,4 +781,22 @@ class ScreenshotTest {
             {}, {}, {}, {}, {},
         )
     }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun loading_website_page() = shot("86_loading_website_page") {
+        store.taleemerp.app.ui.web.InAppWebScreen("Generate fees", null, "taleemerp.store", {}, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun loading_receipts() = shot("87_loading_receipts") {
+        store.taleemerp.app.ui.admin.ReceiptsScreen(store.taleemerp.app.ui.admin.ReceiptsState(loading = true), noFeeActions, {})
+    }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun loading_admission() = shot("88_loading_admission") {
+        store.taleemerp.app.ui.admin.AdmissionScreen(
+            store.taleemerp.app.ui.admin.AdmissionState(form = store.taleemerp.core.data.Resource(loading = true)),
+            {}, {}, {}, { null }, {}, {}, {}, {}, {}, {}, {}, {},
+        )
+    }
 }
