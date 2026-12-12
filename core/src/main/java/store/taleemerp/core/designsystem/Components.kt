@@ -105,7 +105,8 @@ fun InitialsAvatar(name: String, size: Dp = 40.dp, modifier: Modifier = Modifier
 fun Skeleton(modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "skeleton")
     val a by t.animateFloat(0.45f, 0.9f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "alpha")
-    Box(modifier.alpha(a).clip(RoundedCornerShape(16.dp)).background(LocalTaleemColors.current.track))
+    // The border shade: clearly visible on the page background in light and dark.
+    Box(modifier.alpha(a).clip(RoundedCornerShape(16.dp)).background(LocalTaleemColors.current.border))
 }
 
 /** Placeholder for a list screen: a summary card, then rows (circle + two lines), so it never looks stuck. */
