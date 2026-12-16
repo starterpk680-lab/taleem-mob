@@ -49,14 +49,14 @@ jobs:
           # Test builds: signed with a temporary key, so they do NOT install over the real app. Use website-downloads for phones.
           name: taleemerp-debug-apk-testing-only
           path: app/build/outputs/apk/debug/*.apk
-          retention-days: 30
+          retention-days: 3
 
       - name: Upload SMS phone app (debug)
         uses: actions/upload-artifact@v4
         with:
           name: taleem-sms-debug-apk
           path: gateway/build/outputs/apk/debug/*.apk
-          retention-days: 30
+          retention-days: 3
 
       # Screenshots of each screen on several screen sizes, published to the
       # `screenshots` branch so they can be viewed without downloading anything.
@@ -77,7 +77,7 @@ jobs:
         with:
           name: screenshots
           path: app/screenshots/*.png
-          retention-days: 14
+          retention-days: 3
 
       - name: Upload reports
         if: always()
@@ -88,7 +88,7 @@ jobs:
             app/build/reports/
             core/build/reports/
             gateway/build/reports/
-          retention-days: 14
+          retention-days: 3
 
       # Release build: only when the signing key is configured as repository secrets.
       - name: Decode release key
@@ -168,7 +168,7 @@ jobs:
         with:
           name: website-downloads
           path: website/
-          retention-days: 90
+          retention-days: 7
 
       - name: Upload release
         if: steps.key.outputs.file != ''
@@ -178,4 +178,4 @@ jobs:
           path: |
             app/build/outputs/apk/release/*.apk
             gateway/build/outputs/apk/release/*.apk
-          retention-days: 90
+          retention-days: 7
