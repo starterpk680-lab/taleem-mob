@@ -24,6 +24,10 @@ jobs:
       FIREBASE_SENDER_ID: ${{ secrets.FIREBASE_SENDER_ID }}
       # The SMS phone app's own Firebase app id (optional; falls back to FIREBASE_APP_ID).
       FIREBASE_SMS_APP_ID: ${{ secrets.FIREBASE_SMS_APP_ID }}
+      # The website address built into the apps. After moving to a new domain, set the repository
+      # variable TALEEM_API_URL (Settings → Secrets and variables → Actions → Variables), e.g.
+      # https://newdomain.pk/ . Phones already installed follow the move by themselves.
+      ORG_GRADLE_PROJECT_taleemApiUrl: ${{ vars.TALEEM_API_URL || 'https://taleemerp.store/' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -142,7 +146,8 @@ jobs:
           HOST: ${{ secrets.HOSTINGER_SSH_HOST }}
           PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
           USER: ${{ secrets.HOSTINGER_SSH_USER }}
-          SITE: taleemerp.store
+          # The website's domain (repository variable TALEEM_DOMAIN after a move).
+          SITE: ${{ vars.TALEEM_DOMAIN || 'taleemerp.store' }}
         run: |
           if [ -z "$HOST" ] || [ -z "$SSH_KEY" ] || [ -z "$USER" ]; then
             echo "::notice::HOSTINGER_SSH_* secrets not set: download 'website-downloads' and upload it to public_html/downloads/ by hand."

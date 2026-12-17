@@ -68,12 +68,16 @@ class AppContainer(app: Application) {
 
     private lateinit var sessionRef: SessionRepository
 
+    /** The website's address; follows the site if it moves to a new domain (see ServerAddress). */
+    val server = store.taleemerp.core.network.ServerAddress.get(app, BuildConfig.API_BASE_URL).also { Site.address = it }
+
     val http: OkHttpClient = ApiClient.okHttp(
         cacheDir = app.cacheDir,
         userAgent = "TaleemERP-Android/${BuildConfig.VERSION_NAME} (${device.model}; ${device.osVersion})",
         token = { if (::sessionRef.isInitialized) sessionRef.currentToken else null },
         branchId = { if (::sessionRef.isInitialized) sessionRef.currentBranch else null },
         onUnauthorized = { _signedOut.tryEmit(Unit) },
+        extra = listOf(server.interceptor()),
     )
 
     val api = ApiClient.api(BuildConfig.API_BASE_URL, http)
@@ -123,10 +127,10 @@ class AppContainer(app: Application) {
     /** Parent ↔ teacher chat (live; no saved copy). */
     val chat = store.taleemerp.core.data.ChatRepository(store.taleemerp.core.data.ApiWriter(http, BuildConfig.API_BASE_URL))
 
-    /** Updates itself from taleemerp.store (not on Play Store). */
+    /** Updates itself from the TaleemERP website (not on Play Store). */
     // Test builds (".debug") are a separate app and never update themselves to the release.
     val updater: store.taleemerp.core.update.AppUpdater? =
-        if (BuildConfig.DEBUG) null else store.taleemerp.core.update.AppUpdater(app, BuildConfig.API_BASE_URL, "main", BuildConfig.VERSION_CODE, "${app.packageName}.files")
+        if (BuildConfig.DEBUG) null else store.taleemerp.core.update.AppUpdater(app, BuildConfig.API_BASE_URL, "main", BuildConfig.VERSION_CODE, "${app.packageName}.files", address = server)
 
     /** Instant notifications (Firebase). */
     val push = PushManager(app, session, scope)
@@ -155,4 +159,12 @@ class AppContainer(app: Application) {
 
     /** A push arrived while the app was open (screens refresh quietly). */
     val pushArrived = MutableSharedFlow<String>(extraBufferCapacity = 4)
+}
+
+/** The website address for links (register page, website pages); follows a domain move. */
+object Site {
+    @Volatile
+    var address: store.taleemerp.core.network.ServerAddress? = null
+
+    val base: String get() = (address?.current ?: BuildConfig.API_BASE_URL).trimEnd('/')
 }

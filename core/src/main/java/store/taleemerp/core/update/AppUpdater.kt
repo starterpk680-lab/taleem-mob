@@ -59,8 +59,10 @@ class AppUpdater(
     private val currentVersion: Int,
     private val authority: String,
     client: OkHttpClient? = null,
+    address: store.taleemerp.core.network.ServerAddress? = null,
 ) {
-    private val http = client ?: OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build()
+    private val http = (client ?: OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(60, TimeUnit.SECONDS).build())
+        .let { c -> address?.client(c) ?: c }
     private val prefs = context.getSharedPreferences("updates", Context.MODE_PRIVATE)
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Idle)
     val state: StateFlow<UpdateState> = _state.asStateFlow()

@@ -1,5 +1,6 @@
 package store.taleemerp.gateway
 
+import store.taleemerp.core.network.ServerAddress
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -61,7 +62,7 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         val pairing = store.pairing() ?: return Result.success()
         if (store.stopped) return Result.success()
         if (store.pushToken.isNullOrBlank()) GatewayPush.refreshToken(ctx)
-        val api = GatewayApi(BuildConfig.API_BASE_URL)
+        val api = GatewayApi(BuildConfig.API_BASE_URL, address = ServerAddress.get(ctx, BuildConfig.API_BASE_URL))
         val phone = PhoneInfo(ctx)
         return try {
             val s = api.heartbeat(pairing.token, phone.heartbeat(store))

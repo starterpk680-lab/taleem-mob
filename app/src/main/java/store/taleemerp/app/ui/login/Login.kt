@@ -308,7 +308,7 @@ fun LoginContent(
                         style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://taleemerp.store/register")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(store.taleemerp.app.Site.base + "/register")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         }.padding(vertical = 10.dp, horizontal = 2.dp),
                     )
                 }

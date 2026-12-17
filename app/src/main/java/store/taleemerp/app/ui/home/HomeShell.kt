@@ -197,7 +197,7 @@ fun roleLabel(userType: String, isOwner: Boolean, permissions: Collection<String
 }
 
 fun websiteUrl(base: String?, path: String): String =
-    (base ?: "https://taleemerp.store").trimEnd('/') + (if (path.isBlank()) "" else "/${path.trimStart('/')}")
+    (base ?: store.taleemerp.app.Site.base).trimEnd('/') + (if (path.isBlank()) "" else "/${path.trimStart('/')}")
 
 fun openUrl(context: android.content.Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
@@ -248,7 +248,7 @@ fun HomeShell(
     val websiteBase = me?.school?.websiteUrl
     // Website pages open as an app screen (website in app mode, signed in, locked to the school).
     var webPage by remember { mutableStateOf<Pair<NavItem, String?>?>(null) }
-    val webHost = remember(websiteBase) { android.net.Uri.parse(websiteBase ?: "https://taleemerp.store").host ?: "taleemerp.store" }
+    val webHost = remember(websiteBase) { android.net.Uri.parse(websiteBase ?: store.taleemerp.app.Site.base).host ?: "" }
     val openPage: (NavItem) -> Unit = { item ->
         // The page opens straight away (skeleton) while the one-time sign-in link is fetched.
         // Signing in again (website session ended) keeps the page that is open.
@@ -295,7 +295,7 @@ fun HomeShell(
         )
     }
 
-    // Self-update (the app is downloaded from taleemerp.store, not Play Store).
+    // Self-update (the app is downloaded from the TaleemERP website, not Play Store).
     val updater = (context.applicationContext as? store.taleemerp.app.TaleemApp)?.container?.updater
     val upd by (updater?.state ?: MutableStateFlow(store.taleemerp.core.update.UpdateState.Idle)).collectAsStateWithLifecycle()
     LaunchedEffect(updater) { updater?.check() }
