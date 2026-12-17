@@ -30,6 +30,7 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import store.taleemerp.core.designsystem.TaleemTheme
+import store.taleemerp.core.network.ServerAddress
 import store.taleemerp.core.update.AppUpdater
 import store.taleemerp.core.update.UpdateCard
 import store.taleemerp.core.update.UpdateState
@@ -43,9 +44,10 @@ class MainActivity : ComponentActivity() {
         linkCode.value = codeFromIntent(intent)
         val store = GatewayStore(this)
         val phone = PhoneInfo(this)
-        val api = GatewayApi(BuildConfig.API_BASE_URL)
-        // Updates itself from taleemerp.store (not on Play Store): same key, installs over the old version.
-        val updater = AppUpdater(applicationContext, BuildConfig.API_BASE_URL, "sms", BuildConfig.VERSION_CODE, "$packageName.files")
+        val server = ServerAddress.get(this, BuildConfig.API_BASE_URL)
+        val api = GatewayApi(BuildConfig.API_BASE_URL, address = server)
+        // Updates itself from the TaleemERP website (not on Play Store): same key, installs over the old version.
+        val updater = AppUpdater(applicationContext, BuildConfig.API_BASE_URL, "sms", BuildConfig.VERSION_CODE, "$packageName.files", address = server)
         setContent {
             TaleemTheme {
                 val scope = rememberCoroutineScope()

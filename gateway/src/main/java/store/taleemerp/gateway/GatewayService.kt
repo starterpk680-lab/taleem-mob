@@ -116,7 +116,7 @@ class GatewayService : Service() {
     private lateinit var store: GatewayStore
     private lateinit var phone: PhoneInfo
     private lateinit var sender: SmsSender
-    private val api = GatewayApi(BuildConfig.API_BASE_URL)
+    private val api by lazy { GatewayApi(BuildConfig.API_BASE_URL, address = store.taleemerp.core.network.ServerAddress.get(this, BuildConfig.API_BASE_URL)) }
     private var wake: PowerManager.WakeLock? = null
     private var awake: PowerManager.WakeLock? = null
     private var wifi: WifiManager.WifiLock? = null
