@@ -135,6 +135,14 @@ jobs:
           done
           ls -la website/downloads
 
+      - name: Upload website downloads
+        if: steps.key.outputs.file != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: website-downloads
+          path: website/
+          retention-days: 7
+
       # Puts the new apps on the website by itself (only for main). Needs the same four
       # HOSTINGER_SSH_* secrets as the website repo; without them this step just skips and the
       # files can be uploaded by hand from the "website-downloads" artifact.
@@ -154,9 +162,22 @@ jobs:
             exit 0
           fi
           mkdir -p ~/.ssh && printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
-          SSH="ssh -i $HOME/.ssh/id_deploy -p ${PORT:-65002} -o StrictHostKeyChecking=accept-new -o BatchMode=yes"
-          $SSH "$USER@$HOST" 'rm -rf ~/.app-upload && mkdir -p ~/.app-upload'
-          scp -i ~/.ssh/id_deploy -P "${PORT:-65002}" -o StrictHostKeyChecking=accept-new -o BatchMode=yes website/downloads/* "$USER@$HOST:.app-upload/"
+          OPTS="-i $HOME/.ssh/id_deploy -o StrictHostKeyChecking=accept-new -o BatchMode=yes -o ConnectTimeout=25 -o ServerAliveInterval=15 -o ServerAliveCountMax=8"
+          SSH="ssh $OPTS -p ${PORT:-65002}"
+          # Hostinger sometimes does not answer GitHub for a few minutes: try up to 5 times
+          # (connecting and uploading; both are safe to repeat).
+          ok=""
+          for try in 1 2 3 4 5; do
+            if $SSH "$USER@$HOST" 'rm -rf ~/.app-upload && mkdir -p ~/.app-upload' \
+               && scp $OPTS -P "${PORT:-65002}" website/downloads/* "$USER@$HOST:.app-upload/"; then ok=1; break; fi
+            echo "Could not reach the website server (try $try of 5)."
+            [ "$try" -lt 5 ] && sleep 60
+          done
+          if [ -z "$ok" ]; then
+            rm -f ~/.ssh/id_deploy
+            echo "::error::Could not reach Hostinger over SSH. Nothing was changed on the website. Press 'Re-run failed jobs' later, or upload the 'website-downloads' files to public_html/downloads/ by hand."
+            exit 1
+          fi
           $SSH "$USER@$HOST" "set -e
             D=\$HOME/domains/$SITE/public_html; [ -d \"\$D\" ] || D=\$HOME/public_html
             mkdir -p \"\$D/downloads\"
@@ -167,13 +188,6 @@ jobs:
           rm -f ~/.ssh/id_deploy
           echo "Published version 1.0.${{ github.run_number }} to https://$SITE/download"
 
-      - name: Upload website downloads
-        if: steps.key.outputs.file != ''
-        uses: actions/upload-artifact@v4
-        with:
-          name: website-downloads
-          path: website/
-          retention-days: 7
 
       - name: Upload release
         if: steps.key.outputs.file != ''
