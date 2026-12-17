@@ -67,6 +67,15 @@ class GatewayStore(private val context: Context) {
         set(v) = prefs.edit().putBoolean("server_can_wake", v).apply()
 
     /** Battery saver is in effect: chosen, and both sides can do wake-ups. Otherwise the app stays on. */
+    /** The person ticked "auto-start on" / "locked in recent apps" (Android cannot check these). */
+    var autostartDone: Boolean
+        get() = prefs.getBoolean("autostart_done", false)
+        set(v) = prefs.edit().putBoolean("autostart_done", v).apply()
+
+    var lockedDone: Boolean
+        get() = prefs.getBoolean("locked_done", false)
+        set(v) = prefs.edit().putBoolean("locked_done", v).apply()
+
     val saver: Boolean get() = !alwaysOn && !pushToken.isNullOrBlank() && serverCanWake
 
     var lastSchool: String

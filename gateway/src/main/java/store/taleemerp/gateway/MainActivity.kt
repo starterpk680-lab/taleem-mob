@@ -180,6 +180,11 @@ class MainActivity : ComponentActivity() {
                                 else -> null
                             }
                         },
+                        autostartDone = remember(refresh) { store.autostartDone },
+                        lockedDone = remember(refresh) { store.lockedDone },
+                        onAutostart = { MakerSettings.open(this@MainActivity) },
+                        onMarkAutostart = { store.autostartDone = it; refresh++ },
+                        onMarkLocked = { store.lockedDone = it; refresh++ },
                         onAlwaysOn = { on ->
                             store.alwaysOn = on
                             refresh++

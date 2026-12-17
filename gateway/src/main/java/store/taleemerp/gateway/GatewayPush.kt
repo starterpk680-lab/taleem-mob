@@ -61,6 +61,9 @@ class GatewayMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        if (message.data["type"] == "sms_wake") GatewayService.wake(this)
+        if (message.data["type"] != "sms_wake") return
+        // Android lets a high-priority wake-up start sending at once. When it was lowered
+        // (the phone saves battery hard), the urgent check-in sends instead.
+        if (message.priority == RemoteMessage.PRIORITY_HIGH) GatewayService.wake(this) else CheckInWorker.runNow(this)
     }
 }

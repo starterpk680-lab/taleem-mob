@@ -107,7 +107,7 @@ private fun Section(title: String) {
 }
 
 @Composable
-private fun SoftCard(container: Color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), content: @Composable () -> Unit) {
+internal fun SoftCard(container: Color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), content: @Composable () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = container), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
     }
@@ -234,6 +234,13 @@ fun StatusScreen(
     /** Why battery saver cannot work yet, or null when it can. */
     saverBlocked: String? = null,
     onAlwaysOn: (Boolean) -> Unit = {},
+    /** The person ticked the phone maker's auto-start step / locking the app in recents. */
+    autostartDone: Boolean = false,
+    lockedDone: Boolean = false,
+    onAutostart: () -> Unit = {},
+    onMarkAutostart: (Boolean) -> Unit = {},
+    onMarkLocked: (Boolean) -> Unit = {},
+    maker: String = android.os.Build.MANUFACTURER ?: "",
 ) = Page {
     val colors = LocalTaleemColors.current
     val s = live.state
@@ -272,16 +279,20 @@ fun StatusScreen(
 
     if (!perms.sms) SmsPermissionCard(pairing.schoolName, smsHelpOpen, startBlocked, onAllow, onAppInfo)
 
-    if (perms.sms && !perms.notifications) {
-        Notice(Icons.Outlined.ErrorOutline, colors.warning, "Allow notifications", "Android keeps sending in the background more reliably when the app may show its small notification.", "Allow", onAllow)
+    // One checklist for everything that keeps sending working while the phone sleeps.
+    if (perms.sms) {
+        KeepReadyCard(
+            readySteps(
+                maker = maker, batteryFree = batteryFree, notifications = perms.notifications,
+                wakeReady = saverBlocked == null, wakeProblem = saverBlocked,
+                autostartDone = autostartDone, lockedDone = lockedDone,
+                onBattery = onBattery, onNotifications = onAllow, onAutostart = onAutostart,
+                onMarkAutostart = onMarkAutostart, onMarkLocked = onMarkLocked,
+            ),
+        )
+        RunModeCard(saver, alwaysOn, saverBlocked, onAlwaysOn)
+        ScreenOffHelp()
     }
-    if (!batteryFree) {
-        Notice(Icons.Outlined.BatteryAlert, colors.warning, "Let it run in the background", "Some phones stop apps to save battery. Allow TaleemERP SMS to run without battery limits.", "Allow", onBattery)
-    }
-
-    if (perms.sms) RunModeCard(saver, alwaysOn, saverBlocked, onAlwaysOn)
-
-    if (perms.sms) ScreenOffHelp()
 
     Section("SIM cards")
     SoftCard {

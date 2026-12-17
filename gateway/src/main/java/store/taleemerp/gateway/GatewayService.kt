@@ -143,7 +143,18 @@ class GatewayService : Service() {
         return START_STICKY
     }
 
+    /**
+     * Swiped away from recent apps: on many phones that also stops this service. Ask Android
+     * to run the check-in soon, which starts sending again (always on) or sends what is waiting.
+     */
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        if (!store.stopped && store.pairing() != null) CheckInWorker.runNow(this)
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
+        // Stopped by the phone, not by the person, while "always on": come back through the check-in.
+        if (::store.isInitialized && !store.stopped && !store.saver && store.pairing() != null) CheckInWorker.runNow(this)
         scope.cancel()
         wake?.takeIf { it.isHeld }?.release()
         runCatching { awake?.takeIf { it.isHeld }?.release() }
