@@ -157,6 +157,9 @@ jobs:
           # The website's domain (repository variable TALEEM_DOMAIN after a move).
           SITE: ${{ vars.TALEEM_DOMAIN || 'taleemerp.store' }}
         run: |
+          # Forgive pasted extras: spaces/new lines, "user@" before the IP, "ssh -p 65002 user@ip".
+          HOST=$(printf '%s' "$HOST" | tr -d '[:space:]'); HOST="${HOST##*@}"
+          USER=$(printf '%s' "$USER" | tr -d '[:space:]'); PORT=$(printf '%s' "$PORT" | tr -cd '0-9')
           if [ -z "$HOST" ] || [ -z "$SSH_KEY" ] || [ -z "$USER" ]; then
             echo "::notice::HOSTINGER_SSH_* secrets not set: download 'website-downloads' and upload it to public_html/downloads/ by hand."
             exit 0
