@@ -63,6 +63,15 @@ class GatewayService : Service() {
         /** How long a woken phone stays up with nothing to send (delivery reports, a second batch). */
         private const val LINGER_MS = 45_000L
 
+        /** After deep sleep the internet comes back a little after the wake-up: wait this long for it. */
+        private const val NETWORK_WAIT_MS = 30_000L
+
+        /** Battery saver: keep retrying a bad connection this long before sleeping until the next wake-up. */
+        private const val GIVE_UP_MS = 2 * 60_000L
+
+        private const val EXTRA_WOKEN = "woken"
+
+
         /** The person switched sending on. */
         fun start(context: Context) {
             GatewayStore(context).stopped = false
@@ -74,11 +83,11 @@ class GatewayService : Service() {
          * The website asked this phone to wake up (silent push). Returns false when Android
          * did not allow starting; then the check-in worker sends instead (unless told not to).
          */
-        fun wake(context: Context, fallbackToWorker: Boolean = true): Boolean {
+        fun wake(context: Context, fallbackToWorker: Boolean = true, woken: Boolean = false): Boolean {
             val store = GatewayStore(context)
             if (store.pairing() == null || store.stopped) return false
             return try {
-                ContextCompat.startForegroundService(context, Intent(context, GatewayService::class.java))
+                ContextCompat.startForegroundService(context, Intent(context, GatewayService::class.java).putExtra(EXTRA_WOKEN, woken))
                 true
             } catch (_: Exception) {
                 if (fallbackToWorker) CheckInWorker.runNow(context)
@@ -134,13 +143,16 @@ class GatewayService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
-        ServiceCompat.startForeground(this, NOTE_ID, note("Starting…"), type)
+        ServiceCompat.startForeground(this, NOTE_ID, note("Connecting to the school…"), type)
         val pairing = store.pairing()
         if (pairing == null || store.stopped) {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (loop?.isActive != true) loop = scope.launch { run(pairing.token) }
+        // Some phones (TECNO, Infinix, Xiaomi) cancel the 15-minute check-in while the app sleeps; put it back.
+        CheckInWorker.schedule(this)
+        val woken = intent?.getBooleanExtra(EXTRA_WOKEN, false) == true
+        if (loop?.isActive != true) loop = scope.launch { run(pairing.token, woken) }
         return START_STICKY
     }
 
@@ -164,13 +176,21 @@ class GatewayService : Service() {
         super.onDestroy()
     }
 
-    private suspend fun run(token: String) {
+    private suspend fun run(token: String, woken: Boolean) {
         _status.value = _status.value.copy(running = true, problem = null)
-        var lastBeat = 0L
-        var backoff = 15_000L
+        val startedAt = System.currentTimeMillis()
+        // Woken for SMS: ask for them first (one call), and say hello with phone details a little later.
+        var lastBeat = if (woken) startedAt - HEARTBEAT_MS + 15_000L else 0L
+        var backoff = 3_000L
         var smsWasAllowed = phone.smsAllowed()
         var idleSince = 0L
         var failures = 0
+        var failingSince = 0L
+        var answered = false
+        if (!NetworkWait.online(this)) {
+            showNote("Waiting for internet…")
+            NetworkWait.await(this, NETWORK_WAIT_MS)
+        }
         if (store.pushToken.isNullOrBlank()) GatewayPush.refreshToken(this)
         while (true) {
             stayAwake()
@@ -198,7 +218,14 @@ class GatewayService : Service() {
                 }
                 val r = api.jobs(token, limit = 10)
                 update(r.state, null)
-                backoff = 15_000L
+                if (woken && !answered) {
+                    answered = true
+                    val secs = ((System.currentTimeMillis() - store.lastWakeAt.takeIf { it > 0 }.let { it ?: startedAt }) / 1000).coerceAtLeast(0)
+                    store.lastWakeResult = "Answered in $secs s" + if (r.jobs.isNotEmpty()) ", sending ${r.state.waiting} SMS." else ", nothing waiting."
+                }
+                backoff = 3_000L
+                failures = 0
+                failingSince = 0L
                 if (r.jobs.isEmpty()) {
                     flushDelivered(token)
                     // Battery saver: nothing (more) to send, so go back to sleep until the next wake-up.
@@ -229,17 +256,22 @@ class GatewayService : Service() {
                 stopSelf()
                 return
             } catch (e: Exception) {
-                _status.value = _status.value.copy(problem = e.message ?: "Could not reach the school.")
-                refreshNote()
+                val why = e.message ?: "Could not reach the school."
                 failures++
-                // Battery saver: do not stay up fighting a bad connection; the next wake-up or check-in tries again.
-                if (store.saver && failures >= 3) {
+                if (failingSince == 0L) failingSince = System.currentTimeMillis()
+                _status.value = _status.value.copy(problem = if (failures > 1) "$why (try $failures)" else why)
+                refreshNote()
+                // Battery saver: do not stay up fighting a bad connection for long; the website wakes
+                // the phone again (every 5 minutes while SMS is waiting) and the check-in also tries.
+                if (store.saver && failures >= 3 && System.currentTimeMillis() - failingSince >= GIVE_UP_MS) {
+                    if (woken && !answered) store.lastWakeResult = "Could not reach the school: $why"
                     _status.value = _status.value.copy(running = false)
                     stopSelf()
                     return
                 }
-                delay(backoff)
-                backoff = (backoff * 2).coerceAtMost(120_000L)
+                // Short waits at first (a woken phone's internet often returns within seconds), longer later.
+                if (e is GatewayError.NoInternet) NetworkWait.await(this, backoff) else delay(backoff)
+                backoff = (backoff * 2).coerceAtMost(60_000L)
             }
         }
     }
@@ -339,7 +371,10 @@ class GatewayService : Service() {
 
     private fun refreshNote() {
         val s = _status.value
-        val text = s.problem ?: GatewayText.summary(s.state, s.sentHere)
+        showNote(s.problem ?: GatewayText.summary(s.state, s.sentHere))
+    }
+
+    private fun showNote(text: String) {
         runCatching { getSystemService(NotificationManager::class.java)?.notify(NOTE_ID, note(text)) }
     }
 
@@ -387,6 +422,13 @@ object GatewayText {
         s.paused -> "Paused on the website. Press Resume in SMS settings to send again."
         s.sentToday >= s.dailyLimit -> "Today's limit of ${s.dailyLimit} SMS is reached. Sending starts again tomorrow."
         else -> null
+    }
+
+    /** "18 Dec, 10:17 pm · Answered in 3 s, nothing waiting." (null before the first wake-up). */
+    fun lastWake(at: Long, result: String, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String? {
+        if (at <= 0L) return null
+        val f = java.text.SimpleDateFormat("d MMM, h:mm a", java.util.Locale.ENGLISH).apply { timeZone = zone }
+        return f.format(java.util.Date(at)) + (if (result.isNotBlank()) " · $result" else "")
     }
 
     fun summary(s: GatewayState?, sentHere: Int): String = when {

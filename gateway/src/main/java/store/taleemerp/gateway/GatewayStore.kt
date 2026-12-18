@@ -81,6 +81,15 @@ class GatewayStore(private val context: Context) {
     var lastSchool: String
         get() = prefs.getString("last_school", "").orEmpty()
         set(v) = prefs.edit().putString("last_school", v).apply()
+
+    /** When the last wake-up from the website arrived (0 = never), and what happened. Shown in the app. */
+    var lastWakeAt: Long
+        get() = prefs.getLong("last_wake_at", 0L)
+        set(v) = prefs.edit().putLong("last_wake_at", v).apply()
+
+    var lastWakeResult: String
+        get() = prefs.getString("last_wake_result", "").orEmpty()
+        set(v) = prefs.edit().putString("last_wake_result", v).apply()
 }
 
 /** AES in the Keystore on Android 6+, RSA in the Keystore on Android 5 (AES keys need Android 6). */

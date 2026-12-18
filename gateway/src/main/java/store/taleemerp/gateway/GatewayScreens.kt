@@ -241,6 +241,8 @@ fun StatusScreen(
     onMarkAutostart: (Boolean) -> Unit = {},
     onMarkLocked: (Boolean) -> Unit = {},
     maker: String = android.os.Build.MANUFACTURER ?: "",
+    /** "18 Dec, 10:17 pm · Answered in 3 s, nothing waiting." or null before the first wake-up. */
+    lastWake: String? = null,
 ) = Page {
     val colors = LocalTaleemColors.current
     val s = live.state
@@ -274,6 +276,10 @@ fun StatusScreen(
                 Figure("${s.sentToday}/${s.dailyLimit}", "sent today")
                 if (live.failedHere > 0) Figure(live.failedHere.toString(), "not sent")
             }
+        }
+        if (lastWake != null) {
+            HorizontalDivider()
+            Text("Last wake-up from the school: $lastWake", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 
