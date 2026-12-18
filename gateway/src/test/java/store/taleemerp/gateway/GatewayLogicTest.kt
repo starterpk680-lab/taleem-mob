@@ -93,4 +93,13 @@ class GatewayLogicTest {
             assertTrue(e is GatewayError.Disconnected)
         }
     }
+
+    @Test fun last_wake_up_is_shown_in_plain_words() {
+        assertNull(GatewayText.lastWake(0L, ""))
+        val pk = java.util.TimeZone.getTimeZone("Asia/Karachi")
+        // 18 Dec 2026, 22:17 in Pakistan = 17:17 UTC.
+        val at = java.util.GregorianCalendar(java.util.TimeZone.getTimeZone("UTC")).apply { clear(); set(2026, 11, 18, 17, 17) }.timeInMillis
+        assertEquals("18 Dec, 10:17 PM · Answered in 3 s, nothing waiting.", GatewayText.lastWake(at, "Answered in 3 s, nothing waiting.", pk))
+        assertEquals("18 Dec, 10:17 PM", GatewayText.lastWake(at, "", pk))
+    }
 }

@@ -94,7 +94,7 @@ sealed class GatewayError(message: String) : Exception(message) {
 
 class GatewayApi(private val baseUrl: String, client: OkHttpClient? = null, address: store.taleemerp.core.network.ServerAddress? = null) {
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true }
-    private val http = (client ?: OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).callTimeout(60, TimeUnit.SECONDS).build())
+    private val http = (client ?: OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).callTimeout(45, TimeUnit.SECONDS).retryOnConnectionFailure(true).build())
         .let { c -> address?.client(c) ?: c }
 
     suspend fun pair(req: PairRequest): PairResponse = call("POST", "api/v1/gateway/pair", null, json.encodeToString(PairRequest.serializer(), req), PairResponse.serializer())

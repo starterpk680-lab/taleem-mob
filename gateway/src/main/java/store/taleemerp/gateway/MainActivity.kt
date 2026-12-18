@@ -187,6 +187,7 @@ class MainActivity : ComponentActivity() {
                         onAutostart = { MakerSettings.open(this@MainActivity) },
                         onMarkAutostart = { store.autostartDone = it; refresh++ },
                         onMarkLocked = { store.lockedDone = it; refresh++ },
+                        lastWake = GatewayText.lastWake(store.lastWakeAt, store.lastWakeResult),
                         onAlwaysOn = { on ->
                             store.alwaysOn = on
                             refresh++

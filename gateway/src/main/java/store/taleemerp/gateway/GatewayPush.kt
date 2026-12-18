@@ -62,8 +62,15 @@ class GatewayMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         if (message.data["type"] != "sms_wake") return
+        val store = GatewayStore(this)
+        store.lastWakeAt = System.currentTimeMillis()
         // Android lets a high-priority wake-up start sending at once. When it was lowered
         // (the phone saves battery hard), the urgent check-in sends instead.
-        if (message.priority == RemoteMessage.PRIORITY_HIGH) GatewayService.wake(this) else CheckInWorker.runNow(this)
+        if (message.priority == RemoteMessage.PRIORITY_HIGH && GatewayService.wake(this, woken = true)) {
+            store.lastWakeResult = "Received. Connecting to the school…"
+        } else {
+            store.lastWakeResult = "Received, but Android delayed it to save battery. Allow the app to run in the background (Keep sending with the screen off)."
+            CheckInWorker.runNow(this)
+        }
     }
 }
