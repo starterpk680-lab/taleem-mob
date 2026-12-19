@@ -42,6 +42,8 @@ data class Heartbeat(
     @SerialName("bg_data") val backgroundData: Boolean? = null,
     /** The last wake-up and what happened, as shown in the app. */
     @SerialName("last_wake") val lastWake: String? = null,
+    /** This phone's key, so waiting SMS can come inside the wake-up, encrypted (PushCrypto). */
+    @SerialName("push_key") val pushKey: String? = null,
 )
 
 @Serializable
