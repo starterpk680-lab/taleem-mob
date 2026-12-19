@@ -79,6 +79,7 @@ class PhoneInfo(private val context: Context) {
             wakeMode = store?.let { if (it.alwaysOn || it.pushToken.isNullOrBlank()) "always" else "push" },
             backgroundData = NetworkWait.backgroundDataAllowed(context),
             lastWake = store?.let { GatewayText.lastWake(it.lastWakeAt, it.lastWakeResult)?.take(160) },
+            pushKey = store?.pushKey,
         )
     }
 }

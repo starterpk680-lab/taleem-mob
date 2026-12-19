@@ -82,6 +82,20 @@ class GatewayStore(private val context: Context) {
         get() = prefs.getString("last_school", "").orEmpty()
         set(v) = prefs.edit().putString("last_school", v).apply()
 
+    /**
+     * This phone's own key for SMS that come inside the wake-up (PushCrypto). Made once, kept
+     * encrypted with the Keystore, sent to the website over HTTPS. Null if it cannot be kept safely
+     * (then the website keeps using plain wake-ups).
+     */
+    val pushKey: String?
+        get() {
+            prefs.getString("push_key", null)?.let { stored -> cipher.decrypt(stored)?.let { return it } }
+            val fresh = PushCrypto.newKey()
+            val enc = cipher.encrypt(fresh) ?: return null
+            prefs.edit().putString("push_key", enc).apply()
+            return fresh
+        }
+
     /** When the last wake-up from the website arrived (0 = never), and what happened. Shown in the app. */
     var lastWakeAt: Long
         get() = prefs.getLong("last_wake_at", 0L)

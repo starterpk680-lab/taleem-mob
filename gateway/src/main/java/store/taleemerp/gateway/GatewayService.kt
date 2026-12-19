@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 
 /** What the screen shows about sending. */
 data class LiveStatus(
@@ -187,13 +188,16 @@ class GatewayService : Service() {
         var idleSince = 0L
         var failures = 0
         var failingSince = 0L
-        var answered = false
+        // SMS that came inside the wake-up: sent now, whatever the internet does.
+        var answered = sendPushed()
         if (!NetworkWait.online(this)) {
             showNote(NetworkWait.blockedReason(this) ?: "Waiting for internet…")
             NetworkWait.await(this, NETWORK_WAIT_MS)
         }
         if (store.pushToken.isNullOrBlank()) GatewayPush.refreshToken(this)
         while (true) {
+            // More SMS may arrive inside a wake-up while this is already running.
+            if (PushedJobs(this).all().isNotEmpty()) sendPushed()
             stayAwake()
             try {
                 // Without SMS permission nothing is collected (it would only sit on this phone);
@@ -289,6 +293,16 @@ class GatewayService : Service() {
 
     /** Sends the batch; returns true when the SIM had no signal (the rest go back for later). */
     private suspend fun sendBatch(token: String, jobs: List<SmsJob>): Boolean {
+        val results = sendJobs(jobs)
+        val noSignal = results.any { it.status == "retry" }
+        val delivered = SmsResults.drainDelivered().map { SmsResult(it, "delivered") }
+        reportSafely(token, results + delivered)
+        if (noSignal) _status.value = _status.value.copy(problem = results.lastOrNull { it.status == "retry" }?.error)
+        return noSignal
+    }
+
+    /** Sends SMS one by one from the SIM (no internet needed). After "no signal" the rest are marked for retry. */
+    private suspend fun sendJobs(jobs: List<SmsJob>): List<SmsResult> {
         val results = mutableListOf<SmsResult>()
         var noSignal = false
         holdWake {
@@ -314,11 +328,28 @@ class GatewayService : Service() {
                 if (i < jobs.lastIndex) delay(GAP_BETWEEN_SMS_MS)
             }
         }
-        val delivered = SmsResults.drainDelivered().map { SmsResult(it, "delivered") }
-        reportSafely(token, results + delivered)
-        if (noSignal) _status.value = _status.value.copy(problem = results.lastOrNull { it.status == "retry" }?.error)
-        return noSignal
+        return results
     }
+
+    /**
+     * SMS that came inside the wake-up are sent first, before anything needs the internet, so
+     * they go out even when the phone blocks this app's background internet. Results go to the
+     * outbox and are reported as soon as the website can be reached.
+     */
+    private suspend fun sendPushed(): Boolean = PushedJobs.sending.withLock {
+        val pushed = PushedJobs(this).all()
+        if (pushed.isEmpty() || !phone.smsAllowed()) return@withLock false
+        showNote("Sending ${pushed.size} SMS…")
+        val results = sendJobs(pushed)
+        ledger.queue(results)
+        PushedJobs(this).remove(pushed.map { it.id })
+        val sent = results.count { it.status == "sent" }
+        store.lastWakeResult = "Sent $sent of ${pushed.size} SMS from the wake-up" +
+            if (runCatching { pairingToken()?.let { ledger.flush(api, it) } == true }.getOrDefault(false)) " and reported them." else ". Results are reported when the internet works."
+        true
+    }
+
+    private fun pairingToken(): String? = store.pairing()?.token
 
     private suspend fun flushDelivered(token: String) {
         val delivered = SmsResults.drainDelivered()

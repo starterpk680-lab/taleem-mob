@@ -33,6 +33,7 @@ Facts about the other projects come from their READMEs and documentation (Dec 20
 | Diagnostics of why a phone does not send | partial | health endpoint, logs | dashboard heartbeat | ✓ last wake-up, blocked background internet, checklist per phone maker |
 | Phone-maker battery guidance (TECNO, Infinix, Xiaomi…) | ✓ | advice in docs | advice in docs | ✓ |
 | Background internet blocked (Data Saver) detection | ✗ | ✗ | ✗ | ✓ |
+| **Sends even when the phone blocks the app's internet** | ✗ | ✗ (push only wakes; messages are fetched over HTTP) | not documented | ✓ SMS travel inside the wake-up, encrypted |
 | End-to-end encryption of message content | — (content goes over HTTPS to the phone only; never through Google) | ✓ optional | ✗ | — (see note) |
 | Receive SMS / replies, webhooks | ✗ | ✓ | ✓ | ✗ (gap) |
 | MMS / data SMS | ✗ | ✓ | ✗ | ✗ (not needed by schools) |
@@ -64,10 +65,18 @@ Note on encryption: in competitors, E2E protects message text from **their own c
 - HTTPS-only network security config for the SMS app.
 - Sending hours (website setting, app shows "Night hours: N SMS wait until 7:00 AM"). No jobs and no wake-ups inside the window; the minute sweep wakes the phone when it ends. Tested, including windows that run past midnight.
 
+## Implemented: SMS inside the wake-up (19 Dec 2026)
+
+- **How it works:** the website puts up to 10 waiting SMS (as many as fit in about 3 KB) inside the Firebase wake-up, encrypted with AES-256-GCM using a key the phone made for itself (sent once over HTTPS, stored encrypted on both sides). Google carries only ciphertext.
+- **Why it matters:** pushes are delivered by Google Play services even when the phone blocks this app's background internet, and sending an SMS needs no internet. So the phone sends without anyone opening the app, and reports when the internet works.
+- **Claiming:** the SMS are claimed for that phone. If the push is lost or cannot be read, the normal job collection hands them out again after 2 minutes (the sent ledger prevents a second SMS). If Google rejects the push, they go straight back to the queue.
+- **Without a key** (older app versions): plain wake-ups as before.
+- **Still impossible for any app:** a phone that is switched off, or an app the phone maker has fully force-stopped. Android delivers nothing to a force-stopped app; only the auto-start step in the checklist prevents that.
+
 ## Remaining gaps (prioritised)
 
 1. **Replies from parents (incoming SMS).** Needs the `RECEIVE_SMS` permission, which Google Play restricts. The app is installed from our website, so this is possible, but parents' replies would need a place in the website (inbox). Decide product-wise first.
 2. **Message expiry.** An attendance alert that could not go out for a day is better not sent. Add an optional "do not send after N hours" per message type on the website.
-3. **Jobs inside the push** for phones whose background internet cannot be unblocked: the push would carry the SMS, so sending works even when the app's internet is blocked. This needs encryption (FCM passes through Google) and careful status handling, because reports would wait until the app is opened. Only worth it if schools hit this after following the checklist.
+3. ~~Jobs inside the push~~: done (see below).
 4. **Phones without Google Play services**: they need "Always on" today. A server-sent-events channel (as capcom6 has) is possible, but shared hosting limits long connections.
 5. **On-device send log** screen (last 50 SMS with status) for staff troubleshooting without the website.

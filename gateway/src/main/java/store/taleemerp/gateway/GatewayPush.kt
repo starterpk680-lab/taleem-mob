@@ -61,15 +61,32 @@ class GatewayMessagingService : FirebaseMessagingService() {
     }
 
     override fun onMessageReceived(message: RemoteMessage) {
-        if (message.data["type"] != "sms_wake") return
+        val type = message.data["type"]
+        if (type != "sms_wake" && type != "sms_jobs") return
         val store = GatewayStore(this)
         store.lastWakeAt = System.currentTimeMillis()
+        val high = message.priority == RemoteMessage.PRIORITY_HIGH
+        if (type == "sms_jobs") {
+            // The SMS themselves, encrypted with this phone's key: kept, then sent without needing internet.
+            val jobs = store.pushKey?.let { PushCrypto.open(it, message.data["n"], message.data["c"]) }
+            if (jobs != null && jobs.isNotEmpty() && PushedJobs(this).add(jobs)) {
+                if (high && GatewayService.wake(this, woken = true)) {
+                    store.lastWakeResult = "Received ${jobs.size} SMS. Sending…"
+                } else {
+                    store.lastWakeResult = "Received ${jobs.size} SMS; Android delayed sending to save battery."
+                    PushedWorker.runNow(this) // needs no internet
+                }
+                return
+            }
+            // Could not be read (e.g. a new key the website does not know yet): collect them over the internet.
+            store.lastWakeResult = "Received SMS that could not be read. Collecting them over the internet…"
+        }
         // Android lets a high-priority wake-up start sending at once. When it was lowered
         // (the phone saves battery hard), the urgent check-in sends instead.
-        if (message.priority == RemoteMessage.PRIORITY_HIGH && GatewayService.wake(this, woken = true)) {
-            store.lastWakeResult = "Received. Connecting to the school…"
+        if (high && GatewayService.wake(this, woken = true)) {
+            if (type == "sms_wake") store.lastWakeResult = "Received. Connecting to the school…"
         } else {
-            store.lastWakeResult = "Received, but Android delayed it to save battery. Allow the app to run in the background (Keep sending with the screen off)."
+            if (type == "sms_wake") store.lastWakeResult = "Received, but Android delayed it to save battery. Allow the app to run in the background (Keep sending with the screen off)."
             CheckInWorker.runNow(this)
         }
     }
