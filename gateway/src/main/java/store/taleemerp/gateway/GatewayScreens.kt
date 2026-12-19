@@ -243,6 +243,9 @@ fun StatusScreen(
     maker: String = android.os.Build.MANUFACTURER ?: "",
     /** "18 Dec, 10:17 pm · Answered in 3 s, nothing waiting." or null before the first wake-up. */
     lastWake: String? = null,
+    /** Data Saver lets this app use the internet in the background. */
+    backgroundData: Boolean = true,
+    onBackgroundData: () -> Unit = {},
 ) = Page {
     val colors = LocalTaleemColors.current
     val s = live.state
@@ -294,6 +297,7 @@ fun StatusScreen(
                 autostartDone = autostartDone, lockedDone = lockedDone,
                 onBattery = onBattery, onNotifications = onAllow, onAutostart = onAutostart,
                 onMarkAutostart = onMarkAutostart, onMarkLocked = onMarkLocked,
+                backgroundData = backgroundData, onBackgroundData = onBackgroundData,
             ),
         )
         RunModeCard(saver, alwaysOn, saverBlocked, onAlwaysOn)

@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
+import android.os.Build
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.resume
@@ -20,6 +21,34 @@ object NetworkWait {
         val caps = cm.getNetworkCapabilities(cm.activeNetwork ?: return false) ?: return false
         return caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
             caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }
+
+    /**
+     * Android's Data Saver blocks an app's internet whenever it is in the background, unless the
+     * app is allowed "unrestricted data". A woken SMS app then cannot collect SMS until opened.
+     */
+    fun backgroundDataAllowed(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 24) return true
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return true
+        return cm.restrictBackgroundStatus != ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
+    }
+
+    /** Why the internet is not reachable for this app right now, in plain words; null if not blocked. */
+    fun blockedReason(context: Context): String? {
+        if (!backgroundDataAllowed(context)) {
+            return "Data Saver is blocking the SMS app's internet in the background. Open the app → Keep this phone ready → Background internet → Allow."
+        }
+        val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null
+        // Android hides the network from an app it blocks (battery or data settings), while it still exists.
+        @Suppress("DEPRECATION")
+        val anyInternet = runCatching {
+            cm.allNetworks.any { n -> cm.getNetworkCapabilities(n)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true }
+        }.getOrDefault(false)
+        return if (cm.activeNetwork == null && anyInternet) {
+            "The phone is blocking the SMS app's internet in the background (battery or data settings). Allow background data for TaleemERP SMS."
+        } else {
+            null
+        }
     }
 
     /** Returns true as soon as the phone has working internet, false after [timeoutMs]. */

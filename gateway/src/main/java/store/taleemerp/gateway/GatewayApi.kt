@@ -38,6 +38,10 @@ data class Heartbeat(
     @SerialName("push_token") val pushToken: String? = null,
     /** "push" = sleeps and is woken for SMS (battery saver); "always" = stays awake. */
     @SerialName("wake_mode") val wakeMode: String? = null,
+    /** false = Data Saver / the phone's data settings block this app's internet in the background. */
+    @SerialName("bg_data") val backgroundData: Boolean? = null,
+    /** The last wake-up and what happened, as shown in the app. */
+    @SerialName("last_wake") val lastWake: String? = null,
 )
 
 @Serializable
