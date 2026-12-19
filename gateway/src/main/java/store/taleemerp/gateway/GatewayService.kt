@@ -188,7 +188,7 @@ class GatewayService : Service() {
         var failingSince = 0L
         var answered = false
         if (!NetworkWait.online(this)) {
-            showNote("Waiting for internet…")
+            showNote(NetworkWait.blockedReason(this) ?: "Waiting for internet…")
             NetworkWait.await(this, NETWORK_WAIT_MS)
         }
         if (store.pushToken.isNullOrBlank()) GatewayPush.refreshToken(this)
@@ -256,7 +256,7 @@ class GatewayService : Service() {
                 stopSelf()
                 return
             } catch (e: Exception) {
-                val why = e.message ?: "Could not reach the school."
+                val why = (if (e is GatewayError.NoInternet) NetworkWait.blockedReason(this) else null) ?: e.message ?: "Could not reach the school."
                 failures++
                 if (failingSince == 0L) failingSince = System.currentTimeMillis()
                 _status.value = _status.value.copy(problem = if (failures > 1) "$why (try $failures)" else why)

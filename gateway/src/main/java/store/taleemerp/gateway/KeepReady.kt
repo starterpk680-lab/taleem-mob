@@ -131,8 +131,11 @@ internal fun readySteps(
     onAutostart: () -> Unit = {},
     onMarkAutostart: (Boolean) -> Unit = {},
     onMarkLocked: (Boolean) -> Unit = {},
+    backgroundData: Boolean = true,
+    onBackgroundData: () -> Unit = {},
 ): List<ReadyStep> = buildList {
     add(ReadyStep("No battery limits", "Android may not stop TaleemERP SMS to save battery.", batteryFree, if (batteryFree) null else "Allow", onBattery))
+    add(ReadyStep("Background internet", "Data Saver is on and blocks TaleemERP SMS from the internet while it is in the background, so it wakes up but cannot collect SMS. Allow \"Unrestricted data\" (or \"Background data\") for it.", backgroundData, if (backgroundData) null else "Allow", onBackgroundData))
     add(ReadyStep("Notifications allowed", "Android keeps an app working in the background when its small notification may show.", notifications, if (notifications) null else "Allow", onNotifications))
     if (MakerSettings.hasScreen(maker)) {
         val (label, steps) = ScreenOffSteps.forMaker(maker)

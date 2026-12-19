@@ -188,6 +188,8 @@ class MainActivity : ComponentActivity() {
                         onMarkAutostart = { store.autostartDone = it; refresh++ },
                         onMarkLocked = { store.lockedDone = it; refresh++ },
                         lastWake = GatewayText.lastWake(store.lastWakeAt, store.lastWakeResult),
+                        backgroundData = remember(refresh, live) { NetworkWait.backgroundDataAllowed(this@MainActivity) },
+                        onBackgroundData = { openBackgroundData() },
                         onAlwaysOn = { on ->
                             store.alwaysOn = on
                             refresh++
@@ -237,6 +239,16 @@ class MainActivity : ComponentActivity() {
 
     private fun openAppInfo() {
         runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
+    }
+
+    /** Data Saver exception ("Unrestricted data") for this app; App info if that screen is missing. */
+    private fun openBackgroundData() {
+        val pkg = Uri.parse("package:$packageName")
+        val tries = buildList {
+            if (Build.VERSION.SDK_INT >= 24) add(Intent(Settings.ACTION_IGNORE_BACKGROUND_DATA_RESTRICTIONS_SETTINGS, pkg))
+            add(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg))
+        }
+        tries.firstOrNull { runCatching { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess }
     }
 
     private fun batteryFree(): Boolean = Build.VERSION.SDK_INT < 23 || getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName) == true
