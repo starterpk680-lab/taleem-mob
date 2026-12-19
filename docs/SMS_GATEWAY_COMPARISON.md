@@ -1,0 +1,73 @@
+# TaleemERP SMS phone app vs. open-source Android SMS gateways
+
+Living document. Update the "Implemented" and "Remaining gaps" sections whenever the gateway changes.
+Last reviewed: 19 Dec 2026.
+
+## Projects compared
+
+| | **TaleemERP SMS** (`:gateway`) | **SMS Gateway for Android** (capcom6/android-sms-gateway + android-sms-gateway/server) | **textbee** |
+|---|---|---|---|
+| Purpose | One school's own phone sends its SMS (alerts, fee reminders) | General-purpose gateway with a public API | General-purpose gateway with dashboard and API |
+| License | Proprietary (ours) | Apache-2.0 | MIT |
+| Android app | Kotlin, Jetpack Compose, OkHttp, kotlinx.serialization, WorkManager, Firebase Messaging | Kotlin, Ktor (local server), Room, Firebase | Kotlin, Jetpack Compose, WorkManager |
+| Min / target Android | 5.0 (API 21) / 16 (API 36) | 5.0 | 7.0 |
+| Server | Our Laravel app (MariaDB, no Redis, no workers, shared hosting) | Go + MySQL/MariaDB + Redis, separate worker, Docker/Helm | NestJS + MongoDB + Redis (BullMQ), Docker |
+| How the phone gets work | Silent high-priority push wakes the phone; it fetches jobs over HTTPS. 15-minute check-in as backup. "Always on" mode polls. | Push (FCM) or server-sent events wake the phone; it fetches messages over HTTP. 15-minute polling as backup. | Push (FCM) to the phone, which reports states back |
+| Pairing | 8-digit code / QR from the school's settings; per-phone key stored with Android Keystore | Username/password (local) or account (cloud) | API key / QR |
+
+Facts about the other projects come from their READMEs and documentation (Dec 2026); nothing was copied from them.
+
+## Feature comparison
+
+| Feature | Ours (before) | capcom6 | textbee | Ours (now) |
+|---|---|---|---|---|
+| Multi-part (long / Urdu) SMS | ✓ `divideMessage` + multipart | ✓ | ✓ | ✓ |
+| Choose SIM (dual SIM) | ✓ per phone | ✓ | ✓ | ✓ |
+| Sent / delivered / failed reports | ✓ | ✓ | ✓ | ✓ |
+| Daily limit per phone, gap between SMS | ✓ (2.5 s gap) | ✓ rate limit per period, delay setting | ✓ paced bulk | ✓ |
+| Several phones per school | ✓ | ✓ | ✓ | ✓ |
+| Wake-up by push, sleep otherwise | ✓ | ✓ | ✓ | ✓ |
+| **Never sends the same SMS twice** | ✗ a failed report was dropped and the SMS re-queued after 10 min | not documented | not documented | ✓ outbox + sent ledger + late-report acceptance |
+| **Results survive a bad connection** | ✗ 4 tries, then lost | keeps messages in a local Room database | not documented | ✓ persistent outbox |
+| **Working / sending hours** | ✗ | ✓ "working hours" | ✗ | ✓ "Do not send at night" |
+| Diagnostics of why a phone does not send | partial | health endpoint, logs | dashboard heartbeat | ✓ last wake-up, blocked background internet, checklist per phone maker |
+| Phone-maker battery guidance (TECNO, Infinix, Xiaomi…) | ✓ | advice in docs | advice in docs | ✓ |
+| Background internet blocked (Data Saver) detection | ✗ | ✗ | ✗ | ✓ |
+| End-to-end encryption of message content | — (content goes over HTTPS to the phone only; never through Google) | ✓ optional | ✗ | — (see note) |
+| Receive SMS / replies, webhooks | ✗ | ✓ | ✓ | ✗ (gap) |
+| MMS / data SMS | ✗ | ✓ | ✗ | ✗ (not needed by schools) |
+| Local LAN server on the phone | ✗ | ✓ | ✗ | ✗ (not needed: the school's website is online) |
+| Scheduled send / cancel queued | website side (cancel batch) | ✓ | ✓ scheduled | website side |
+| SSE fallback without Google Play services | ✗ ("Always on" polling instead) | ✓ | ✗ | ✗ ("Always on" polling) |
+
+Note on encryption: in competitors, E2E protects message text from **their own cloud server**. In TaleemERP the server is the school's own system, which writes the SMS, so E2E between them adds nothing. Wake-up pushes carry no message content, only `{"type":"sms_wake"}`.
+
+## Audit findings (19 Dec 2026)
+
+| # | Severity | Finding | Status |
+|---|---|---|---|
+| 1 | **High** | A report that failed 4 times was dropped (only "delivered" was kept). The website re-queued unconfirmed SMS after 10 minutes and the parent got the same SMS twice. | Fixed: `DeliveryLedger` outbox; website waits 30 min and accepts late reports |
+| 2 | **High** | If the same SMS was handed out again, the phone sent it again. | Fixed: sent ledger (7 days) answers "sent" without texting |
+| 3 | Medium | After hours of Doze the first call ran before the internet was back; stuck on "Starting…". | Fixed earlier (PR #31): wait for network, fast retries |
+| 4 | Medium | Background internet blocked by Data Saver / phone settings looked like "Connecting" forever. | Fixed earlier (PR #32): detected, shown in the app and on the website, one-tap fix |
+| 5 | Low | No sending hours: a phone coming online at night sent the backlog at night. | Fixed: optional sending hours |
+| 6 | Low | 15-minute check-in cancelled by some phone makers while asleep. | Fixed earlier: re-scheduled on every wake |
+| — | OK | PendingIntents are explicit, `FLAG_IMMUTABLE` / `FLAG_ONE_SHOT`; receivers not exported; Android 14+ rules met. | — |
+| 7 | Low | The SMS app had no network security config: Android 9+ blocks plain HTTP by default, but Android 5–8 would allow it. (The app only uses an https address, so no live risk.) | Fixed: HTTPS-only config like the main app; debug builds may reach a local test server |
+| — | OK | Key encrypted with the Keystore (RSA fallback on Android 5); backups disabled; pairing rate-limited (10/min). | — |
+| — | OK | Foreground service type `specialUse` with subtype property (Android 14+). | — |
+
+## Implemented in this round
+
+- `DeliveryLedger` (app): persistent outbox of results, flushed before every job request and by the background check-in; sent ledger so an SMS is never texted twice. Unit-tested.
+- Website: unconfirmed SMS re-queued after 30 minutes (was 10). A late "sent"/"delivered" report for an SMS that was put back in the queue counts it as sent, but only for this school's own messages that no other phone has taken. Tested, including across schools.
+- HTTPS-only network security config for the SMS app.
+- Sending hours (website setting, app shows "Night hours: N SMS wait until 7:00 AM"). No jobs and no wake-ups inside the window; the minute sweep wakes the phone when it ends. Tested, including windows that run past midnight.
+
+## Remaining gaps (prioritised)
+
+1. **Replies from parents (incoming SMS).** Needs the `RECEIVE_SMS` permission, which Google Play restricts. The app is installed from our website, so this is possible, but parents' replies would need a place in the website (inbox). Decide product-wise first.
+2. **Message expiry.** An attendance alert that could not go out for a day is better not sent. Add an optional "do not send after N hours" per message type on the website.
+3. **Jobs inside the push** for phones whose background internet cannot be unblocked: the push would carry the SMS, so sending works even when the app's internet is blocked. This needs encryption (FCM passes through Google) and careful status handling, because reports would wait until the app is opened. Only worth it if schools hit this after following the checklist.
+4. **Phones without Google Play services**: they need "Always on" today. A server-sent-events channel (as capcom6 has) is possible, but shared hosting limits long connections.
+5. **On-device send log** screen (last 50 SMS with status) for staff troubleshooting without the website.

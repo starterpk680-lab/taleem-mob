@@ -126,6 +126,7 @@ class GatewayService : Service() {
     private lateinit var store: GatewayStore
     private lateinit var phone: PhoneInfo
     private lateinit var sender: SmsSender
+    private val ledger by lazy { DeliveryLedger(this) }
     private val api by lazy { GatewayApi(BuildConfig.API_BASE_URL, address = ServerAddress.get(this, BuildConfig.API_BASE_URL)) }
     private var wake: PowerManager.WakeLock? = null
     private var awake: PowerManager.WakeLock? = null
@@ -216,6 +217,8 @@ class GatewayService : Service() {
                     lastBeat = System.currentTimeMillis()
                     update(s, null)
                 }
+                // Reports kept from a bad connection go first, so the website never re-queues an SMS that was sent.
+                if (ledger.pending().isNotEmpty()) runCatching { ledger.flush(api, token) }
                 val r = api.jobs(token, limit = 10)
                 update(r.state, null)
                 if (woken && !answered) {
@@ -294,7 +297,13 @@ class GatewayService : Service() {
                     results += SmsResult(job.id, "retry", "No mobile signal on the SIM.")
                     continue
                 }
+                // Handed out again (its earlier report was late): never text the parent twice.
+                if (ledger.alreadySent(job.id)) {
+                    results += SmsResult(job.id, "sent")
+                    continue
+                }
                 val res = sender.send(job)
+                if (res.status == "sent") ledger.markSent(job.id)
                 results += res
                 when (res.status) {
                     "sent" -> _status.value = _status.value.copy(sentHere = _status.value.sentHere + 1)
@@ -316,20 +325,21 @@ class GatewayService : Service() {
         if (delivered.isNotEmpty()) reportSafely(token, delivered.map { SmsResult(it, "delivered") })
     }
 
-    /** A report that fails is tried again a few times; anything left is put back on the website after 10 minutes. */
+    /**
+     * Results go into the phone's outbox first, then to the website. Anything the website has
+     * not confirmed stays in the outbox and is sent on the next contact, so it is never lost.
+     */
     private suspend fun reportSafely(token: String, results: List<SmsResult>) {
-        if (results.isEmpty()) return
-        repeat(4) { attempt ->
+        ledger.queue(results)
+        repeat(3) { attempt ->
             try {
-                results.chunked(100).forEach { api.report(token, it) }
-                return
+                if (ledger.flush(api, token)) return
             } catch (e: GatewayError.Disconnected) {
                 throw e
             } catch (_: Exception) {
                 delay(5_000L * (attempt + 1))
             }
         }
-        results.filter { it.status == "delivered" }.forEach { SmsResults.delivered.add(it.id) }
     }
 
     private fun update(s: GatewayState, problem: String?) {
@@ -433,6 +443,8 @@ object GatewayText {
 
     fun summary(s: GatewayState?, sentHere: Int): String = when {
         s == null -> "Connecting to the school…"
+        s.quietUntil != null && s.waiting > 0 -> "Night hours: ${s.waiting} SMS wait until ${s.quietUntil} · ${s.sentToday} of ${s.dailyLimit} sent today"
+        s.quietUntil != null -> "Night hours until ${s.quietUntil} · ${s.sentToday} of ${s.dailyLimit} sent today"
         s.waiting > 0 -> "Sending… ${s.waiting} waiting · ${s.sentToday} of ${s.dailyLimit} sent today"
         else -> "Ready · ${s.sentToday} of ${s.dailyLimit} sent today"
     }
