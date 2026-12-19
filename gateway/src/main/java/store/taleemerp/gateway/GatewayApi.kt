@@ -57,6 +57,8 @@ data class GatewayState(
     @SerialName("poll_seconds") val pollSeconds: Int = 30,
     /** The website can wake this phone with a push (Firebase is set up on the website). */
     @SerialName("can_wake") val canWake: Boolean = false,
+    /** Outside the school's sending hours (no SMS at night): when they start, e.g. "7:00 AM". */
+    @SerialName("quiet_until_label") val quietUntil: String? = null,
 )
 
 @Serializable data class SmsJob(val id: Long, val to: String, val body: String, val segments: Int = 1, @SerialName("sim_slot") val simSlot: Int? = null)

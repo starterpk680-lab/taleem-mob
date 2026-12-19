@@ -102,4 +102,11 @@ class GatewayLogicTest {
         assertEquals("18 Dec, 10:17 PM · Answered in 3 s, nothing waiting.", GatewayText.lastWake(at, "Answered in 3 s, nothing waiting.", pk))
         assertEquals("18 Dec, 10:17 PM", GatewayText.lastWake(at, "", pk))
     }
+
+    @Test fun night_hours_are_explained_in_the_notice() {
+        val night = GatewayState(waiting = 3, sentToday = 10, dailyLimit = 200, quietUntil = "7:00 AM")
+        assertEquals("Night hours: 3 SMS wait until 7:00 AM · 10 of 200 sent today", GatewayText.summary(night, 0))
+        assertEquals("Night hours until 7:00 AM · 10 of 200 sent today", GatewayText.summary(night.copy(waiting = 0), 0))
+        assertEquals("Ready · 10 of 200 sent today", GatewayText.summary(night.copy(waiting = 0, quietUntil = null), 0))
+    }
 }

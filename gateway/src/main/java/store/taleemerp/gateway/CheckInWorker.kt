@@ -67,6 +67,8 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         return try {
             val s = api.heartbeat(pairing.token, phone.heartbeat(store))
             store.serverCanWake = s.canWake
+            // Reports kept from an earlier bad connection (see DeliveryLedger).
+            runCatching { DeliveryLedger(ctx).flush(api, pairing.token) }
             // Always on: make sure the sending service is running.
             if (!store.saver) {
                 if (!GatewayService.status.value.running) runCatching { GatewayService.start(ctx) }
@@ -88,12 +90,18 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
     private suspend fun sendNow(api: GatewayApi, token: String, phone: PhoneInfo) {
         val sender = SmsSender(applicationContext, phone)
+        val ledger = DeliveryLedger(applicationContext)
         repeat(3) {
             val r = api.jobs(token, limit = 10)
             if (r.jobs.isEmpty()) return
             val results = mutableListOf<SmsResult>()
             for ((i, job) in r.jobs.withIndex()) {
+                if (ledger.alreadySent(job.id)) {
+                    results += SmsResult(job.id, "sent")
+                    continue
+                }
                 val res = sender.send(job)
+                if (res.status == "sent") ledger.markSent(job.id)
                 results += res
                 if (res.status == "retry") {
                     r.jobs.drop(i + 1).forEach { results += SmsResult(it.id, "retry", "No mobile signal on the SIM.") }
@@ -102,7 +110,8 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 if (i < r.jobs.lastIndex) delay(2_500L)
             }
             delay(3_000L) // let delivery reports arrive
-            api.report(token, results + SmsResults.drainDelivered().map { SmsResult(it, "delivered") })
+            ledger.queue(results + SmsResults.drainDelivered().map { SmsResult(it, "delivered") })
+            ledger.flush(api, token)
             if (results.any { it.status == "retry" }) return
         }
     }
