@@ -613,7 +613,7 @@ fun MoreMenu(items: List<NavItem>, selected: String, badges: Map<String, Int>, u
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         // Profile card
-        TCard(onClick = { onSelect("profile") }, padding = PaddingValues(16.dp), color = Tk.Navy900, borderColor = Tk.Navy900, shape = RoundedCornerShape(20.dp)) {
+        TCard(onClick = { onSelect("profile") }, padding = PaddingValues(16.dp), color = store.taleemerp.core.designsystem.LocalTaleemColors.current.hero, borderColor = store.taleemerp.core.designsystem.LocalTaleemColors.current.hero, shape = RoundedCornerShape(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(Modifier.size(54.dp).clip(CircleShape).background(Tk.Green600), contentAlignment = Alignment.Center) {
                     Text(

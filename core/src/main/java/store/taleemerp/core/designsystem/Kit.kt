@@ -44,6 +44,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -125,29 +126,62 @@ fun RowDivider(modifier: Modifier = Modifier) {
 }
 
 /**
- * P-Hero: navy with a faint 22dp grid and a teal glow in the top-right corner.
- * White text by default.
+ * P-Hero: deep green with a soft light in the top-right, a warm lamp glow at the bottom-right
+ * and a very faint 22dp grid. White text by default. [lamp] draws a small desk lamp on the right
+ * (home screens), like the 2026 design concept.
  */
 @Composable
-fun Hero(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(20.dp), shape: RoundedCornerShape = RoundedCornerShape(20.dp), content: @Composable ColumnScope.() -> Unit) {
-    val navy = LocalTaleemColors.current.hero
+fun Hero(
+    modifier: Modifier = Modifier,
+    padding: PaddingValues = PaddingValues(20.dp),
+    shape: RoundedCornerShape = RoundedCornerShape(20.dp),
+    lamp: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val base = LocalTaleemColors.current.hero
     val grid = with(LocalDensity.current) { 22.dp.toPx() }
-    Column(
-        modifier
-            .clip(shape)
-            .background(navy)
-            .drawBehind {
-                if (size.width > 1f) drawRect(Brush.radialGradient(listOf(Tk.HeroGlow, navy.copy(alpha = 0f)), center = Offset(size.width, 0f), radius = size.width * 0.9f))
-                val line = Color.White.copy(alpha = 0.035f)
+    Box(modifier.clip(shape).background(base)) {
+        Box(
+            Modifier.matchParentSize().drawBehind {
+                if (size.width > 1f) {
+                    drawRect(Brush.radialGradient(listOf(Tk.ForestGlow.copy(alpha = 0.75f), base.copy(alpha = 0f)), center = Offset(size.width, 0f), radius = size.width * 0.85f))
+                    drawRect(Brush.radialGradient(listOf(Tk.LampGlow.copy(alpha = if (lamp) 0.20f else 0.08f), base.copy(alpha = 0f)), center = Offset(size.width * 0.92f, size.height * 0.95f), radius = size.width * 0.55f))
+                }
+                val line = Color.White.copy(alpha = 0.025f)
                 var x = 0f
                 while (x < size.width) { drawLine(line, Offset(x, 0f), Offset(x, size.height), 1f); x += grid }
                 var y = 0f
                 while (y < size.height) { drawLine(line, Offset(0f, y), Offset(size.width, y), 1f); y += grid }
-            }
-            .padding(padding),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        CompositionLocalProvider(LocalContentColor provides Color.White) { content() }
+            },
+        )
+        if (lamp) LampArt(Modifier.align(Alignment.BottomEnd).padding(end = 14.dp, bottom = 10.dp).size(width = 64.dp, height = 84.dp))
+        Column(
+            Modifier.fillMaxWidth().padding(padding).then(if (lamp) Modifier.padding(end = 56.dp) else Modifier),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            CompositionLocalProvider(LocalContentColor provides Color.White) { content() }
+        }
+    }
+}
+
+/** A small desk lamp with a warm glow, drawn in code (no image file). Decorative only. */
+@Composable
+fun LampArt(modifier: Modifier = Modifier) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        // Glow under the shade.
+        drawCircle(Brush.radialGradient(listOf(Tk.LampGlow.copy(alpha = 0.55f), Tk.LampGlow.copy(alpha = 0f)), center = Offset(w * 0.5f, h * 0.48f), radius = w * 0.62f), radius = w * 0.62f, center = Offset(w * 0.5f, h * 0.48f))
+        // Shade (trapezoid).
+        val shade = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.30f, h * 0.10f); lineTo(w * 0.70f, h * 0.10f); lineTo(w * 0.88f, h * 0.42f); lineTo(w * 0.12f, h * 0.42f); close()
+        }
+        drawPath(shade, Brush.verticalGradient(listOf(Color(0xFFF7D58C), Color(0xFFE0A63E)), startY = h * 0.10f, endY = h * 0.42f))
+        drawLine(Color(0xFFFFF1CC).copy(alpha = 0.7f), Offset(w * 0.13f, h * 0.42f), Offset(w * 0.87f, h * 0.42f), strokeWidth = w * 0.025f)
+        // Stem and base.
+        val metal = Color(0xFF2A1F14)
+        drawLine(metal, Offset(w * 0.5f, h * 0.42f), Offset(w * 0.5f, h * 0.86f), strokeWidth = w * 0.06f)
+        drawRoundRect(metal, topLeft = Offset(w * 0.28f, h * 0.86f), size = androidx.compose.ui.geometry.Size(w * 0.44f, h * 0.07f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.04f))
     }
 }
 
@@ -192,25 +226,38 @@ fun GoldProgress(fraction: Float, modifier: Modifier = Modifier) {
     }
 }
 
-/** Quick action tile: 54dp white square, green icon, label below. */
+/**
+ * Quick action tile: a white card with a light-green icon box and the label under it
+ * (2026 concept). Use 4 in a row on home screens.
+ */
 @Composable
-fun QuickTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun QuickTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, badge: Int = 0) {
     val interaction = remember { MutableInteractionSource() }
     val c = LocalTaleemColors.current
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier
             .pressable(interaction)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, c.border, shape)
             .clickable(interaction, androidx.compose.material3.ripple(bounded = true), role = Role.Button, onClick = onClick)
-            .padding(vertical = 4.dp),
+            .padding(horizontal = 4.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        Box(
-            Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp, c.border, RoundedCornerShape(16.dp)),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp)) }
-        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium), color = c.text2, textAlign = TextAlign.Center, maxLines = 2)
+        Box {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(13.dp)).background(c.successBg), contentAlignment = Alignment.Center) {
+                Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            }
+            if (badge > 0) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).offset(x = 6.dp, y = (-5).dp).sizeIn(minWidth = 18.dp, minHeight = 18.dp).clip(CircleShape).background(c.dot).padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Text(if (badge > 99) "99+" else badge.toString(), color = Color.White, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)) }
+            }
+        }
+        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = c.text2, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -263,19 +310,132 @@ fun Pill(text: String, tone: PillTone, modifier: Modifier = Modifier) {
     }
 }
 
-/** P-Chips: horizontally scrolling pills; the selected one fills navy (smoothly). */
+/**
+ * Overview tile (2026 concept): tinted icon on top, big number, short label under it.
+ * Several sit side by side in a row; [caption] is an optional small line ("+1 this week").
+ */
 @Composable
-fun <T> ChipRow(items: List<T>, selected: T?, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier, contentPadding: Dp = 0.dp) {
+fun OverviewTile(
+    value: String,
+    label: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    tint: Color = MaterialTheme.colorScheme.primary,
+    tintBg: Color = LocalTaleemColors.current.successBg,
+    caption: String? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    TCard(modifier, onClick = onClick, padding = PaddingValues(horizontal = 10.dp, vertical = 12.dp), spacing = 4.dp) {
+        IconChip(icon, tint, tintBg, size = 32.dp, iconSize = 17.dp)
+        Spacer(Modifier.height(2.dp))
+        Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp, lineHeight = 14.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        if (caption != null) Text(caption, style = MaterialTheme.typography.labelSmall, color = LocalTaleemColors.current.success, maxLines = 1)
+    }
+}
+
+/**
+ * List card (2026 concept): tinted icon (or any [leading]), bold title, up to two grey lines,
+ * a status pill on the right and an arrow when it opens something.
+ */
+@Composable
+fun ListCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    lines: List<String> = emptyList(),
+    icon: ImageVector? = null,
+    tint: Color = MaterialTheme.colorScheme.primary,
+    tintBg: Color = LocalTaleemColors.current.successBg,
+    leading: (@Composable () -> Unit)? = null,
+    pill: Pair<String, PillTone>? = null,
+    trailing: (@Composable () -> Unit)? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    TCard(modifier.fillMaxWidth(), onClick = onClick, padding = PaddingValues(horizontal = 14.dp, vertical = 13.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            when {
+                leading != null -> leading()
+                icon != null -> IconChip(icon, tint, tintBg, size = 44.dp, iconSize = 22.dp)
+            }
+            Column(Modifier.weight(1f).labelColumn(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                lines.take(2).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (pill != null) Pill(pill.first, pill.second)
+                trailing?.invoke()
+            }
+            if (onClick != null) Icon(Icons.Outlined.ChevronRight, null, tint = LocalTaleemColors.current.subtle, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/**
+ * Notice banner (2026 concept): soft tinted strip with a round icon, e.g.
+ * "2 fee vouchers are due this week." [action] adds a text button on the right.
+ */
+@Composable
+fun NoticeBanner(
+    text: String,
+    modifier: Modifier = Modifier,
+    tone: PillTone = PillTone.Warn,
+    icon: ImageVector = Icons.Outlined.Info,
+    action: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    val c = LocalTaleemColors.current
+    val (bg, fg, border) = when (tone) {
+        PillTone.Good -> Triple(c.successBg, c.success, c.successBorder)
+        PillTone.Warn -> Triple(c.warningBg, c.warning, c.warningBorder)
+        PillTone.Bad -> Triple(c.dangerBg, c.danger, c.dangerBorder)
+        PillTone.Info -> Triple(c.blueBg, c.blue, c.blueBg)
+        PillTone.Muted -> Triple(c.track, MaterialTheme.colorScheme.onSurfaceVariant, c.border)
+    }
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier.fillMaxWidth().clip(shape).background(bg).border(1.dp, border, shape).padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(Modifier.size(30.dp).clip(CircleShape).background(fg), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = if (c.dark) MaterialTheme.colorScheme.background else Color.White, modifier = Modifier.size(17.dp))
+        }
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+        if (action != null && onAction != null) {
+            Text(
+                action,
+                style = MaterialTheme.typography.labelLarge,
+                color = fg,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onAction).padding(horizontal = 8.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+/**
+ * P-Chips: horizontally scrolling pills; the selected one fills green (smoothly).
+ * [count] adds the number in brackets, e.g. "Pending (2)"; null = no number.
+ */
+@Composable
+fun <T> ChipRow(
+    items: List<T>,
+    selected: T?,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: Dp = 0.dp,
+    count: ((T) -> Int?)? = null,
+) {
     Row(
         modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = contentPadding),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        items.forEach { item -> SelectChip(label(item), item == selected) { onSelect(item) } }
+        items.forEach { item -> SelectChip(label(item), item == selected, count = count?.invoke(item)) { onSelect(item) } }
     }
 }
 
 @Composable
-fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit) {
+fun SelectChip(text: String, selected: Boolean, count: Int? = null, onClick: () -> Unit) {
     val c = LocalTaleemColors.current
     val bg by animateColorAsState(if (selected) c.selected else MaterialTheme.colorScheme.surface, tween(180), label = "chipBg")
     val fg by animateColorAsState(if (selected) c.onSelected else c.text2, tween(180), label = "chipFg")
@@ -292,7 +452,7 @@ fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit) {
             .semantics { this.selected = selected }
             .padding(horizontal = 14.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
-    ) { Text(text, color = fg, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+    ) { Text(if (count != null) "$text ($count)" else text, color = fg, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
 }
 
 enum class MarkKind { Good, Bad, Warn, Info }

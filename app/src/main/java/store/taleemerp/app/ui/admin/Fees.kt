@@ -582,7 +582,7 @@ private fun WrapChips(keys: List<String>, selected: String, label: (String) -> S
                 selected = k == selected, onClick = { onSelect(k) }, label = { Text(label(k)) },
                 shape = RoundedCornerShape(50),
                 colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = store.taleemerp.core.designsystem.Tk.Navy900, selectedLabelColor = Color.White,
+                    selectedContainerColor = store.taleemerp.core.designsystem.LocalTaleemColors.current.selected, selectedLabelColor = Color.White,
                 ),
                 modifier = Modifier.heightIn(min = 40.dp),
             )
@@ -609,7 +609,7 @@ fun ReceiptsScreen(s: ReceiptsState, c: FeeActions, onBack: () -> Unit) {
             SearchField(s.search, { c.receiptFilter(search = it) }, "Receipt no., student or admission no.")
             ChipRow(listOf(0, 1), s.range, { if (it == 0) "Today" else "This month" }, { c.receiptFilter(range = it) })
             s.page?.let { p ->
-                TCard(Modifier.fillMaxWidth(), padding = PaddingValues(16.dp), spacing = 4.dp, color = store.taleemerp.core.designsystem.Tk.Navy900, borderColor = store.taleemerp.core.designsystem.Tk.Navy900) {
+                TCard(Modifier.fillMaxWidth(), padding = PaddingValues(16.dp), spacing = 4.dp, color = store.taleemerp.core.designsystem.LocalTaleemColors.current.hero, borderColor = store.taleemerp.core.designsystem.LocalTaleemColors.current.hero) {
                     Text(if (s.range == 0) "Received today" else "Received this month", color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall)
                     Text(Formats.money(p.totals.amount), color = Color.White, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
                     Text("${p.totals.count} ${if (p.totals.count == 1) "receipt" else "receipts"}" + (if (p.totals.discount > 0) " · discount ${Formats.money(p.totals.discount)}" else ""), color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall)
@@ -687,7 +687,7 @@ fun ExpensesScreen(s: ExpensesState, c: FeeActions, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             ChipRow(listOf(0, 1), s.range, { if (it == 0) "This month" else "Last month" }, { c.loadExpenses(range = it) })
             s.page?.let { p ->
-                TCard(Modifier.fillMaxWidth(), padding = PaddingValues(16.dp), spacing = 4.dp, color = store.taleemerp.core.designsystem.Tk.Navy900, borderColor = store.taleemerp.core.designsystem.Tk.Navy900) {
+                TCard(Modifier.fillMaxWidth(), padding = PaddingValues(16.dp), spacing = 4.dp, color = store.taleemerp.core.designsystem.LocalTaleemColors.current.hero, borderColor = store.taleemerp.core.designsystem.LocalTaleemColors.current.hero) {
                     Text("Spent", color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall)
                     Text(Formats.money(p.totals.approved), color = Color.White, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
                     if (p.totals.pending > 0) Text("${Formats.money(p.totals.pending)} waiting for approval", color = store.taleemerp.core.designsystem.Tk.Gold400, style = MaterialTheme.typography.bodySmall)

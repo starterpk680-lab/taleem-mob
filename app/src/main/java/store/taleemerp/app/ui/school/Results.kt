@@ -79,7 +79,7 @@ fun ExamResultsScreen(
             else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (p.classes.size > 1) ChipRow(p.classes.map { it.id }, p.classId, { id -> p.classes.first { it.id == id }.name }, onClass)
                 val sm = p.summary
-                TCard(Modifier.fillMaxWidth(), padding = PaddingValues(16.dp), spacing = 6.dp, color = Tk.Navy900, borderColor = Tk.Navy900) {
+                TCard(Modifier.fillMaxWidth(), padding = PaddingValues(16.dp), spacing = 6.dp, color = store.taleemerp.core.designsystem.LocalTaleemColors.current.hero, borderColor = store.taleemerp.core.designsystem.LocalTaleemColors.current.hero) {
                     if (sm.students == 0) {
                         Text("No results yet", color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
                         Text("Enter the marks, then tap Calculate results.", color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall)

@@ -62,6 +62,11 @@ object Tk {
     val Blue50 = Color(0xFFE7F0FB)
     val NotifDot = Color(0xFFE85D4A)
     val HeroGlow = Color(0xFF0F3B33)
+    // Deep green header (2026 refresh): the website's green, darkened, with a warm lamp glow.
+    val Forest900 = Color(0xFF15372F)
+    val Forest950 = Color(0xFF0E2822)
+    val ForestGlow = Color(0xFF2B6152)
+    val LampGlow = Color(0xFFF2C46B)
 
     // Dark mode
     val DarkBg = Color(0xFF0A101D)
@@ -187,10 +192,10 @@ data class TaleemColors(
     val dark: Boolean = false,
 )
 
-private val LightExtra = TaleemColors(success = Tk.Green600, warning = Tk.Amber700, hero = Tk.Navy900, onHero = Color.White)
+private val LightExtra = TaleemColors(success = Tk.Green600, warning = Tk.Amber700, hero = Tk.Forest900, onHero = Color.White, selected = Tk.Green600)
 
 private val DarkExtra = TaleemColors(
-    success = Tk.Green300, warning = Color(0xFFE9B949), hero = Color(0xFF0A1220), onHero = Color.White,
+    success = Tk.Green300, warning = Color(0xFFE9B949), hero = Tk.Forest950, onHero = Color.White,
     successBg = Color(0xFF143D2E), successBorder = Color(0xFF1F5C44),
     warningBg = Color(0xFF3A2C0E), warningBorder = Color(0xFF6B5216),
     danger = Color(0xFFF07A66), dangerBg = Color(0xFF3B1A16), dangerBorder = Color(0xFF6E2C22),
