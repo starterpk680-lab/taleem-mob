@@ -74,6 +74,18 @@ jobs:
           git -c user.name="TaleemERP CI" -c user.email="ci@taleemerp.store" commit -qm "Screenshots for ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
           git push -fq "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" screenshots
 
+      # Pull requests from this repository: the same screenshots on the `screenshots-preview` branch
+      # (overwritten by every pull request build), so a change can be looked at before merging.
+      - name: Publish screenshots (pull request preview)
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && hashFiles('app/screenshots/*.png') != ''
+        run: |
+          cd app/screenshots
+          git init -q
+          git checkout -q -b screenshots-preview
+          git add .
+          git -c user.name="TaleemERP CI" -c user.email="ci@taleemerp.store" commit -qm "Preview screenshots for PR #${{ github.event.pull_request.number }} (${GITHUB_HEAD_REF})"
+          git push -fq "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" screenshots-preview
+
       # Pull requests: the same screenshots as a downloadable artifact, to review a change before merging.
       - name: Upload screenshots (pull request)
         if: github.event_name == 'pull_request' && hashFiles('app/screenshots/*.png') != ''
