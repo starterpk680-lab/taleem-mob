@@ -541,6 +541,17 @@ fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, o
         BoxWithConstraints(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(66.dp)) {
             val w = maxWidth / tabs.size.coerceAtLeast(1)
             val pillWidth = minOf(58.dp, w - 8.dp)
+            // One label size for every tab: the largest at which the longest label still fits.
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val base = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+            val labelSize = remember(tabs.map { it.label }, w, labelMax, labelMin) {
+                val room = with(density) { (w - 6.dp).toPx() }
+                var size = labelMax
+                while (size > labelMin && tabs.any { measurer.measure(it.label, base.copy(fontSize = size.sp), maxLines = 1).size.width > room }) size -= 0.25f
+                size
+            }
+            val labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = labelSize.sp)
             val x by animateDpAsState(w * index, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "tabPill")
             // Gliding pill behind the active icon.
             Box(Modifier.offset(x = x + (w - pillWidth) / 2, y = 9.dp).size(width = pillWidth, height = 30.dp).clip(CircleShape).background(pill))
@@ -567,18 +578,14 @@ fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, o
                                 }
                             }
                         }
-                        androidx.compose.foundation.text.BasicText(
+                        Text(
                             t.label,
-                            Modifier.padding(top = 3.dp, start = 2.dp, end = 2.dp),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontSize = labelMax.sp,
-                                fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                                color = tint,
-                                textAlign = TextAlign.Center,
-                            ),
+                            color = tint,
+                            style = labelStyle.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Medium),
+                            textAlign = TextAlign.Center,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
-                            autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = labelMin.sp, maxFontSize = labelMax.sp, stepSize = 0.25.sp),
+                            modifier = Modifier.padding(top = 3.dp, start = 2.dp, end = 2.dp),
                         )
                     }
                 }
