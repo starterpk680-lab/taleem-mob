@@ -35,6 +35,9 @@ import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -509,49 +512,81 @@ const val MORE_TAB = MORE_KEY
 data class TabSpec(val key: String, val label: String, val icon: ImageVector, val badge: Int)
 
 /**
- * Bottom tab bar from the design handoff: equal columns, icon 21 + label 10.5/600,
- * active green. A soft green pill glides under the active icon, the icon gives a
- * small bounce, and colours cross-fade. Dark variant for the More screen.
+ * Bottom tab bar (2026 refresh): a light bar with a thin top line and soft shadow. The active tab's
+ * icon sits on a light-green pill that glides between tabs (soft spring), the icon gives a small
+ * bounce, and the label turns green and bold. Every tab keeps its label: labels grow with the
+ * phone's text size up to 1.3x, then shrink to fit, so they are never cut ("Ho…").
+ * Follows the app's light/dark mode; [dark] is ignored (kept so older callers still build).
  */
 @Composable
 fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, onSelect: (String) -> Unit) {
-    // Navy like the website's sidebar; the active tab is a green pill, as on the website.
-    val bg = if (dark) Tk.Navy950 else Tk.Navy900
-    val active = Tk.Green300
-    val inactive = Color(0xFF8A97AB)
-    val pill = Tk.Green600
-    // With large text on a small phone, only the active tab shows its label.
-    val tight = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f) < 300
+    val c = LocalTaleemColors.current
+    val night = c.dark
+    val bg = if (night) Tk.DarkSurface else Color.White
+    val line = if (night) Tk.DarkBorder else Tk.Border
+    val active = if (night) Tk.Green300 else Tk.Green600
+    val inactive = if (night) Tk.DarkMuted else Tk.Muted
+    val pill = if (night) Color(0xFF143D2E) else Tk.Green50
+    val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(0.85f)
+    // 10.5sp at normal size, at most 1.3x bigger on screen with very large phone text.
+    val labelMax = (10.5f * minOf(fontScale, 1.3f) / fontScale)
+    val labelMin = (8.5f / fontScale).coerceAtMost(labelMax)
     val index = tabs.indexOfFirst { it.key == selected }.coerceAtLeast(0)
-    Column(Modifier.fillMaxWidth().background(bg)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = 0.06f)))
-        BoxWithConstraints(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(64.dp)) {
+    Column(
+        Modifier.fillMaxWidth()
+            .shadow(12.dp, RectangleShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.10f))
+            .background(bg),
+    ) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(line))
+        BoxWithConstraints(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(66.dp)) {
             val w = maxWidth / tabs.size.coerceAtLeast(1)
-            val x by animateDpAsState(w * index, spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow), label = "tabPill")
+            val pillWidth = minOf(58.dp, w - 8.dp)
+            // One label size for every tab: the largest at which the longest label still fits.
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            val density = androidx.compose.ui.platform.LocalDensity.current
+            val base = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+            val labelSize = remember(tabs.map { it.label }, w, labelMax, labelMin) {
+                val room = with(density) { (w - 6.dp).toPx() }
+                var size = labelMax
+                while (size > labelMin && tabs.any { measurer.measure(it.label, base.copy(fontSize = size.sp), maxLines = 1).size.width > room }) size -= 0.25f
+                size
+            }
+            val labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = labelSize.sp)
+            val x by animateDpAsState(w * index, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "tabPill")
             // Gliding pill behind the active icon.
-            Box(Modifier.offset(x = x + (w - 56.dp) / 2, y = 8.dp).size(width = 56.dp, height = 30.dp).clip(CircleShape).background(pill))
+            Box(Modifier.offset(x = x + (w - pillWidth) / 2, y = 9.dp).size(width = pillWidth, height = 30.dp).clip(CircleShape).background(pill))
             Row(Modifier.fillMaxSize()) {
                 tabs.forEach { t ->
                     val on = t.key == selected
                     val tint by animateColorAsState(if (on) active else inactive, tween(200), label = "tabTint")
-                    val iconTint by animateColorAsState(if (on) Color.White else inactive, tween(200), label = "tabIcon")
                     val bump by animateFloatAsState(if (on) 1.08f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), label = "tabBump")
                     Column(
                         Modifier.weight(1f).fillMaxHeight()
                             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(t.key) }
-                            .semantics { this.selected = on; contentDescription = t.label + if (t.badge > 0) ", ${t.badge} new" else "" },
+                            .semantics { this.selected = on; contentDescription = t.label + if (t.badge > 0) ", ${t.badge} new" else "" }
+                            .padding(top = 9.dp, bottom = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center,
                     ) {
                         Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) {
                             Box {
-                                Icon(t.icon, null, tint = iconTint, modifier = Modifier.size(21.dp).scale(bump))
-                                if (t.badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-2).dp).size(8.dp).clip(CircleShape).background(Tk.NotifDot))
+                                Icon(t.icon, null, tint = tint, modifier = Modifier.size(22.dp).scale(bump))
+                                if (t.badge > 0) {
+                                    Box(
+                                        Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-3).dp).size(9.dp).clip(CircleShape)
+                                            .background(bg).padding(1.5.dp).clip(CircleShape).background(Tk.NotifDot),
+                                    )
+                                }
                             }
                         }
-                        if (!tight || on) {
-                            Text(t.label, color = tint, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp, start = 2.dp, end = 2.dp))
-                        }
+                        Text(
+                            t.label,
+                            color = tint,
+                            style = labelStyle.copy(fontWeight = if (on) FontWeight.Bold else FontWeight.Medium),
+                            textAlign = TextAlign.Center,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(top = 3.dp, start = 2.dp, end = 2.dp),
+                        )
                     }
                 }
             }
