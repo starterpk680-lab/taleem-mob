@@ -264,6 +264,37 @@ fun QuickTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: M
 }
 
 /**
+ * Tiles side by side that move to fewer per row when there isn't room: on a small phone or with
+ * very large phone text, 4 quick tiles become 2 + 2 instead of squeezing their words.
+ * [minCellWidth] is the narrowest a tile may be at normal text size (it grows with the text size).
+ */
+@Composable
+fun AdaptiveRow(
+    count: Int,
+    modifier: Modifier = Modifier,
+    minCellWidth: Dp = 76.dp,
+    spacing: Dp = 10.dp,
+    cell: @Composable (index: Int, modifier: Modifier) -> Unit,
+) {
+    if (count <= 0) return
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val min = minCellWidth * scale
+        val fit = ((maxWidth + spacing) / (min + spacing)).toInt().coerceIn(1, count)
+        // Keep rows even: 4 tiles → 4 or 2 per row, never 3 + 1.
+        val perRow = (fit downTo 1).first { count % it == 0 || it == 1 || count <= it }
+        Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+            (0 until count).chunked(perRow).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing)) {
+                    row.forEach { i -> cell(i, Modifier.weight(1f)) }
+                    repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+    }
+}
+
+/**
  * Short text in a narrow box (tile labels, big figures): with very large phone text it shrinks
  * a little to stay whole on its lines instead of breaking inside a word ("Atten-dance") or
  * cutting a number ("Rs …"). Never smaller than [minSize] sp.

@@ -66,7 +66,6 @@ import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.ResponsiveGrid
 import store.taleemerp.core.designsystem.DarkSummary
-import store.taleemerp.core.designsystem.EvenRow
 import store.taleemerp.core.designsystem.GoldProgress
 import store.taleemerp.core.designsystem.Hero
 import store.taleemerp.core.designsystem.HeroHeadline
@@ -158,9 +157,10 @@ fun AdminHomeScreen(
             if (size < 4 && d.can.staff) add(Triple(Icons.Outlined.Badge, "Staff", "staff"))
         }
         if (actions.isNotEmpty()) {
-            EvenRow {
-                actions.take(4).forEach { (icon, label, tab) -> QuickTile(icon, label, { onOpen(tab) }, Modifier.weight(1f)) }
-                repeat(4 - actions.take(4).size) { Spacer(Modifier.weight(1f)) }
+            val shown = actions.take(4)
+            store.taleemerp.core.designsystem.AdaptiveRow(shown.size) { i, m ->
+                val (icon, label, tab) = shown[i]
+                QuickTile(icon, label, { onOpen(tab) }, m)
             }
         }
 

@@ -29,6 +29,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import store.taleemerp.core.designsystem.AdaptiveRow
 import store.taleemerp.core.designsystem.ChipRow
 import store.taleemerp.core.designsystem.Hero
 import store.taleemerp.core.designsystem.HeroHeadline
@@ -74,17 +75,21 @@ class KitScreenshotTest {
                 Text("Good evening, Ayesha", style = MaterialTheme.typography.titleLarge)
                 HeroHeadline("Light a lamp of learning; ", "it lights others.")
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                QuickTile(Icons.Outlined.Payments, "Fees", {}, Modifier.weight(1f))
-                QuickTile(Icons.Outlined.CalendarMonth, "Attendance", {}, Modifier.weight(1f), badge = 2)
-                QuickTile(Icons.AutoMirrored.Outlined.MenuBook, "Homework", {}, Modifier.weight(1f))
-                QuickTile(Icons.Outlined.School, "Results", {}, Modifier.weight(1f))
+            AdaptiveRow(4) { i, m ->
+                when (i) {
+                    0 -> QuickTile(Icons.Outlined.Payments, "Fees", {}, m)
+                    1 -> QuickTile(Icons.Outlined.CalendarMonth, "Attendance", {}, m, badge = 2)
+                    2 -> QuickTile(Icons.AutoMirrored.Outlined.MenuBook, "Homework", {}, m)
+                    else -> QuickTile(Icons.Outlined.School, "Results", {}, m)
+                }
             }
             SectionHeader("Overview", link = "View all", onLink = {})
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OverviewTile("92%", "Attendance this month", Icons.Outlined.CheckCircle, Modifier.weight(1f))
-                OverviewTile("Rs 4,500", "Fee due", Icons.Outlined.Receipt, Modifier.weight(1f), tint = c.warning, tintBg = c.warningBg)
-                OverviewTile("3", "New homework", Icons.AutoMirrored.Outlined.MenuBook, Modifier.weight(1f), tint = c.blue, tintBg = c.blueBg)
+            AdaptiveRow(3, minCellWidth = 96.dp) { i, m ->
+                when (i) {
+                    0 -> OverviewTile("92%", "Attendance this month", Icons.Outlined.CheckCircle, m)
+                    1 -> OverviewTile("Rs 4,500", "Fee due", Icons.Outlined.Receipt, m, tint = c.warning, tintBg = c.warningBg)
+                    else -> OverviewTile("3", "New homework", Icons.AutoMirrored.Outlined.MenuBook, m, tint = c.blue, tintBg = c.blueBg)
+                }
             }
             ChipRow(listOf("All", "Due", "Paid", "Overdue"), "All", { it }, {}, count = { mapOf("All" to 6, "Due" to 2, "Paid" to 3, "Overdue" to 1)[it] })
             NoticeBanner("1 fee voucher is due this week.", action = "View", onAction = {})
