@@ -81,6 +81,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 
 /*
@@ -257,8 +259,26 @@ fun QuickTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: M
                 ) { Text(if (badge > 99) "99+" else badge.toString(), color = Color.White, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp)) }
             }
         }
-        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold), color = c.text2, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        FitText(label, MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, color = c.text2, textAlign = TextAlign.Center), maxLines = 1, minSize = 9f)
     }
+}
+
+/**
+ * Short text in a narrow box (tile labels, big figures): with very large phone text it shrinks
+ * a little to stay whole on its lines instead of breaking inside a word ("Atten-dance") or
+ * cutting a number ("Rs …"). Never smaller than [minSize] sp.
+ */
+@Composable
+fun FitText(text: String, style: androidx.compose.ui.text.TextStyle, modifier: Modifier = Modifier, maxLines: Int = 1, minSize: Float = 10f) {
+    val max = if (style.fontSize.isSpecified) style.fontSize else 14.sp
+    androidx.compose.foundation.text.BasicText(
+        text,
+        modifier,
+        style = style,
+        maxLines = maxLines,
+        overflow = TextOverflow.Ellipsis,
+        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = minSize.sp, maxFontSize = max, stepSize = 0.5.sp),
+    )
 }
 
 /** Icon chip used in stat cards: 34dp, radius 10, tinted. */
@@ -328,8 +348,8 @@ fun OverviewTile(
     TCard(modifier, onClick = onClick, padding = PaddingValues(horizontal = 10.dp, vertical = 12.dp), spacing = 4.dp) {
         IconChip(icon, tint, tintBg, size = 32.dp, iconSize = 17.dp)
         Spacer(Modifier.height(2.dp))
-        Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp, lineHeight = 14.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+        FitText(value, MaterialTheme.typography.titleLarge.copy(color = MaterialTheme.colorScheme.onSurface), maxLines = 1, minSize = 12f)
+        FitText(label, MaterialTheme.typography.bodySmall.copy(fontSize = 11.5.sp, lineHeight = 1.25.em, color = MaterialTheme.colorScheme.onSurfaceVariant), maxLines = 2, minSize = 9f)
         if (caption != null) Text(caption, style = MaterialTheme.typography.labelSmall, color = LocalTaleemColors.current.success, maxLines = 1)
     }
 }
