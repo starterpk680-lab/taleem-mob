@@ -68,8 +68,7 @@ class PushedWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val reported = runCatching {
             ledger.flush(GatewayApi(BuildConfig.API_BASE_URL, address = ServerAddress.get(ctx, BuildConfig.API_BASE_URL)), token)
         }.getOrDefault(false)
-        store.lastWakeResult = "Sent ${results.count { it.status == "sent" }} of ${jobs.size} SMS from the wake-up" +
-            if (reported) " and reported them." else ". Results are reported when the internet works."
+        store.lastWakeResult = GatewayText.pushedResult(results.count { it.status == "sent" }, jobs.size, reported)
         return Result.success()
     }
 }
