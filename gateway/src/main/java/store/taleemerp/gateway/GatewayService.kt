@@ -188,8 +188,11 @@ class GatewayService : Service() {
         var idleSince = 0L
         var failures = 0
         var failingSince = 0L
+        // The newest wake-up this run has answered. One that arrives while this is already running
+        // is answered too, so the website never stays on "Connecting to the school…".
+        var answeredWake = if (woken) 0L else store.lastWakeAt
         // SMS that came inside the wake-up: sent now, whatever the internet does.
-        var answered = sendPushed()
+        if (sendPushed()) answeredWake = store.lastWakeAt
         if (!NetworkWait.online(this)) {
             showNote(NetworkWait.blockedReason(this) ?: "Waiting for internet…")
             NetworkWait.await(this, NETWORK_WAIT_MS)
@@ -197,7 +200,7 @@ class GatewayService : Service() {
         if (store.pushToken.isNullOrBlank()) GatewayPush.refreshToken(this)
         while (true) {
             // More SMS may arrive inside a wake-up while this is already running.
-            if (PushedJobs(this).all().isNotEmpty()) sendPushed()
+            if (PushedJobs(this).all().isNotEmpty() && sendPushed()) answeredWake = store.lastWakeAt
             stayAwake()
             try {
                 // Without SMS permission nothing is collected (it would only sit on this phone);
@@ -222,13 +225,22 @@ class GatewayService : Service() {
                     update(s, null)
                 }
                 // Reports kept from a bad connection go first, so the website never re-queues an SMS that was sent.
-                if (ledger.pending().isNotEmpty()) runCatching { ledger.flush(api, token) }
+                if (ledger.pending().isNotEmpty() && runCatching { ledger.flush(api, token) }.getOrDefault(false)) {
+                    // "…reported when the internet works" is now done: say so, and tell the website soon.
+                    val done = GatewayText.markReported(store.lastWakeResult)
+                    if (done != store.lastWakeResult) {
+                        store.lastWakeResult = done
+                        lastBeat = 0L
+                    }
+                }
                 val r = api.jobs(token, limit = 10)
                 update(r.state, null)
-                if (woken && !answered) {
-                    answered = true
-                    val secs = ((System.currentTimeMillis() - store.lastWakeAt.takeIf { it > 0 }.let { it ?: startedAt }) / 1000).coerceAtLeast(0)
-                    store.lastWakeResult = "Answered in $secs s" + if (r.jobs.isNotEmpty()) ", sending ${r.state.waiting} SMS." else ", nothing waiting."
+                val wakeAt = store.lastWakeAt
+                if (wakeAt > answeredWake) {
+                    answeredWake = wakeAt
+                    val secs = ((System.currentTimeMillis() - wakeAt) / 1000).coerceAtLeast(0)
+                    store.lastWakeResult = GatewayText.answered(secs, r.state.waiting, r.jobs.isNotEmpty())
+                    lastBeat = 0L // the website sees the answer within seconds, before this phone sleeps again
                 }
                 backoff = 3_000L
                 failures = 0
@@ -271,7 +283,7 @@ class GatewayService : Service() {
                 // Battery saver: do not stay up fighting a bad connection for long; the website wakes
                 // the phone again (every 5 minutes while SMS is waiting) and the check-in also tries.
                 if (store.saver && failures >= 3 && System.currentTimeMillis() - failingSince >= GIVE_UP_MS) {
-                    if (woken && !answered) store.lastWakeResult = "Could not reach the school: $why"
+                    if (store.lastWakeAt > answeredWake) store.lastWakeResult = "Could not reach the school: $why"
                     _status.value = _status.value.copy(running = false)
                     stopSelf()
                     return
@@ -344,8 +356,7 @@ class GatewayService : Service() {
         ledger.queue(results)
         PushedJobs(this).remove(pushed.map { it.id })
         val sent = results.count { it.status == "sent" }
-        store.lastWakeResult = "Sent $sent of ${pushed.size} SMS from the wake-up" +
-            if (runCatching { pairingToken()?.let { ledger.flush(api, it) } == true }.getOrDefault(false)) " and reported them." else ". Results are reported when the internet works."
+        store.lastWakeResult = GatewayText.pushedResult(sent, pushed.size, runCatching { pairingToken()?.let { ledger.flush(api, it) } == true }.getOrDefault(false))
         true
     }
 
@@ -464,6 +475,20 @@ object GatewayText {
         s.sentToday >= s.dailyLimit -> "Today's limit of ${s.dailyLimit} SMS is reached. Sending starts again tomorrow."
         else -> null
     }
+
+    private const val NOT_REPORTED = ". Results are reported when the internet works."
+
+    /** After a wake-up that carried SMS: "Sent 2 of 2 SMS from the wake-up and reported them." */
+    fun pushedResult(sent: Int, total: Int, reported: Boolean): String =
+        "Sent $sent of $total SMS from the wake-up" + if (reported) " and reported them." else NOT_REPORTED
+
+    /** The outbox reached the website later: "…reported when the internet works." becomes "… and reported them." */
+    fun markReported(result: String): String =
+        if (result.endsWith(NOT_REPORTED)) result.removeSuffix(NOT_REPORTED) + " and reported them." else result
+
+    /** After a plain wake-up, once the phone reached the school. */
+    fun answered(secs: Long, waiting: Int, hasJobs: Boolean): String =
+        "Answered in $secs s" + if (hasJobs) ", sending $waiting SMS." else ", nothing waiting."
 
     /** "18 Dec, 10:17 pm · Answered in 3 s, nothing waiting." (null before the first wake-up). */
     fun lastWake(at: Long, result: String, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String? {

@@ -39,6 +39,18 @@ class GatewayLogicTest {
         assertTrue(f.error!!.contains("balance"))
     }
 
+    @Test fun wake_up_results_read_plainly_and_update_once_reported() {
+        assertEquals("Answered in 3 s, nothing waiting.", GatewayText.answered(3, 0, false))
+        assertEquals("Answered in 1 s, sending 4 SMS.", GatewayText.answered(1, 4, true))
+        val pending = GatewayText.pushedResult(2, 2, reported = false)
+        assertEquals("Sent 2 of 2 SMS from the wake-up. Results are reported when the internet works.", pending)
+        // Once the outbox reaches the website, the same line says so.
+        assertEquals("Sent 2 of 2 SMS from the wake-up and reported them.", GatewayText.markReported(pending))
+        assertEquals(GatewayText.pushedResult(1, 1, reported = true), GatewayText.markReported(GatewayText.pushedResult(1, 1, reported = true)))
+        // Other lines are left as they are.
+        assertEquals("Answered in 3 s, nothing waiting.", GatewayText.markReported("Answered in 3 s, nothing waiting."))
+    }
+
     @Test fun website_state_explains_why_nothing_is_sent() {
         assertTrue(GatewayText.stateProblem(GatewayState(paused = true))!!.contains("Paused"))
         assertTrue(GatewayText.stateProblem(GatewayState(active = false))!!.contains("switched off"))
