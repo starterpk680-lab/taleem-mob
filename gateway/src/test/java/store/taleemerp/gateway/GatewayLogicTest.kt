@@ -20,13 +20,13 @@ class GatewayLogicTest {
     @After fun tearDown() { server.shutdown() }
 
     @Test fun code_is_read_from_the_qr_link_or_typed_text() {
-        assertEquals("90148174", GatewayText.codeFrom("https://taleemerp.store/sms-pair?c=90148174"))
-        assertEquals("90148174", GatewayText.codeFrom("https://taleemerp.store/sms-pair?x=1&c=90148174"))
+        assertEquals("90148174", GatewayText.codeFrom("https://taleemerp.net/sms-pair?c=90148174"))
+        assertEquals("90148174", GatewayText.codeFrom("https://taleemerp.net/sms-pair?x=1&c=90148174"))
         assertEquals("90148174", GatewayText.codeFrom("9014 8174"))
         assertEquals("90148174", GatewayText.codeFrom(" 9014-8174 "))
         assertNull(GatewayText.codeFrom("https://example.com/menu"))
         assertNull(GatewayText.codeFrom("123456")) // old 6-digit codes are not used any more
-        assertNull(GatewayText.codeFrom("https://taleemerp.store/sms-pair?c=901481745"))
+        assertNull(GatewayText.codeFrom("https://taleemerp.net/sms-pair?c=901481745"))
     }
 
     @Test fun android_results_become_plain_reasons() {

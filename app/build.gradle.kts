@@ -20,7 +20,7 @@ android {
         // Each release build gets a higher number (CI run number), so a new APK always installs over the old one.
         versionCode = (System.getenv("TALEEM_VERSION_CODE") ?: "1").toInt()
         versionName = "1.0.$versionCode"
-        buildConfigField("String", "API_BASE_URL", "\"${(project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.store/"}\"")
+        buildConfigField("String", "API_BASE_URL", "\"${(project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.net/"}\"")
         vectorDrawables.useSupportLibrary = true
         // Firebase (instant notifications). These identify the app to Firebase; they are not secrets,
         // but they live in GitHub secrets / gradle properties so each build can point at its own project.

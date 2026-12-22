@@ -1,6 +1,6 @@
 # TaleemERP Mobile
 
-Android apps for [TaleemERP](https://taleemerp.store):
+Android apps for [TaleemERP](https://taleemerp.net):
 
 - **`app/`**: TaleemERP, for owners, teachers, parents and students. Native Kotlin + Jetpack Compose.
 - **`core/`**: shared design system, API client, secure sign-in storage.

@@ -1,6 +1,6 @@
 # Phase 11: Release from the website, self-update
 
-Both apps are downloaded from **taleemerp.store/download** (not Play Store for now) and update themselves.
+Both apps are downloaded from **taleemerp.net/download** (not Play Store for now) and update themselves.
 
 ## One time: the signing key
 Every release must be signed with the **same key**. Otherwise phones say "package conflicts with an existing package" and refuse to update. CI test builds use a temporary key, which is why installing them over each other failed.
@@ -32,7 +32,7 @@ Each build gets a higher version (`1.0.<run number>`), so the new APK always ins
 
 ## On the phone
 - **First install:**
-  1. Open taleemerp.store/download on the phone and tap Download.
+  1. Open taleemerp.net/download on the phone and tap Download.
   2. Allow "install from Chrome/Files" once.
   3. Tap Install.
 - **Updates:**

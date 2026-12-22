@@ -41,7 +41,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- The QR on the website is a link like https://taleemerp.store/sms-pair?c=12345678 -->
+            <!-- The QR on the website is a link like https://taleemerp.net/sms-pair?c=12345678 -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
