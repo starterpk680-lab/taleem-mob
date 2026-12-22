@@ -123,6 +123,18 @@ class GatewayService : Service() {
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /** Pauses of the sending loop; a new wake-up while running ends the current one (see LoopPause). */
+    private val pause = LoopPause()
+
+    private suspend fun nap(ms: Long) {
+        pause.nap(ms)
+    }
+
+    /** Waits up to [ms] for working internet, or less when a wake-up arrives (its SMS need no internet). */
+    private suspend fun napOnline(ms: Long) {
+        pause.napWhile { NetworkWait.await(this, ms) }
+    }
     private var loop: Job? = null
     private lateinit var store: GatewayStore
     private lateinit var phone: PhoneInfo
@@ -154,7 +166,12 @@ class GatewayService : Service() {
         // Some phones (TECNO, Infinix, Xiaomi) cancel the 15-minute check-in while the app sleeps; put it back.
         CheckInWorker.schedule(this)
         val woken = intent?.getBooleanExtra(EXTRA_WOKEN, false) == true
-        if (loop?.isActive != true) loop = scope.launch { run(pairing.token, woken) }
+        if (loop?.isActive != true) {
+            loop = scope.launch { run(pairing.token, woken) }
+        } else {
+            // Already running, maybe in a 30-60 s pause: a new wake-up (often carrying SMS) ends the pause now.
+            pause.kick()
+        }
         return START_STICKY
     }
 
@@ -195,7 +212,7 @@ class GatewayService : Service() {
         if (sendPushed()) answeredWake = store.lastWakeAt
         if (!NetworkWait.online(this)) {
             showNote(NetworkWait.blockedReason(this) ?: "Waiting for internet…")
-            NetworkWait.await(this, NETWORK_WAIT_MS)
+            napOnline(NETWORK_WAIT_MS)
         }
         if (store.pushToken.isNullOrBlank()) GatewayPush.refreshToken(this)
         while (true) {
@@ -256,16 +273,16 @@ class GatewayService : Service() {
                             stopSelf()
                             return
                         }
-                        delay(5_000L)
+                        nap(5_000L)
                         continue
                     }
-                    delay(r.pollSeconds.coerceIn(5, 120) * 1000L)
+                    nap(r.pollSeconds.coerceIn(5, 120) * 1000L)
                     continue
                 }
                 idleSince = 0L
                 failures = 0
                 val noSignal = sendBatch(token, r.jobs)
-                delay(if (noSignal) 120_000L else 1_000L)
+                if (noSignal) nap(120_000L) else delay(1_000L)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: GatewayError.Disconnected) {
@@ -289,7 +306,7 @@ class GatewayService : Service() {
                     return
                 }
                 // Short waits at first (a woken phone's internet often returns within seconds), longer later.
-                if (e is GatewayError.NoInternet) NetworkWait.await(this, backoff) else delay(backoff)
+                if (e is GatewayError.NoInternet) napOnline(backoff) else nap(backoff)
                 backoff = (backoff * 2).coerceAtMost(60_000L)
             }
         }

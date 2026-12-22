@@ -74,8 +74,10 @@ class GatewayMessagingService : FirebaseMessagingService() {
             if (jobs != null && jobs.isNotEmpty() && PushedJobs(this).add(jobs)) {
                 store.lastWakeResult = "Received ${jobs.size} SMS. Sending…"
                 store.lastWakeAt = receivedAt
-                if (!(high && GatewayService.wake(this, woken = true))) {
-                    store.lastWakeResult = "Received ${jobs.size} SMS; Android delayed sending to save battery."
+                // Tried even when Google lowered the priority: Android still allows it when the app's
+                // battery use is "No restrictions" (part of "Keep this phone ready").
+                if (!GatewayService.wake(this, fallbackToWorker = false, woken = true)) {
+                    store.lastWakeResult = "Received ${jobs.size} SMS; Android " + (if (high) "did not let the app start" else "delayed the wake-up") + ", so they are sent in the background."
                     PushedWorker.runNow(this) // needs no internet
                 }
                 return
@@ -87,8 +89,9 @@ class GatewayMessagingService : FirebaseMessagingService() {
         }
         store.lastWakeAt = receivedAt
         // Android lets a high-priority wake-up start sending at once. When it was lowered
-        // (the phone saves battery hard), the urgent check-in sends instead.
-        if (!(high && GatewayService.wake(this, woken = true))) {
+        // (the phone saves battery hard) and Android refuses, the urgent check-in sends instead.
+        // Tried even when Google lowered the priority (allowed when battery use is "No restrictions").
+        if (!GatewayService.wake(this, fallbackToWorker = false, woken = true)) {
             if (type == "sms_wake") store.lastWakeResult = "Received, but Android delayed it to save battery. Allow the app to run in the background (Keep sending with the screen off)."
             CheckInWorker.runNow(this)
         }
