@@ -27,7 +27,7 @@ jobs:
       # The website address built into the apps. After moving to a new domain, set the repository
       # variable TALEEM_API_URL (Settings → Secrets and variables → Actions → Variables), e.g.
       # https://newdomain.pk/ . Phones already installed follow the move by themselves.
-      ORG_GRADLE_PROJECT_taleemApiUrl: ${{ vars.TALEEM_API_URL || 'https://taleemerp.store/' }}
+      ORG_GRADLE_PROJECT_taleemApiUrl: ${{ vars.TALEEM_API_URL || 'https://taleemerp.net/' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -71,7 +71,7 @@ jobs:
           git init -q
           git checkout -q -b screenshots
           git add .
-          git -c user.name="TaleemERP CI" -c user.email="ci@taleemerp.store" commit -qm "Screenshots for ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
+          git -c user.name="TaleemERP CI" -c user.email="ci@taleemerp.net" commit -qm "Screenshots for ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
           git push -fq "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" screenshots
 
       # Pull requests from this repository: the same screenshots on the `screenshots-preview` branch
@@ -83,7 +83,7 @@ jobs:
           git init -q
           git checkout -q -b screenshots-preview
           git add .
-          git -c user.name="TaleemERP CI" -c user.email="ci@taleemerp.store" commit -qm "Preview screenshots for PR #${{ github.event.pull_request.number }} (${GITHUB_HEAD_REF})"
+          git -c user.name="TaleemERP CI" -c user.email="ci@taleemerp.net" commit -qm "Preview screenshots for PR #${{ github.event.pull_request.number }} (${GITHUB_HEAD_REF})"
           git push -fq "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" screenshots-preview
 
       # Pull requests: the same screenshots as a downloadable artifact, to review a change before merging.
@@ -167,7 +167,7 @@ jobs:
           PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
           USER: ${{ secrets.HOSTINGER_SSH_USER }}
           # The website's domain (repository variable TALEEM_DOMAIN after a move).
-          SITE: ${{ vars.TALEEM_DOMAIN || 'taleemerp.store' }}
+          SITE: ${{ vars.TALEEM_DOMAIN || 'taleemerp.net' }}
         run: |
           # Forgive pasted extras: spaces/new lines, "user@" before the IP, "ssh -p 65002 user@ip".
           HOST=$(printf '%s' "$HOST" | tr -d '[:space:]'); HOST="${HOST##*@}"

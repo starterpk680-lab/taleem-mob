@@ -16,8 +16,8 @@ class UpdateCheckTest {
     }
 
     @Test fun website_release_file_is_understood() {
-        val r = ApiClient.json.decodeFromString(Release.serializer(), """{"app":"main","version_code":42,"version_name":"1.0.42","size":2048,"sha256":"ab","url":"https://taleemerp.store/downloads/taleemerp.apk","notes":"Faster chat","extra":1}""")
+        val r = ApiClient.json.decodeFromString(Release.serializer(), """{"app":"main","version_code":42,"version_name":"1.0.42","size":2048,"sha256":"ab","url":"https://taleemerp.net/downloads/taleemerp.apk","notes":"Faster chat","extra":1}""")
         assertEquals(42, r.versionCode)
-        assertEquals("https://taleemerp.store/downloads/taleemerp.apk", r.url)
+        assertEquals("https://taleemerp.net/downloads/taleemerp.apk", r.url)
     }
 }

@@ -784,7 +784,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
     fun loading_website_page() = shot("86_loading_website_page") {
-        store.taleemerp.app.ui.web.InAppWebScreen("Generate fees", null, "taleemerp.store", {}, {})
+        store.taleemerp.app.ui.web.InAppWebScreen("Generate fees", null, "taleemerp.net", {}, {})
     }
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")

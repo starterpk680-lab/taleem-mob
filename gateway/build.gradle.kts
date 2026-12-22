@@ -21,7 +21,7 @@ android {
         // Each release build gets a higher number (CI run number), so a new APK always installs over the old one.
         versionCode = (System.getenv("TALEEM_VERSION_CODE") ?: "1").toInt()
         versionName = "1.0.$versionCode"
-        buildConfigField("String", "API_BASE_URL", "\"${(project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.store/"}\"")
+        buildConfigField("String", "API_BASE_URL", "\"${(project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.net/"}\"")
         vectorDrawables.useSupportLibrary = true
         // A phone camera scanning the website's QR can open this app directly.
         // Firebase: lets the website wake this app with a silent push (battery saver), like WhatsApp.
@@ -33,7 +33,7 @@ android {
         listOf("FIREBASE_API_KEY", "FIREBASE_PROJECT_ID", "FIREBASE_SENDER_ID").forEach { key ->
             buildConfigField("String", key, "\"${prop(key).replace("\"", "")}\"")
         }
-        manifestPlaceholders["pairHost"] = ((project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.store/").substringAfter("://").substringBefore('/').substringBefore(':')
+        manifestPlaceholders["pairHost"] = ((project.findProperty("taleemApiUrl") as String?) ?: "https://taleemerp.net/").substringAfter("://").substringBefore('/').substringBefore(':')
     }
 
     signingConfigs {
