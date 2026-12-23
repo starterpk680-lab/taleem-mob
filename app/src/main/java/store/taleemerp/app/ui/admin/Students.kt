@@ -37,8 +37,6 @@ import store.taleemerp.core.designsystem.IconTile
 import store.taleemerp.core.designsystem.ListDivider
 import store.taleemerp.core.designsystem.ListRow
 import store.taleemerp.core.designsystem.MoneyText
-import store.taleemerp.core.designsystem.Pill
-import store.taleemerp.core.designsystem.PillTone
 import store.taleemerp.core.designsystem.ResponsiveGrid
 import store.taleemerp.core.designsystem.RoundIconButton
 import store.taleemerp.core.designsystem.RowsPadding
@@ -96,8 +94,8 @@ fun StudentsScreen(
         cardRows(rows, "student", { it.id }, padding = PaddingValues(0.dp), between = 0.dp, divider = { ListDivider() }) { s ->
             val collect = onCollect?.let { c -> listOf(SwipeAction("Collect", TkIcons.Wallet, SwipeColors.First) { c(s.id) }) }
             SwipeRow(s.id, collect.orEmpty(), swiped) {
-                val text = remember(s) { listOfNotNull(classAndRoll(s.className, s.rollNo) ?: s.admissionNo, s.fatherName).joinToString("\n") }
-                ListRow(s.name, text = text, picture = { Avatar(s.photo, s.name) }, onClick = { onOpen(s.id) }, end = s.admissionNo?.let { { Pill(it, PillTone.Muted) } })
+                val text = remember(s) { listOfNotNull(listOfNotNull(classAndRoll(s.className, s.rollNo), s.admissionNo).joinToString(" · ").ifBlank { null }, s.fatherName).joinToString("\n") }
+                ListRow(s.name, text = text, picture = { Avatar(s.photo, s.name) }, onClick = { onOpen(s.id) })
             }
         }
         showMore(paging, minHeight = 48.dp, onMore = onMore)
