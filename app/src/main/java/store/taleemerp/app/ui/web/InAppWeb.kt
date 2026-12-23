@@ -44,7 +44,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import store.taleemerp.app.ui.motion.LocalScreenArriving
 import store.taleemerp.core.designsystem.EmptyState
+import store.taleemerp.core.designsystem.Motion
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.ScreenHeader
 import store.taleemerp.core.designsystem.TkIcons
@@ -75,7 +77,10 @@ fun InAppWebScreen(title: String, url: String?, allowedHost: String, onBack: () 
     var drawing by remember { mutableStateOf(true) }
     val bg = MaterialTheme.colorScheme.background.toArgb()
 
-    BackHandler { if (canGoBack) webView?.goBack() else onBack() }
+    // Back goes through the website first; then the page slides away with the finger (OpenOver).
+    BackHandler(enabled = canGoBack) { webView?.goBack() }
+    // Android's web view takes long to start, so it starts when the page has slid in.
+    val arriving by LocalScreenArriving.current
     DisposableEffect(Unit) { onDispose { webView?.apply { stopLoading(); destroy() } } }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -84,7 +89,7 @@ fun InAppWebScreen(title: String, url: String?, allowedHost: String, onBack: () 
             if (progress in 1..99) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (url != null) AndroidView(
+            if (url != null && (webView != null || !arriving)) AndroidView(
                 modifier = Modifier.fillMaxSize(),
                 factory = { ctx ->
                     WebView(ctx).apply {
@@ -163,8 +168,8 @@ fun InAppWebScreen(title: String, url: String?, allowedHost: String, onBack: () 
             // Fetching the sign-in link, or the website still drawing: show the page's shape instead of white.
             androidx.compose.animation.AnimatedVisibility(
                 visible = !failed && (url == null || drawing),
-                enter = androidx.compose.animation.fadeIn(),
-                exit = androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(220)),
+                enter = androidx.compose.animation.fadeIn(Motion.quick()),
+                exit = androidx.compose.animation.fadeOut(Motion.quick()),
             ) { store.taleemerp.core.designsystem.SkeletonPage() }
             if (failed) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {

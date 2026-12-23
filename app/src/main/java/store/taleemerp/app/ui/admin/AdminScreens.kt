@@ -21,11 +21,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -41,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import store.taleemerp.app.ui.home.BrandHeader
 import store.taleemerp.app.ui.home.HeroGreeting
+import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.app.ui.parent.Attachments
 import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
@@ -74,6 +73,7 @@ import store.taleemerp.core.designsystem.HeroInset
 import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.MoneyText
+import store.taleemerp.core.designsystem.MoneyTotal
 import store.taleemerp.core.designsystem.Pill
 import store.taleemerp.core.designsystem.PillTone
 import store.taleemerp.core.designsystem.QuickTile
@@ -194,7 +194,7 @@ fun AdminHomeScreen(
 
         d.fees?.let { f ->
             SectionHeader("Fees", link = if (d.can.fees && store.taleemerp.app.ui.home.canOpen("fees")) "Open" else null, onLink = { onOpen("fees") })
-            DarkSummary("Collected this month", Formats.money(f.month)) {
+            DarkSummary("Collected this month", f.month) {
                 if (f.overdueStudents > 0) Text("— ${f.overdueStudents} overdue", style = MaterialTheme.typography.bodySmall, color = c.gold)
             }
             if (f.expensesMonth != null || f.pendingExpenses > 0) {
@@ -286,9 +286,8 @@ fun Avatar(url: String?, name: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun StudentProfileSheet(res: Resource<StudentProfile>, schoolName: String?, onClose: () -> Unit) {
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet) { StudentProfileContent(res, schoolName) }
+fun StudentProfileSheet(res: Resource<StudentProfile>?, schoolName: String?, onClose: () -> Unit) {
+    AppSheet(res, onClose) { StudentProfileContent(it, schoolName) }
 }
 
 @Composable
@@ -390,7 +389,7 @@ fun FeesBoardScreen(
             val tile: @Composable (String, Double, Modifier) -> Unit = { label, amount, m ->
                 InfoCard(m) {
                     Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    MoneyText(Formats.money(amount), style = MaterialTheme.typography.titleLarge)
+                    MoneyTotal(amount)
                 }
             }
             androidx.compose.foundation.layout.BoxWithConstraints {
@@ -477,9 +476,8 @@ fun AdminNoticesScreen(res: Resource<NoticesBoard>, notice: String?, onRefresh: 
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NoticeEditorSheet(ed: NoticeEditor, board: NoticesBoard?, onChange: ((NoticeDraft) -> NoticeDraft) -> Unit, onPost: () -> Unit, onClose: () -> Unit) {
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = sheet) { NoticeEditorForm(ed, board, onChange, onPost) }
+fun NoticeEditorSheet(ed: NoticeEditor?, board: NoticesBoard?, onChange: ((NoticeDraft) -> NoticeDraft) -> Unit, onPost: () -> Unit, onClose: () -> Unit) {
+    AppSheet(ed, onClose, locked = ed?.save?.saving == true) { NoticeEditorForm(it, board, onChange, onPost) }
 }
 
 @OptIn(ExperimentalLayoutApi::class)

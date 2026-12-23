@@ -1,7 +1,5 @@
 package store.taleemerp.app.navigation
 
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
@@ -25,8 +23,7 @@ import store.taleemerp.app.ui.notifications.NotificationsViewModel
 import store.taleemerp.app.ui.login.LoginViewModel
 import store.taleemerp.app.ui.password.ChangePasswordScreen
 import store.taleemerp.app.ui.password.ChangePasswordViewModel
-import store.taleemerp.app.ui.school.FindSchoolScreen
-import store.taleemerp.app.ui.school.FindSchoolViewModel
+import store.taleemerp.core.designsystem.Motion
 import store.taleemerp.core.network.School
 
 private fun NavHostController.goHomeFresh() = navigate(HomeRoute) { popUpTo(0) { inclusive = true }; launchSingleTop = true }
@@ -59,10 +56,10 @@ fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: St
     NavHost(
         navController = nav,
         startDestination = if (startSignedIn) HomeRoute else LoginRoute(),
-        enterTransition = { slideInHorizontally { it / 6 } + fadeIn() },
-        exitTransition = { fadeOut() },
-        popEnterTransition = { fadeIn() },
-        popExitTransition = { slideOutHorizontally { it / 6 } + fadeOut() },
+        enterTransition = { slideInHorizontally(Motion.push()) { it } },
+        exitTransition = { slideOutHorizontally(Motion.push()) { -(it * Motion.UNDER).toInt() } },
+        popEnterTransition = { slideInHorizontally(Motion.pop()) { -(it * Motion.UNDER).toInt() } },
+        popExitTransition = { slideOutHorizontally(Motion.pop()) { it } },
     ) {
         composable<LoginRoute> { entry ->
             val r = entry.toRoute<LoginRoute>()

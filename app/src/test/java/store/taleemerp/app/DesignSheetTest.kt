@@ -117,7 +117,7 @@ class DesignSheetTest {
                 StatCard("Students", "1,111", Modifier.weight(1f), TkIcons.Students)
                 StatCard("Fees owed", "8,888", Modifier.weight(1f), TkIcons.Document, Accent.Gold, valueColor = c.warning)
             }
-            DarkSummary("Collected this month", "Rs 1,235,000")
+            DarkSummary("Collected this month", 1235000.0)
             SectionHeader("Section title", link = "Link", onLink = {})
             TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
                 listOf(Triple("Ahmed Raza", "Paid", PillTone.Good), Triple("Ayesha Khan", "Waiting", PillTone.Warn), Triple("Bilal Hussain", "Rs 5,000", PillTone.Bad), Triple("Fatima Noor", "On trial", PillTone.Info), Triple("Hamza Ali", "ADM-0005", PillTone.Muted)).forEachIndexed { i, (name, status, tone) ->

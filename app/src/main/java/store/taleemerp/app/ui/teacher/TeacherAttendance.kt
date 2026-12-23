@@ -44,6 +44,7 @@ import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.MarkKind
 import store.taleemerp.core.designsystem.MarkToggle
+import store.taleemerp.core.designsystem.Motion
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.ScreenHeader
 import store.taleemerp.core.designsystem.StickyBar
@@ -183,7 +184,8 @@ private fun LiveCount(n: Int, label: String, color: androidx.compose.ui.graphics
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         AnimatedContent(n, transitionSpec = {
             val up = targetState > initialState
-            (slideInVertically { h -> if (up) h else -h } + fadeIn()).togetherWith(slideOutVertically { h -> if (up) -h else h } + fadeOut())
+            (slideInVertically(Motion.quick()) { h -> if (up) h else -h } + fadeIn(Motion.quick()))
+                .togetherWith(slideOutVertically(Motion.quick()) { h -> if (up) -h else h } + fadeOut(Motion.quick())).using(null)
         }, label = "count") { v ->
             Text(v.toString(), style = MaterialTheme.typography.headlineSmall.titleScaled(1.3f), color = color)
         }

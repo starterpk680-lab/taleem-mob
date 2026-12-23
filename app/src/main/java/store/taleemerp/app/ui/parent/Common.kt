@@ -26,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -42,14 +41,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import store.taleemerp.app.ui.motion.AppSheet
+import store.taleemerp.app.ui.motion.afterArriving
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Avatar
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.InitialsAvatar
+import store.taleemerp.core.designsystem.LocalEntrance
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.Motion
 import store.taleemerp.core.designsystem.Pill
 import store.taleemerp.core.designsystem.PillTone
+import store.taleemerp.core.designsystem.RisingColumn
 import store.taleemerp.core.designsystem.RoundPhoto
 import store.taleemerp.core.designsystem.Skeleton
 import store.taleemerp.core.designsystem.TCard
@@ -75,18 +79,20 @@ fun <T> ScreenFrame(
     emptyContent: @Composable () -> Unit = {},
     content: @Composable ColumnScope.(T) -> Unit,
 ) {
+    val data = afterArriving(resource.data)
     PullToRefreshBox(isRefreshing = resource.loading && resource.data != null, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 header?.invoke(this)
-                val data = resource.data
                 val error = resource.error
                 when {
                     data == null && error != null -> ErrorNote(error)
                     data == null -> repeat(4) { Skeleton(Modifier.fillMaxWidth().height(if (it == 0) 120.dp else 76.dp)) }
                     else -> {
                         if (error != null) SavedNote(resource.savedAt)
-                        if (empty(data)) emptyContent() else content(data)
+                        if (empty(data)) emptyContent()
+                        else if (LocalEntrance.current?.plays == true) RisingColumn(14.dp) { content(data) }
+                        else content(data)
                     }
                 }
             }
@@ -133,18 +139,16 @@ fun ChildSwitcher(children: List<Child>, selected: Long?, onSelect: (Long) -> Un
             }
         }
     }
-    if (open) {
-        ModalBottomSheet(onDismissRequest = { open = false }) {
-            Text("Choose a child", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-            Column(Modifier.padding(bottom = 24.dp)) {
-                children.forEach { c ->
-                    ListItem(
-                        headlineContent = { Text(c.name, fontWeight = if (c.id == child.id) FontWeight.SemiBold else null) },
-                        supportingContent = { Text(listOfNotNull(c.className, c.admissionNo).joinToString(" · ")) },
-                        leadingContent = { ChildAvatar(c, 40) },
-                        modifier = Modifier.clickable { onSelect(c.id); open = false },
-                    )
-                }
+    AppSheet(Unit.takeIf { open }, onClose = { open = false }) {
+        Text("Choose a child", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        Column(Modifier.padding(bottom = 24.dp)) {
+            children.forEach { c ->
+                ListItem(
+                    headlineContent = { Text(c.name, fontWeight = if (c.id == child.id) FontWeight.SemiBold else null) },
+                    supportingContent = { Text(listOfNotNull(c.className, c.admissionNo).joinToString(" · ")) },
+                    leadingContent = { ChildAvatar(c, 40) },
+                    modifier = Modifier.clickable { onSelect(c.id); open = false },
+                )
             }
         }
     }
@@ -153,8 +157,8 @@ fun ChildSwitcher(children: List<Child>, selected: Long?, onSelect: (Long) -> Un
 @Composable
 private fun ChildPill(c: Child, selected: Boolean, onClick: () -> Unit) {
     val t = LocalTaleemColors.current
-    val bg by androidx.compose.animation.animateColorAsState(if (selected) t.button else MaterialTheme.colorScheme.surface, label = "childBg")
-    val fg by androidx.compose.animation.animateColorAsState(if (selected) t.onButton else MaterialTheme.colorScheme.onSurface, label = "childFg")
+    val bg by androidx.compose.animation.animateColorAsState(if (selected) t.button else MaterialTheme.colorScheme.surface, Motion.quick(), label = "childBg")
+    val fg by androidx.compose.animation.animateColorAsState(if (selected) t.onButton else MaterialTheme.colorScheme.onSurface, Motion.quick(), label = "childFg")
     Row(
         Modifier.heightIn(min = 44.dp).clip(CircleShape).background(bg)
             .border(1.dp, if (selected) t.button else t.border, CircleShape)
@@ -187,8 +191,8 @@ fun SectionTitle(text: String, action: (@Composable () -> Unit)? = null) {
 
 /** A white card as wide as the screen. */
 @Composable
-fun InfoCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, opens: Boolean = false, content: @Composable ColumnScope.() -> Unit) =
-    TCard(modifier.fillMaxWidth(), onClick = onClick, opens = opens, content = content)
+fun InfoCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
+    TCard(modifier.fillMaxWidth(), onClick = onClick, content = content)
 
 /** Status with a dot: Present, Overdue, Paid… */
 @Composable

@@ -32,11 +32,13 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import store.taleemerp.app.ui.motion.afterArriving
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.Skeleton
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.cardRow
+import store.taleemerp.core.designsystem.rises
 
 /*
  * Lists that can grow (students, receipts, notices…). Only the rows on the screen are built, so a
@@ -65,6 +67,7 @@ fun <T> LazyScreenFrame(
     state: LazyListState = rememberLazyListState(),
     content: LazyListScope.(T) -> Unit,
 ) {
+    val data = afterArriving(resource.data)
     PullToRefreshBox(isRefreshing = resource.loading && resource.data != null, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxSize(),
@@ -74,7 +77,6 @@ fun <T> LazyScreenFrame(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (header != null) part("frame:header") { header() }
-            val data = resource.data
             val error = resource.error
             when {
                 data == null && error != null -> part("frame:error") { ErrorNote(error) }
@@ -88,10 +90,15 @@ fun <T> LazyScreenFrame(
     }
 }
 
-/** One part of a lazy screen: a title, a button, a card. What is inside is spaced like in [ScreenFrame]. */
-fun LazyListScope.part(key: String, spacing: ListSpacing = FrameSpacing, gap: Dp = spacing.gap, contentType: Any = key, content: @Composable ColumnScope.() -> Unit) {
+/**
+ * One part of a lazy screen: a title, a button, a card. What is inside is spaced like in [ScreenFrame].
+ * [rises]: false for what is there before the content is (filters, a loading note), so the first
+ * opening waits for the content.
+ */
+fun LazyListScope.part(key: String, spacing: ListSpacing = FrameSpacing, gap: Dp = spacing.gap, contentType: Any = key, rises: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     item(key, contentType) {
-        Column(Modifier.widthIn(max = spacing.maxWidth).fillMaxWidth().gapAbove(gap), verticalArrangement = Arrangement.spacedBy(spacing.gap), content = content)
+        val m = if (rises && !key.startsWith("frame:")) Modifier.rises(key) else Modifier
+        Column(m.widthIn(max = spacing.maxWidth).fillMaxWidth().gapAbove(gap), verticalArrangement = Arrangement.spacedBy(spacing.gap), content = content)
     }
 }
 
@@ -99,7 +106,7 @@ fun LazyListScope.part(key: String, spacing: ListSpacing = FrameSpacing, gap: Dp
 fun <T> LazyListScope.parts(list: List<T>, name: String, id: (T) -> Any?, spacing: ListSpacing = FrameSpacing, contentType: Any = name, content: @Composable ColumnScope.(T) -> Unit) {
     val keys = uniqueKeys(list, name, id)
     items(list.size, { keys[it] }, { contentType }) { i ->
-        Column(Modifier.widthIn(max = spacing.maxWidth).fillMaxWidth().gapAbove(spacing.gap), verticalArrangement = Arrangement.spacedBy(spacing.gap)) { content(list[i]) }
+        Column(Modifier.rises(keys[i]).widthIn(max = spacing.maxWidth).fillMaxWidth().gapAbove(spacing.gap), verticalArrangement = Arrangement.spacedBy(spacing.gap)) { content(list[i]) }
     }
 }
 
@@ -125,7 +132,8 @@ fun <T> LazyListScope.cardRows(
         val last = i == list.lastIndex
         val direction = LocalLayoutDirection.current
         Column(
-            Modifier.widthIn(max = spacing.maxWidth).fillMaxWidth()
+            // The rows are one card, so they rise together.
+            Modifier.rises("card:$name").widthIn(max = spacing.maxWidth).fillMaxWidth()
                 .then(if (first) Modifier.gapAbove(gap) else Modifier)
                 .cardRow(first, last)
                 .padding(

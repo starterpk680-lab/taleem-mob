@@ -1,10 +1,5 @@
 package store.taleemerp.core.designsystem
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -90,14 +84,11 @@ fun SchoolLogo(name: String, logoUrl: String?, size: Dp = 44.dp, modifier: Modif
 @Composable
 fun InitialsAvatar(name: String, size: Dp = 46.dp, modifier: Modifier = Modifier) = Avatar(name, size, modifier)
 
-/** Lightweight skeleton block: a gentle pulse, cheap on low-end phones. */
+/** Grey block where something will appear. It stands still: nothing in the app moves without an end. */
 @Composable
 fun Skeleton(modifier: Modifier = Modifier) {
-    val t = rememberInfiniteTransition(label = "skeleton")
-    val a = t.animateFloat(0.45f, 0.9f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "alpha")
     // The selector grey: clearly visible on the page background in light and dark.
-    // The pulse is read inside graphicsLayer, so a loading screen is not rebuilt 60 times a second.
-    Box(modifier.graphicsLayer { alpha = a.value }.clip(RoundedCornerShape(16.dp)).background(LocalTaleemColors.current.selectorTrack))
+    Box(modifier.clip(RoundedCornerShape(16.dp)).background(LocalTaleemColors.current.selectorTrack.copy(alpha = 0.7f)))
 }
 
 /** Placeholder for a list screen: a summary card, then rows (circle + two lines), so it never looks stuck. */

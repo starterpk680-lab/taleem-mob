@@ -4,16 +4,21 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
@@ -36,7 +41,9 @@ fun Button(
     },
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
-) = androidx.compose.material3.Button(onClick, modifier, enabled, ButtonShape, colors, elevation = null, contentPadding = contentPadding, content = content)
+) = Pressed { press ->
+    androidx.compose.material3.Button(onClick, modifier.pressable(press, enabled), enabled, ButtonShape, colors, elevation = null, contentPadding = contentPadding, interactionSource = press, content = content)
+}
 
 /** Light green button: any other action. */
 @Composable
@@ -48,11 +55,13 @@ fun SoftButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     val c = LocalTaleemColors.current
-    androidx.compose.material3.Button(
-        onClick, modifier, enabled, ButtonShape,
-        ButtonDefaults.buttonColors(containerColor = c.soft, contentColor = c.link, disabledContainerColor = c.tile, disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-        elevation = null, contentPadding = contentPadding, content = content,
-    )
+    Pressed { press ->
+        androidx.compose.material3.Button(
+            onClick, modifier.pressable(press, enabled), enabled, ButtonShape,
+            ButtonDefaults.buttonColors(containerColor = c.soft, contentColor = c.link, disabledContainerColor = c.tile, disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
+            elevation = null, contentPadding = contentPadding, interactionSource = press, content = content,
+        )
+    }
 }
 
 /** Text only, in the green of links: Cancel, Later, Done. */
@@ -63,7 +72,17 @@ fun TextButton(
     enabled: Boolean = true,
     contentPadding: PaddingValues = ButtonDefaults.TextButtonContentPadding,
     content: @Composable RowScope.() -> Unit,
-) = androidx.compose.material3.TextButton(onClick, modifier, enabled, ButtonShape, ButtonDefaults.textButtonColors(contentColor = LocalTaleemColors.current.link), contentPadding = contentPadding, content = content)
+) = Pressed { press ->
+    androidx.compose.material3.TextButton(onClick, modifier.pressable(press, enabled), enabled, ButtonShape, ButtonDefaults.textButtonColors(contentColor = LocalTaleemColors.current.link), contentPadding = contentPadding, interactionSource = press, content = content)
+}
+
+/** A button that becomes smaller when pressed instead of showing Android's ripple. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Pressed(button: @Composable (MutableInteractionSource) -> Unit) {
+    val press = remember { MutableInteractionSource() }
+    CompositionLocalProvider(LocalRippleConfiguration provides null) { button(press) }
+}
 
 /** Full-width main button with a built-in loading state. */
 @Composable

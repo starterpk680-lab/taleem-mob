@@ -1,9 +1,9 @@
 package store.taleemerp.app.ui.school
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import store.taleemerp.app.ui.motion.OpenOver
 import store.taleemerp.app.ui.parent.ChildSwitcher
 import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
@@ -26,6 +27,7 @@ import store.taleemerp.app.ui.teacher.TeacherViewModel
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.network.TeacherHome
 
 /** Tabs handled here (all roles; each screen shows only what the server allows). */
 val SCHOOL_KEYS = setOf("marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports")
@@ -36,14 +38,12 @@ fun SchoolTab(vm: SchoolViewModel, key: String, family: Boolean, parentVm: Paren
     when (key) {
         "marks" -> {
             val ui by vm.marks.collectAsStateWithLifecycle()
-            val m = ui
-            if (m == null) {
-                val ex by vm.exams.collectAsStateWithLifecycle()
+            val ex by vm.exams.collectAsStateWithLifecycle()
+            val sheet by vm.marksSheet.collectAsStateWithLifecycle()
+            OpenOver(ui, onBack = { vm.openPaper(null, null) }, Modifier.fillMaxSize(), name = "marks-entry", under = {
                 LaunchedEffect(Unit) { vm.loadExams() }
                 TeacherMarksScreen(ex, notice, vm::loadExams, vm::openPaper)
-            } else {
-                val sheet by vm.marksSheet.collectAsStateWithLifecycle()
-                BackHandler { vm.openPaper(null, null) }
+            }) { m ->
                 MarksEntryScreen(sheet, m, notice, { vm.openPaper(null, null) }, { vm.openPaper(m.exam, m.paper) }, vm::setMark, vm::setAbsent, vm::saveMarks)
             }
         }
@@ -52,7 +52,7 @@ fun SchoolTab(vm: SchoolViewModel, key: String, family: Boolean, parentVm: Paren
             val form by vm.leaveForm.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.loadLeave() }
             LeaveScreen(res, notice, vm::loadLeave, vm::newLeave, vm::decide, vm::cancelLeave)
-            form?.let { LeaveFormSheet(it, res.data, vm::updateLeave, vm::applyLeave, vm::closeLeave) }
+            LeaveFormSheet(form, res.data, vm::updateLeave, vm::applyLeave, vm::closeLeave)
         }
         "calendar" -> {
             val res by vm.events.collectAsStateWithLifecycle()
@@ -72,33 +72,29 @@ fun SchoolTab(vm: SchoolViewModel, key: String, family: Boolean, parentVm: Paren
             val issue by vm.issue.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.loadLibrary() }
             LibraryDeskScreen(res, q, notice, vm::searchLibrary, vm::loadLibrary, vm::startIssue, vm::returnBook)
-            issue?.let { IssueSheet(it, vm::findBorrower, vm::chooseBorrower, { d -> vm.issue.value = vm.issue.value?.copy(due = d) }, vm::saveIssue) { vm.startIssue(null) } }
+            IssueSheet(issue, vm::findBorrower, vm::chooseBorrower, { d -> vm.issue.value = vm.issue.value?.copy(due = d) }, vm::saveIssue) { vm.startIssue(null) }
         }
         "certificates" -> { val r by vm.certificates.collectAsStateWithLifecycle(); LaunchedEffect(Unit) { vm.loadCertificates() }; CertificatesScreen(r, vm::loadCertificates) }
         "inventory" -> { val r by vm.inventory.collectAsStateWithLifecycle(); LaunchedEffect(Unit) { vm.loadInventory() }; InventoryScreen(r, vm::loadInventory) }
         "academics" -> { val r by vm.classes.collectAsStateWithLifecycle(); LaunchedEffect(Unit) { vm.loadClasses() }; ClassesScreen(r, vm::loadClasses) }
         "exams" -> {
             val rs by vm.results.collectAsStateWithLifecycle()
-            if (rs.examId != null) {
-                androidx.activity.compose.BackHandler { vm.openResults(null) }
-                ExamResultsScreen(rs, { cid -> vm.openResults(rs.examId, cid) }, vm::resultsAction, vm::askResults, { vm.openResults(rs.examId, rs.page?.classId) }, { vm.openResults(null) })
-            } else {
-                val r by vm.adminExams.collectAsStateWithLifecycle()
+            val r by vm.adminExams.collectAsStateWithLifecycle()
+            OpenOver(rs.takeIf { it.examId != null }, onBack = { vm.openResults(null) }, Modifier.fillMaxSize(), name = "results", under = {
                 LaunchedEffect(Unit) { vm.loadAdminExams() }
                 AdminExamsScreen(r, vm::loadAdminExams, onOpen = { id -> vm.openResults(id) })
+            }) { s ->
+                ExamResultsScreen(s, { cid -> vm.openResults(s.examId, cid) }, vm::resultsAction, vm::askResults, { vm.openResults(s.examId, s.page?.classId) }, { vm.openResults(null) })
             }
         }
         "reports" -> {
             val open by vm.reportKey.collectAsStateWithLifecycle()
-            if (open == null) {
-                val r by vm.reports.collectAsStateWithLifecycle()
+            val list by vm.reports.collectAsStateWithLifecycle()
+            val report by vm.report.collectAsStateWithLifecycle()
+            OpenOver(open?.let { it to report }, onBack = { vm.openReport(null) }, Modifier.fillMaxSize(), name = "report", under = {
                 LaunchedEffect(Unit) { vm.loadReports() }
-                ReportsScreen(r, vm::loadReports, vm::openReport)
-            } else {
-                val r by vm.report.collectAsStateWithLifecycle()
-                BackHandler { vm.openReport(null) }
-                ReportScreen(r.res, { vm.openReport(null) }, { vm.openReport(open) }, r.table)
-            }
+                ReportsScreen(list, vm::loadReports, vm::openReport)
+            }) { (key, r) -> ReportScreen(r.res, { vm.openReport(null) }, { vm.openReport(key) }, r.table) }
         }
     }
 }
@@ -110,13 +106,14 @@ fun TeacherClassesTab(teacherVm: TeacherViewModel, vm: SchoolViewModel) {
     val period by vm.period.collectAsStateWithLifecycle()
     val notice by vm.notice.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) { teacherVm.loadHome() }
-    val p = period
-    if (p != null) {
-        val sheet by vm.periodSheet.collectAsStateWithLifecycle()
-        BackHandler { vm.openPeriod(null, null) }
+    val sheet by vm.periodSheet.collectAsStateWithLifecycle()
+    OpenOver(period, onBack = { vm.openPeriod(null, null) }, Modifier.fillMaxSize(), name = "period", under = { TodaysPeriods(teacherVm, vm, home, notice) }) { p ->
         PeriodRegisterScreen(sheet, p, { vm.openPeriod(null, null) }, { vm.openPeriod(p.section, p.period) }, vm::markPeriod, vm::restPresent, vm::savePeriod)
-        return
     }
+}
+
+@Composable
+private fun TodaysPeriods(teacherVm: TeacherViewModel, vm: SchoolViewModel, home: Resource<TeacherHome>, notice: String?) {
     val periodMode = home.data?.attendanceMode?.let { it != "daily" } == true
     ScreenFrame(Resource(home.data?.periods, home.loading, home.error, home.savedAt, home.fromCache), teacherVm::loadHome, header = { store.taleemerp.app.ui.teacher.NoticeStrip(notice) }, empty = { it.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Clock, "No periods today", "Your timetable periods for today appear here.")
