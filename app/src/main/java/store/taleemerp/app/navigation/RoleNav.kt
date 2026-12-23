@@ -206,7 +206,7 @@ object RoleNav {
         return tabs + rest + NavItem("notifications", "Notifications", 4, "", "Account") + NavItem("profile", "Profile", 1, "", "Account")
     }
 
-    private val SHORT = mapOf("messages" to "Chats", "classes" to "Classes")
+    private val SHORT = mapOf("messages" to "Chats", "classes" to "Classes", "collect" to "Collect")
 
     /** Phones without the + show 4 tabs and "More"; wider screens show everything in the side rail. */
     fun split(items: List<NavItem>, maxPrimary: Int): Pair<List<NavItem>, List<NavItem>> {

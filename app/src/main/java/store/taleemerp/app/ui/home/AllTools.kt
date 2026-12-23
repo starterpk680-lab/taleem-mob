@@ -1,5 +1,7 @@
 package store.taleemerp.app.ui.home
 
+import store.taleemerp.core.designsystem.Avatar
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -68,12 +70,13 @@ fun groupFor(key: String): String = when (key) {
     else -> "More"
 }
 
+private val GROUPS = listOf("My child", "My school day", "School", "Overview", "Academics", "Students", "Fees & accounts", "Attendance", "Examinations", "Communication", "School life", "HR & payroll", "People", "Institution", "More", "Account")
+
 /** Groups in menu order (the website's sidebar order); "Account" always last. */
 fun menuGroups(items: List<NavItem>, query: String = ""): List<Pair<String, List<NavItem>>> {
     val q = query.trim()
     val shown = if (q.isEmpty()) items else items.filter { it.label.contains(q, ignoreCase = true) || it.group.contains(q, ignoreCase = true) }
-    val groups = shown.groupBy { it.group.ifBlank { groupFor(it.key) } }.toList()
-    return groups.filter { it.first != "Account" } + groups.filter { it.first == "Account" }
+    return shown.groupBy { it.group.ifBlank { groupFor(it.key) } }.toList().sortedBy { (group, _) -> GROUPS.indexOf(group).takeIf { it >= 0 } ?: GROUPS.indexOf("More") }
 }
 
 /** The filled part of a tool's icon, so neighbours can be told apart at a glance. */
@@ -96,7 +99,9 @@ fun AllTools(items: List<NavItem>, badges: Map<String, Int>, userName: String?, 
     var query by rememberSaveable { mutableStateOf("") }
     val c = LocalTaleemColors.current
     val list = items.filter { it.key != "profile" }
-    val groups = menuGroups(list, query)
+    val groups = remember(list, query) { menuGroups(list, query) }
+    // Four in a row on most phones, two with the largest text.
+    val narrowest = if (LocalDensity.current.fontScale > 1.3f) 66.dp else 72.dp
     // Only the groups on the screen are built, so the menu is there right after the tap.
     LargeTitlePage("All tools", modifier) {
         item("profile", "profile") { ProfileCard(userName, userRole, schoolName) { onSelect("profile") } }
@@ -109,8 +114,7 @@ fun AllTools(items: List<NavItem>, badges: Map<String, Int>, userName: String?, 
             Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 GroupLabel(group, Modifier.padding(start = 4.dp))
                 TCard(padding = PaddingValues(horizontal = 6.dp, vertical = 12.dp)) {
-                    // Four in a row on most phones, three on a small one, fewer with large text.
-                    ResponsiveGrid(tools.size, minItemWidth = 72.dp, maxPerRow = 6, spacing = 4.dp, sameWidth = true) { i, m ->
+                    ResponsiveGrid(tools.size, minItemWidth = narrowest, maxPerRow = 6, spacing = 4.dp, sameWidth = true) { i, m ->
                         Tool(tools[i], badges[tools[i].key] ?: 0, m) { onSelect(tools[i].key) }
                     }
                 }
@@ -121,22 +125,18 @@ fun AllTools(items: List<NavItem>, badges: Map<String, Int>, userName: String?, 
 
 @Composable
 private fun ProfileCard(userName: String?, userRole: String?, schoolName: String?, onClick: () -> Unit) {
-    val c = LocalTaleemColors.current
+    // With very large text the arrow alone says it: the name needs the room.
+    val large = LocalDensity.current.fontScale > 1.4f
     DarkCard(onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(54.dp).clip(CircleShape).background(c.button), contentAlignment = Alignment.Center) {
-                Text(
-                    (userName ?: "?").split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "?" },
-                    color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                )
-            }
+            Avatar(userName ?: "?", 54.dp, selected = true)
             Column(Modifier.weight(1f)) {
-                Text(userName ?: "My profile", color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (userRole != null) Text(userRole, color = Tk.HeroGreen, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))
-                if (schoolName != null) Text(schoolName, color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(userName ?: "My profile", color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (userRole != null) Text(userRole, Modifier.wholeWords(), color = Tk.HeroGreen, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))
+                if (schoolName != null) Text(schoolName, color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text("Profile", color = Tk.HeroMuted, style = MaterialTheme.typography.labelSmall)
+                if (!large) Text("Profile", color = Tk.HeroMuted, style = MaterialTheme.typography.labelSmall)
                 Icon(TkIcons.Forward, null, tint = Color.White)
             }
         }

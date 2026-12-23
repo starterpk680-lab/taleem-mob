@@ -333,6 +333,10 @@ class ScreenshotTest {
     private fun teacherFrame(selected: String, body: @Composable () -> Unit) =
         ShellFrame(teacherItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Sana Malik", userRole = "Teacher", actions = RoleNav.quickActions("staff", false, teacherPermissions, teacherItems)) { _, _ -> signedIn("Teacher", "Sana Malik", body) }
 
+    /** A screen over the tabs. */
+    @Composable
+    private fun Pushed(body: @Composable () -> Unit) = store.taleemerp.app.ui.motion.OpenOver("screen", {}, Modifier.fillMaxSize(), under = {}) { body() }
+
     private val tHome = store.taleemerp.core.network.TeacherHome(
         date = today, handInsWaiting = 3, diaryToday = 0,
         registers = listOf(
@@ -364,12 +368,12 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun teacher_register() = shot("21_teacher_register") {
-        teacherFrame("attendance") { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}) }
+        teacherFrame("attendance") { Pushed { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}) } }
     }
 
     @Composable
     private fun RegisterPicture(save: store.taleemerp.app.ui.teacher.SaveState) =
-        teacherFrame("attendance") { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", save, null, true, {}, {}, { _, _ -> }, {}, {}, {}) }
+        teacherFrame("attendance") { Pushed { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", save, null, true, {}, {}, { _, _ -> }, {}, {}, {}) } }
 
     /** Smallest common phone with the biggest text: buttons wrap, names stay whole, students stay visible. */
     @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
@@ -445,7 +449,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun teacher_check() = shot("26_check_hand_ins") {
-        teacherFrame("homework") { store.taleemerp.app.ui.teacher.CheckScreen(Resource(checkData), mapOf(2L to "late"), store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}) }
+        teacherFrame("homework") { Pushed { store.taleemerp.app.ui.teacher.CheckScreen(Resource(checkData), mapOf(2L to "late"), store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}) } }
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -456,7 +460,7 @@ class ScreenshotTest {
     /** Tablet: side rail, content kept at a readable width. */
     @Test @Config(qualifiers = "w1280dp-h800dp-xhdpi")
     fun teacher_check_tablet() = shot("28_check_tablet") {
-        teacherFrame("homework") { store.taleemerp.app.ui.teacher.CheckScreen(Resource(checkData), emptyMap(), store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}) }
+        teacherFrame("homework") { Pushed { store.taleemerp.app.ui.teacher.CheckScreen(Resource(checkData), emptyMap(), store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}) } }
     }
 
     /** Parent home on a small phone with large text: stat cards stack instead of squeezing. */
@@ -700,7 +704,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
     fun teacher_register_dark() = shot("73_register_dark", dark = true) {
-        teacherFrame("attendance") { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}) }
+        teacherFrame("attendance") { Pushed { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}) } }
     }
 
     private val admissionForm = store.taleemerp.core.network.AdmissionForm(

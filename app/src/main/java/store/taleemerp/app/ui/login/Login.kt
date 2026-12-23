@@ -51,6 +51,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -338,7 +339,8 @@ private fun LoginHeader(school: School?, onAnySchool: () -> Unit, onBack: (() ->
         }
         Text("Welcome back", style = MaterialTheme.typography.headlineLarge.titleScaled(), color = Color.White, modifier = Modifier.padding(top = 18.dp))
         Text(
-            if (school != null) "Sign in with the account your school gave you." else "Sign in with the account your school gave you. We open your school and the right dashboard for you.",
+            // Short with very large text, so the fields are not pushed off the screen.
+            if (school != null || LocalDensity.current.fontScale > 1.4f) "Sign in with the account your school gave you." else "Sign in with the account your school gave you. We open your school and the right dashboard for you.",
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal), color = Tk.HeroMuted,
         )
     }
