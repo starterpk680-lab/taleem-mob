@@ -104,6 +104,8 @@ fun Modifier.frosted(backdrop: Backdrop, tint: Color, shape: Shape, solidity: Fl
         path.rewind()
         path.addOutline(shape.createOutline(size, layoutDirection, this))
         clipPath(path) {
+            // First the plain colour: where the blur is thin (at the edge of the screen) no sharp text shows.
+            drawRect(tint, alpha = s)
             translate(left - offset.x, top - offset.y) { drawLayer(blurred) }
             drawRect(tint, alpha = solidity * s)
         }
