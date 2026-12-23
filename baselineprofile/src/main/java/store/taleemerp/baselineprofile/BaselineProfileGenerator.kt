@@ -38,7 +38,7 @@ class BaselineProfileGenerator {
 
         see("Home", "home")
         scrollDown(2)
-        scrollUpTo("Overview")
+        scrollUpTo("Admission")
 
         tab("Students")
         see("Student 1", "students")
@@ -105,7 +105,7 @@ class BaselineProfileGenerator {
         see("Collect fee", null)
 
         tab("Home")
-        see("Overview", "home-again")
+        see("Admission", "home-again")
     }
 
     private fun MacrobenchmarkScope.signIn() {
