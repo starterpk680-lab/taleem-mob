@@ -8,36 +8,18 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Assignment
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.Campaign
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.EventAvailable
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.NotificationsNone
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.WorkspacePremium
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +46,13 @@ import store.taleemerp.app.ui.parent.Paging
 import store.taleemerp.app.ui.parent.parts
 import store.taleemerp.app.ui.parent.showMore
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.Accent
+import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.IconTile
+import store.taleemerp.core.designsystem.TCard
+import store.taleemerp.core.designsystem.TextButton
+import store.taleemerp.core.designsystem.Tk
+import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.NotificationItem
 import store.taleemerp.core.network.PushStatus
 import store.taleemerp.core.util.Formats
@@ -80,14 +68,14 @@ fun pushProblem(inBuild: Boolean, server: PushStatus?, allowed: Boolean): PushPr
 }
 
 fun iconForType(type: String): ImageVector = when (type) {
-    "homework" -> Icons.AutoMirrored.Outlined.Assignment
-    "diary" -> Icons.Outlined.EditNote
-    "notice" -> Icons.Outlined.Campaign
-    "result" -> Icons.Outlined.WorkspacePremium
-    "fees" -> Icons.Outlined.Payments
-    "attendance" -> Icons.Outlined.EventAvailable
-    "reminder" -> Icons.Outlined.Alarm
-    else -> Icons.Outlined.NotificationsNone
+    "homework" -> TkIcons.Book
+    "diary" -> TkIcons.Diary
+    "notice" -> TkIcons.Megaphone
+    "result" -> TkIcons.Star
+    "fees" -> TkIcons.Cash
+    "attendance" -> TkIcons.Attendance
+    "reminder" -> TkIcons.Clock
+    else -> TkIcons.Bell
 }
 
 /** Re-checks the phone's notification setting whenever the screen comes back (e.g. from Settings). */
@@ -123,9 +111,9 @@ fun PushCard(problem: PushProblem?, onDone: () -> Unit = {}) {
         PushProblem.ServerNotSetUp -> "Instant notifications are not active yet" to "Your school's TaleemERP server has not switched on phone notifications yet. New items still appear in this list."
         PushProblem.NotInBuild -> "Instant notifications are off in this version" to "This test version of the app was built without notifications. New items still appear in this list."
     }
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)), modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(if (problem == PushProblem.PermissionOff) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff, null, tint = MaterialTheme.colorScheme.primary)
+    TCard(Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconTile(if (problem == PushProblem.PermissionOff) TkIcons.Bell else TkIcons.BellOff, accent = Accent.Gold)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(text, style = MaterialTheme.typography.bodySmall)
@@ -167,7 +155,7 @@ fun NotificationsContent(
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { TextButton(onClick = onReadAll) { Text("Mark all as read") } }
         }
     }, empty = { it.isEmpty() }, emptyContent = {
-        NothingHere(Icons.Outlined.NotificationsNone, "No notifications yet", "Diary, homework, notices and results from the school appear here.")
+        NothingHere(TkIcons.Bell, "No notifications yet", "Diary, homework, notices and results from the school appear here.")
     }) { items ->
         parts(items, "note", { it.id }) { n -> NotificationRow(n) { onOpen(n) } }
         showMore(paging, label = "Show older", onMore = onMore)
@@ -178,15 +166,13 @@ fun NotificationsContent(
 private fun NotificationRow(n: NotificationItem, onClick: () -> Unit) {
     InfoCard(onClick = onClick) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-            Box(Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
-                Icon(iconForType(n.type), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            }
+            IconTile(iconForType(n.type))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(n.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (n.read) FontWeight.Normal else FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 n.body?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis) }
-                Formats.isoMillis(n.createdAt)?.let { Text(Formats.ago(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                Formats.isoMillis(n.createdAt)?.let { Text(Formats.ago(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            if (!n.read) Surface(Modifier.padding(top = 6.dp).size(9.dp), shape = CircleShape, color = MaterialTheme.colorScheme.primary) {}
+            if (!n.read) Surface(Modifier.padding(top = 6.dp).size(8.dp), shape = CircleShape, color = Tk.Good) {}
         }
     }
 }
@@ -209,7 +195,7 @@ fun PushPrompt(available: Boolean) {
     val done = { prefs.edit().putBoolean("asked", true).apply(); show = false }
     androidx.compose.material3.AlertDialog(
         onDismissRequest = done,
-        icon = { Icon(Icons.Outlined.NotificationsActive, null) },
+        icon = { Icon(TkIcons.Bell, null) },
         title = { Text("Get school updates instantly?") },
         text = { Text("Diary, homework, results and notices arrive the moment the school sends them, like a message — even on slow internet. You can choose which kinds make a sound.") },
         confirmButton = { Button(onClick = { done(); if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Turn on") } },

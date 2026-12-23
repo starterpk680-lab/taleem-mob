@@ -1,61 +1,57 @@
 package store.taleemerp.app.ui.teacher
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
 import store.taleemerp.app.ui.home.GreetingHeader
 import store.taleemerp.app.ui.home.LocalUnreadNotifications
 import store.taleemerp.app.ui.home.LocalUserRole
+import store.taleemerp.app.ui.parent.Chip
+import store.taleemerp.app.ui.parent.InfoCard
+import store.taleemerp.app.ui.parent.ScreenFrame
+import store.taleemerp.app.ui.parent.Tone
+import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.Accent
+import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.Hero
+import store.taleemerp.core.designsystem.IconTile
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.Pill
 import store.taleemerp.core.designsystem.PillTone
 import store.taleemerp.core.designsystem.RowDivider
 import store.taleemerp.core.designsystem.SectionHeader
+import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.StatCard
 import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.Tk
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Assignment
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.EventAvailable
-import androidx.compose.material.icons.outlined.Inbox
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import store.taleemerp.app.ui.parent.Chip
-import store.taleemerp.app.ui.parent.InfoCard
-import store.taleemerp.app.ui.parent.ScreenFrame
-import store.taleemerp.app.ui.parent.SectionTitle
-import store.taleemerp.app.ui.parent.Tone
-import store.taleemerp.core.data.Resource
-import store.taleemerp.core.designsystem.ResponsiveGrid
+import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.Register
 import store.taleemerp.core.network.TeacherHome
 import store.taleemerp.core.network.TeacherPeriod
@@ -130,18 +126,18 @@ fun TeacherHomeScreen(
                         else -> "  TODAY"
                     },
                     style = MaterialTheme.typography.labelSmall.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(0.04f, androidx.compose.ui.unit.TextUnitType.Em)),
-                    color = Color(0xFFCBD5E1), modifier = Modifier.weight(1f),
+                    color = Tk.HeroMuted, modifier = Modifier.weight(1f),
                 )
-                focus?.let { Text(listOfNotNull(it.starts?.take(5), it.ends?.take(5)).joinToString(" – "), style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1)) }
+                focus?.let { Text(listOfNotNull(it.starts?.take(5), it.ends?.take(5)).joinToString(" – "), style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted) }
             }
             if (focus != null) {
-                Text(listOfNotNull(focus.className, focus.subject).joinToString(" — ").ifBlank { "Period" }, style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp), color = Color.White)
+                Text(listOfNotNull(focus.className, focus.subject).joinToString(" — ").ifBlank { "Period" }, style = MaterialTheme.typography.displaySmall, color = Color.White)
                 val sub = listOfNotNull(focus.room?.takeIf { it.isNotBlank() }?.let { "Room $it" }, focusRegister?.strength?.takeIf { it > 0 }?.let { "$it students" }).joinToString(" · ")
-                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1))
+                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
             } else {
-                Text(if (h.periods.isEmpty()) "No periods on your timetable today" else "No more periods today", style = MaterialTheme.typography.titleLarge.copy(fontSize = 21.sp), color = Color.White)
+                Text(if (h.periods.isEmpty()) "No periods on your timetable today" else "No more periods today", style = MaterialTheme.typography.displaySmall, color = Color.White)
                 val taken = h.registers.count { it.sheet != null }
-                if (h.registers.isNotEmpty()) Text("Registers: $taken of ${h.registers.size} taken", style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1))
+                if (h.registers.isNotEmpty()) Text("Registers: $taken of ${h.registers.size} taken", style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
             }
             val takeTarget = focusRegister?.takeIf { it.sheet == null } ?: h.registers.firstOrNull { it.sheet == null }
             if ((canTake && takeTarget != null) || h.can.homework) {
@@ -149,16 +145,14 @@ fun TeacherHomeScreen(
                     if (canTake && takeTarget != null) {
                         Button(
                             onClick = { onRegister(takeTarget.sectionId) },
-                            colors = ButtonDefaults.buttonColors(containerColor = c.cream, contentColor = Tk.Navy900),
-                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = c.cream, contentColor = Tk.Ink),
                             modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                        ) { Icon(Icons.Outlined.EventAvailable, null, Modifier.size(17.dp)); Text("  Take attendance", style = MaterialTheme.typography.labelMedium, maxLines = 1) }
+                        ) { Icon(TkIcons.Attendance, null, Modifier.size(17.dp)); Text("  Take attendance", style = MaterialTheme.typography.labelMedium, maxLines = 1) }
                     }
                     if (h.can.homework) {
                         Button(
                             onClick = onNewHomework,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.08f), contentColor = Color.White),
-                            shape = RoundedCornerShape(12.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.14f), contentColor = Color.White),
                             modifier = Modifier.heightIn(min = 44.dp).then(if (canTake && takeTarget != null) Modifier else Modifier.weight(1f)),
                         ) { Text("Homework", style = MaterialTheme.typography.labelMedium, maxLines = 1) }
                     }
@@ -185,7 +179,7 @@ fun TeacherHomeScreen(
             }
         }
 
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
             StatCard("To review", h.handInsWaiting.toString(), Modifier.weight(1f).fillMaxHeight(), caption = "homework hand-ins", onClick = if (store.taleemerp.app.ui.home.canOpen("homework")) ({ onOpen("homework") }) else null)
             StatCard(
                 "Diary today", h.diaryToday.toString(), Modifier.weight(1f).fillMaxHeight(),
@@ -201,20 +195,20 @@ fun TeacherHomeScreen(
 private fun PeriodRow(p: TeacherPeriod, slot: Slot) {
     val c = LocalTaleemColors.current
     val accent = when (slot) {
-        Slot.Now -> MaterialTheme.colorScheme.primary
-        Slot.Next -> c.gold
-        else -> c.border
+        Slot.Now -> c.good
+        Slot.Next -> c.attention
+        else -> c.divider
     }
     Row(
-        Modifier.fillMaxWidth().background(if (slot == Slot.Now) c.successBg.copy(alpha = 0.45f) else Color.Transparent).padding(horizontal = 14.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().background(if (slot == Slot.Now) c.tile else Color.Transparent).padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(p.starts?.take(5) ?: p.period.orEmpty(), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 44.dp))
+        Text(p.starts?.take(5) ?: p.period.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 44.dp))
         Box(Modifier.width(3.dp).height(30.dp).clip(RoundedCornerShape(2.dp)).background(accent))
         Column(Modifier.weight(1f)) {
             Text(p.className ?: p.period ?: "Period", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(listOfNotNull(p.subject, p.room?.takeIf { it.isNotBlank() }?.let { "Room $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(listOfNotNull(p.subject, p.room?.takeIf { it.isNotBlank() }?.let { "Room $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         when (slot) {
             Slot.Done -> Pill(if (p.taken) "Taken" else "Done", PillTone.Muted)
@@ -229,7 +223,7 @@ private fun PeriodRow(p: TeacherPeriod, slot: Slot) {
 private fun RegisterRow(r: Register, workingDay: Boolean, onClick: () -> Unit) {
     InfoCard(onClick = onClick) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.EventAvailable, null, tint = MaterialTheme.colorScheme.primary)
+            IconTile(TkIcons.Attendance, accent = if (r.sheet == null && workingDay) Accent.Gold else Accent.Green)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(r.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 val s = r.sheet
@@ -240,7 +234,7 @@ private fun RegisterRow(r: Register, workingDay: Boolean, onClick: () -> Unit) {
             }
             when {
                 r.sheet != null -> Chip(if (r.sheet!!.locked) "Submitted" else "Taken", Tone.Good)
-                workingDay -> OutlinedButton(onClick = onClick, modifier = Modifier.heightIn(min = 40.dp)) { Text("Take") }
+                workingDay -> SoftButton(onClick = onClick, modifier = Modifier.heightIn(min = 40.dp)) { Text("Take") }
                 else -> Chip("Holiday", Tone.Muted)
             }
         }

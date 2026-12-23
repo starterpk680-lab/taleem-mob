@@ -1,6 +1,5 @@
 package store.taleemerp.app.ui.home
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,16 +16,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -34,23 +28,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import store.taleemerp.core.designsystem.RoundPhoto
-import store.taleemerp.app.navigation.NavItem
-import store.taleemerp.core.designsystem.ErrorNote
-import store.taleemerp.core.designsystem.InitialsAvatar
-import store.taleemerp.core.designsystem.LocalTaleemColors
-import store.taleemerp.core.designsystem.SchoolLogo
-import store.taleemerp.core.designsystem.Skeleton
-import store.taleemerp.core.network.Child
-import store.taleemerp.core.network.Me
 import java.util.Calendar
 import java.util.TimeZone
+import store.taleemerp.app.navigation.NavItem
+import store.taleemerp.core.designsystem.ErrorNote
+import store.taleemerp.core.designsystem.IconTile
+import store.taleemerp.core.designsystem.InitialsAvatar
+import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.RoundPhoto
+import store.taleemerp.core.designsystem.SchoolLogo
+import store.taleemerp.core.designsystem.Skeleton
+import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.network.Child
+import store.taleemerp.core.network.Me
 
 private fun greeting(zone: String): String {
     // java.util.Calendar works on every Android version (java.time needs Android 8+).
@@ -110,9 +106,7 @@ fun HomeContent(me: Me?, ui: HomeUi, items: List<NavItem>, wide: Boolean, onRefr
                         shortcuts.forEach { item ->
                             Card(onClick = { onOpen(item.key) }, modifier = Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Box(Modifier.size(38.dp).clip(MaterialTheme.shapes.small).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                                        Icon(iconFor(item.key), null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
-                                    }
+                                    IconTile(iconFor(item.key))
                                     Text(item.label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
                             }
@@ -122,10 +116,10 @@ fun HomeContent(me: Me?, ui: HomeUi, items: List<NavItem>, wide: Boolean, onRefr
 
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
                     Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Icon(Icons.Outlined.Info, null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(TkIcons.Info, null, tint = MaterialTheme.colorScheme.primary)
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text("This is the first version of the TaleemERP app. More screens arrive in each update. Everything is already available on the website with the same sign-in.", style = MaterialTheme.typography.bodyMedium)
-                            OutlinedButton(onClick = onOpenWebsite) { Text("Open the website") }
+                            SoftButton(onClick = onOpenWebsite) { Text("Open the website") }
                         }
                     }
                 }
@@ -141,8 +135,8 @@ private fun Hero(m: Me) {
     Surface(color = c.hero, contentColor = c.onHero, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(Icons.Outlined.AutoAwesome, null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(16.dp))
-                Text(greeting(m.school.timezone), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
+                Icon(TkIcons.Spark, null, tint = c.gold, modifier = Modifier.size(16.dp))
+                Text(greeting(m.school.timezone), style = MaterialTheme.typography.labelLarge, color = c.gold)
             }
             Text(m.user.name, style = MaterialTheme.typography.headlineMedium, color = c.onHero, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -168,12 +162,12 @@ private fun SubscriptionNotice(m: Me) {
 private fun Notice(text: String, warning: Boolean) {
     val c = LocalTaleemColors.current
     Surface(
-        color = if (warning) c.warning.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceContainer,
+        color = MaterialTheme.colorScheme.surface,
         shape = MaterialTheme.shapes.medium,
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(if (warning) Icons.Outlined.WarningAmber else Icons.Outlined.Info, null, tint = if (warning) c.warning else MaterialTheme.colorScheme.primary)
+            Icon(if (warning) TkIcons.Warning else TkIcons.Info, null, tint = if (warning) c.attention else MaterialTheme.colorScheme.primary)
             Text(text, style = MaterialTheme.typography.bodyMedium)
         }
     }

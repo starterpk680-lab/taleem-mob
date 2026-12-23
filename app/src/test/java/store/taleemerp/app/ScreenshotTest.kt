@@ -21,7 +21,6 @@ import store.taleemerp.app.ui.home.HomeContent
 import store.taleemerp.app.ui.home.HomeUi
 import store.taleemerp.app.ui.home.ShellFrame
 import store.taleemerp.app.ui.login.LoginContent
-import androidx.compose.material.icons.outlined.GridView
 import store.taleemerp.app.ui.parent.AttendanceScreen
 import store.taleemerp.app.ui.parent.ChildSwitcher
 import store.taleemerp.app.ui.parent.DiaryScreen
@@ -620,7 +619,7 @@ class ScreenshotTest {
     fun more_menu() = shot("70_more_menu") {
         val (primary, more) = RoleNav.split(adminItems, maxPrimary = 4)
         val tabs = primary.map { store.taleemerp.app.ui.home.TabSpec(it.key, it.label, store.taleemerp.app.ui.home.iconFor(it.key), 0) } +
-            store.taleemerp.app.ui.home.TabSpec("__more", "More", androidx.compose.material.icons.Icons.Outlined.GridView, 0)
+            store.taleemerp.app.ui.home.TabSpec("__more", "More", store.taleemerp.core.designsystem.TkIcons.Grid, 0)
         androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
             store.taleemerp.app.ui.home.MoreMenu(more, "", mapOf("messages" to 1), "Ayesha Khan", "Owner", "Al-Noor Public School", Modifier.weight(1f)) {}
             store.taleemerp.app.ui.home.TaleemTabBar(tabs, "__more", dark = true) {}

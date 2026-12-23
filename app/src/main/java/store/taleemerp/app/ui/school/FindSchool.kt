@@ -1,6 +1,5 @@
 package store.taleemerp.app.ui.school
 
-import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,11 +17,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -31,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -51,6 +46,7 @@ import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.SchoolLogo
 import store.taleemerp.core.designsystem.Skeleton
+import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.School
 
 @Immutable
@@ -116,9 +112,9 @@ fun FindSchoolContent(s: FindSchoolState, onQuery: (String) -> Unit, onPick: (Sc
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true,
                 placeholder = { Text("School name or city") },
-                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                leadingIcon = { Icon(TkIcons.Search, null) },
                 trailingIcon = {
-                    if (s.query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(Icons.Outlined.Close, "Clear") }
+                    if (s.query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(TkIcons.Close, "Clear") }
                 },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 shape = MaterialTheme.shapes.medium,
@@ -135,7 +131,7 @@ fun FindSchoolContent(s: FindSchoolState, onQuery: (String) -> Unit, onPick: (Sc
                         SchoolRow(school) { onPick(school) }
                     }
                 }
-                s.searched -> EmptyState(Icons.Outlined.TravelExplore, "No school found", "Check the spelling, or ask your school office for their TaleemERP link.")
+                s.searched -> EmptyState(TkIcons.Search, "No school found", "Check the spelling, or ask your school office for their TaleemERP link.")
                 else -> Text(
                     "Tip: your school can also send you a link that opens the app with the school already chosen.",
                     style = MaterialTheme.typography.bodySmall,
@@ -162,7 +158,7 @@ private fun SchoolRow(school: School, onClick: () -> Unit) {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+            Icon(TkIcons.Arrow, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
         }
     }
 }

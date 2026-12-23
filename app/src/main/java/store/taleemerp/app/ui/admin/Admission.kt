@@ -1,6 +1,5 @@
 package store.taleemerp.app.ui.admin
 
-import androidx.compose.runtime.Immutable
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -22,23 +21,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -51,22 +43,25 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import java.io.File
 import store.taleemerp.app.ui.school.DateButton
 import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.GroupLabel
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.ScreenHeader
 import store.taleemerp.core.designsystem.SegmentedControl
+import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TCard
+import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TextInput
+import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.AdmissionForm
 import store.taleemerp.core.network.AdmittedStudent
-import java.io.File
 
 /** One fee of the new student (filled from the class fee structure; can be changed). */
 data class FeeLine(val headId: Long, val name: String, val monthly: Boolean, val charge: Boolean, val amount: String)
@@ -163,16 +158,16 @@ fun AdmissionScreen(
             s.done != null -> Admitted(s.done, onOpenProfile, onAnother)
             form == null && s.form.loading -> store.taleemerp.core.designsystem.SkeletonForm()
             form == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                EmptyState(Icons.Outlined.PersonAdd, "Couldn't open the form", s.form.error ?: "Check the internet connection.", Modifier.padding(top = 40.dp), action = { PrimaryButton("Try again", onRetry, Modifier.padding(horizontal = 24.dp)) })
+                EmptyState(TkIcons.AddPerson, "Couldn't open the form", s.form.error ?: "Check the internet connection.", Modifier.padding(top = 40.dp), action = { PrimaryButton("Try again", onRetry, Modifier.padding(horizontal = 24.dp)) })
             }
             form.session == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                EmptyState(Icons.Outlined.PersonAdd, "No current session", "Set up this year's academic session on the website first (Academics → Sessions).", Modifier.padding(top = 40.dp))
+                EmptyState(TkIcons.AddPerson, "No current session", "Set up this year's academic session on the website first (Academics → Sessions).", Modifier.padding(top = 40.dp))
             }
             form.classes.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                EmptyState(Icons.Outlined.PersonAdd, "No classes yet", "Add classes and sections on the website first (Academics → Classes & sections).", Modifier.padding(top = 40.dp))
+                EmptyState(TkIcons.AddPerson, "No classes yet", "Add classes and sections on the website first (Academics → Classes & sections).", Modifier.padding(top = 40.dp))
             }
             form.full -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                EmptyState(Icons.Outlined.PersonAdd, "Student limit reached", "Your plan allows ${form.usage?.limit} students. Upgrade the plan on the website to admit more.", Modifier.padding(top = 40.dp))
+                EmptyState(TkIcons.AddPerson, "Student limit reached", "Your plan allows ${form.usage?.limit} students. Upgrade the plan on the website to admit more.", Modifier.padding(top = 40.dp))
             }
             else -> AdmissionFields(s, form, onChange, onClass, onGallery, cameraTarget, onCamera, onSubmit)
         }
@@ -210,7 +205,7 @@ private fun AdmissionFields(
             Section("Student") {
                 PhotoPicker(d.photo, required = form.settings.requirePhoto, error = e["photo"], onGallery, cameraTarget, onCamera)
                 TextInput(d.name, { v -> onChange { it.copy(name = v.take(120)) } }, "Full name *", error = e["name"], keyboardOptions = words)
-                Text("Gender *", style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), color = c.text2)
+                Text("Gender *", style = MaterialTheme.typography.labelMedium, color = c.text2)
                 val genders = listOf("male", "female")
                 SegmentedControl(listOf("Boy", "Girl"), genders.indexOf(d.gender).coerceAtLeast(0), { i -> onChange { it.copy(gender = genders[i]) } })
                 OptionalDate("Date of birth", d.dob, e["date_of_birth"]) { v -> onChange { it.copy(dob = v) } }
@@ -219,11 +214,11 @@ private fun AdmissionFields(
 
             // Class
             Section("Class") {
-                Text("Class *", style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), color = c.text2)
+                Text("Class *", style = MaterialTheme.typography.labelMedium, color = c.text2)
                 store.taleemerp.core.designsystem.ChipRow(form.classes.map { it.id }, d.classId, { id -> form.classes.first { it.id == id }.name }, onClass)
                 val cls = form.classes.firstOrNull { it.id == d.classId }
                 if (cls != null && cls.sections.size > 1) {
-                    Text("Section *", style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), color = c.text2)
+                    Text("Section *", style = MaterialTheme.typography.labelMedium, color = c.text2)
                     store.taleemerp.core.designsystem.ChipRow(cls.sections.map { it.id }, d.sectionId, { id -> cls.sections.first { it.id == id }.name }, { id -> onChange { it.copy(sectionId = id) } })
                 }
                 (e["section_id"] ?: e["session_id"])?.let { FieldError(it) }
@@ -290,7 +285,7 @@ private fun FieldError(text: String) = Text(text, color = MaterialTheme.colorSch
 @Composable
 private fun OptionalDate(label: String, value: String, error: String?, onPick: (String) -> Unit) {
     if (value.isBlank()) {
-        OutlinedButton(onClick = { onPick(java.time.LocalDate.now().minusYears(5).toString()) }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Add $label (optional)") }
+        SoftButton(onClick = { onPick(java.time.LocalDate.now().minusYears(5).toString()) }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Add $label (optional)") }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { DateButton(label, value, onPick) }
@@ -335,16 +330,16 @@ private fun PhotoPicker(photo: ApiWriter.Upload?, required: Boolean, error: Stri
             contentAlignment = Alignment.Center,
         ) {
             if (photo != null) AsyncImage(model = photo.file, contentDescription = "Student photo", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            else Icon(Icons.Outlined.CameraAlt, null, tint = c.subtle)
+            else Icon(TkIcons.Camera, null, tint = c.subtle)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (required) "Photo *" else "Photo (optional)", style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), color = c.text2)
+            Text(if (required) "Photo *" else "Photo (optional)", style = MaterialTheme.typography.labelMedium, color = c.text2)
             // Stacked, so the buttons never squeeze on small phones or with large text.
-            OutlinedButton(onClick = { cameraTarget()?.let { (f, u) -> cameraPath = f.absolutePath; camera.launch(u) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
-                Icon(Icons.Outlined.CameraAlt, null, Modifier.size(16.dp)); Text("  Take photo", maxLines = 1)
+            SoftButton(onClick = { cameraTarget()?.let { (f, u) -> cameraPath = f.absolutePath; camera.launch(u) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
+                Icon(TkIcons.Camera, null, Modifier.size(16.dp)); Text("  Take photo", maxLines = 1)
             }
-            OutlinedButton(onClick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
-                Icon(Icons.Outlined.PhotoLibrary, null, Modifier.size(16.dp)); Text("  From gallery", maxLines = 1)
+            SoftButton(onClick = { gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
+                Icon(TkIcons.Photo, null, Modifier.size(16.dp)); Text("  From gallery", maxLines = 1)
             }
         }
     }
@@ -356,10 +351,10 @@ private fun Admitted(st: AdmittedStudent, onOpenProfile: (Long) -> Unit, onAnoth
     val c = LocalTaleemColors.current
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Spacer(Modifier.height(24.dp))
-        Box(Modifier.size(84.dp).clip(CircleShape).background(c.successBg), contentAlignment = Alignment.Center) {
-            Icon(Icons.Outlined.CheckCircle, null, tint = c.success, modifier = Modifier.size(46.dp))
+        Box(Modifier.size(84.dp).clip(CircleShape).background(c.soft), contentAlignment = Alignment.Center) {
+            Icon(TkIcons.Tick, null, tint = c.link, modifier = Modifier.size(46.dp))
         }
-        Text("${st.name} is admitted", style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
+        Text("${st.name} is admitted", style = MaterialTheme.typography.headlineSmall)
         TCard(Modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(16.dp), spacing = 8.dp) {
             Line("Admission no.", st.admissionNo ?: "—")
             Line("Class", st.className ?: "—")
@@ -367,7 +362,7 @@ private fun Admitted(st: AdmittedStudent, onOpenProfile: (Long) -> Unit, onAnoth
         }
         Text("Parent sign-in, documents and fee discounts are on the student's profile.", style = MaterialTheme.typography.bodySmall, color = c.subtle)
         PrimaryButton("Open profile", { onOpenProfile(st.id) }, Modifier.fillMaxWidth())
-        OutlinedButton(onClick = onAnother, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(13.dp)) { Text("Admit another student") }
+        SoftButton(onClick = onAnother, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Admit another student") }
     }
 }
 

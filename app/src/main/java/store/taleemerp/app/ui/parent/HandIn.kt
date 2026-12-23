@@ -21,21 +21,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.PictureAsPdf
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -57,12 +48,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import java.io.File
 import store.taleemerp.core.data.DraftFile
+import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.HomeworkItem
 import store.taleemerp.core.network.Submission
 import store.taleemerp.core.util.HandInRules
-import java.io.File
 
 /* ------------------------------------------------------------ On the homework card */
 
@@ -85,8 +80,8 @@ fun SubmissionBlock(h: HomeworkItem, hasDraft: Boolean, onHandIn: () -> Unit, on
                 s != null -> "Send again"
                 else -> "Hand in"
             }
-            if (s == null || s.status == "returned" || hasDraft) Button(onClick = onHandIn) { Icon(Icons.Outlined.CloudUpload, null, Modifier.size(18.dp)); Text("  $label") }
-            else OutlinedButton(onClick = onHandIn) { Text(label) }
+            if (s == null || s.status == "returned" || hasDraft) Button(onClick = onHandIn) { Icon(TkIcons.Share, null, Modifier.size(18.dp)); Text("  $label") }
+            else SoftButton(onClick = onHandIn) { Text(label) }
         }
     }
 }
@@ -100,8 +95,11 @@ fun submissionTone(status: String) = when (status) {
 @Composable
 private fun FeedbackNote(text: String, returned: Boolean) {
     val c = LocalTaleemColors.current
-    Surface(shape = RoundedCornerShape(10.dp), color = if (returned) c.warning.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f), modifier = Modifier.fillMaxWidth()) {
-        Text("Teacher: $text", style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(10.dp))
+    Surface(shape = MaterialTheme.shapes.small, color = c.tile, modifier = Modifier.fillMaxWidth()) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (returned) Box(Modifier.padding(top = 5.dp).size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.attention))
+            Text("Teacher: $text", style = MaterialTheme.typography.bodySmall)
+        }
     }
 }
 
@@ -188,9 +186,9 @@ fun HandInSheet(
         if (HandInRules.allowsPhotos(type)) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val enabled = !ui.sending && !ui.busy
-                OutlinedButton(onClick = onCamera, enabled = enabled) { Icon(Icons.Outlined.CameraAlt, null, Modifier.size(18.dp)); Text("  Camera") }
-                OutlinedButton(onClick = onPhotos, enabled = enabled) { Icon(Icons.Outlined.PhotoLibrary, null, Modifier.size(18.dp)); Text("  Photos") }
-                if (HandInRules.allowsPdf(type)) OutlinedButton(onClick = onPdf, enabled = enabled) { Icon(Icons.Outlined.PictureAsPdf, null, Modifier.size(18.dp)); Text("  PDF") }
+                SoftButton(onClick = onCamera, enabled = enabled) { Icon(TkIcons.Camera, null, Modifier.size(18.dp)); Text("  Camera") }
+                SoftButton(onClick = onPhotos, enabled = enabled) { Icon(TkIcons.Photo, null, Modifier.size(18.dp)); Text("  Photos") }
+                if (HandInRules.allowsPdf(type)) SoftButton(onClick = onPdf, enabled = enabled) { Icon(TkIcons.Document, null, Modifier.size(18.dp)); Text("  PDF") }
             }
             Text("Up to 5. Photos are made smaller before sending to save data.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -204,8 +202,8 @@ fun HandInSheet(
                 Text(if (ui.progress >= 0.99f) "Almost done…" else "Sending… ${(ui.progress * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
             }
         }
-        Button(onClick = onSend, enabled = !ui.sending && !ui.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-            Icon(Icons.Outlined.CloudUpload, null, Modifier.size(18.dp))
+        Button(onClick = onSend, enabled = !ui.sending && !ui.busy, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) {
+            Icon(TkIcons.Share, null, Modifier.size(18.dp))
             Text(if (ui.error != null && !ui.sending) "  Send again" else "  Send to teacher")
         }
         Text("Your work is saved on this phone until it reaches the school.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -217,33 +215,33 @@ private fun DraftFileRow(f: DraftFile, enabled: Boolean, onRemove: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(52.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
             if (f.isImage) AsyncImage(model = File(f.path), contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(52.dp))
-            else Icon(Icons.Outlined.PictureAsPdf, null, tint = MaterialTheme.colorScheme.error)
+            else Icon(TkIcons.Document, null, tint = MaterialTheme.colorScheme.error)
         }
         Column(Modifier.weight(1f)) {
             Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
             Text(sizeLabel(f.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.semantics { contentDescription = "Remove ${f.name}" }) { Icon(Icons.Outlined.Close, null) }
+        IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.semantics { contentDescription = "Remove ${f.name}" }) { Icon(TkIcons.Close, null) }
     }
 }
 
 @Composable
 private fun SentDone(s: Submission, onClose: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(Icons.Outlined.CheckCircle, null, tint = LocalTaleemColors.current.success, modifier = Modifier.size(56.dp))
+        Icon(TkIcons.Done, null, tint = LocalTaleemColors.current.success, modifier = Modifier.size(56.dp))
         Text(if (s.version > 1) "Corrected work sent" else "Homework handed in", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Text("The teacher will check it. You will be told when it is checked.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Done") }
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Done") }
     }
 }
 
 @Composable
 private fun QueuedDone(onClose: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(Icons.Outlined.CloudUpload, null, tint = LocalTaleemColors.current.warning, modifier = Modifier.size(56.dp))
+        Icon(TkIcons.Share, null, tint = LocalTaleemColors.current.warning, modifier = Modifier.size(56.dp))
         Text("Saved on this phone", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
         Text("There is no internet right now. The homework will be sent by itself as soon as there is signal, even if you close the app.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("OK") }
+        Button(onClick = onClose, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("OK") }
     }
 }
 

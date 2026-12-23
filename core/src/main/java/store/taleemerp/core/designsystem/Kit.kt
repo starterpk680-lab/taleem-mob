@@ -1,12 +1,12 @@
 package store.taleemerp.core.designsystem
 
+import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -34,20 +33,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -57,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
@@ -64,12 +57,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -85,13 +77,25 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /*
- * Building blocks from the TaleemERP mobile design handoff (03-design-system.md).
- * Every screen is composed from these so the whole app speaks one visual language.
+ * Building blocks of every screen (docs/DESIGN.md). They take all colours, sizes and corners from
+ * Theme.kt, so the whole app speaks one visual language.
  */
+
+/** The very soft shadow under cards in light mode. Dark mode has none: there the card is lighter than the page. */
+@Composable
+fun Modifier.softShadow(shape: Shape): Modifier {
+    if (LocalTaleemColors.current.dark) return this
+    // Before Android 9 the shadow cannot be coloured and is always black, so it is kept lower.
+    val tint = Tk.Ink.copy(alpha = 0.5f)
+    return shadow(if (Build.VERSION.SDK_INT >= 28) 6.dp else 1.5.dp, shape, clip = false, ambientColor = tint, spotColor = tint)
+}
 
 /** Pressed: scale 0.98, 120 ms ease-out (handoff "States"). */
 @Composable
@@ -102,41 +106,54 @@ fun Modifier.pressable(interaction: MutableInteractionSource, enabled: Boolean =
     return this.graphicsLayer { scaleX = s.value; scaleY = s.value }
 }
 
-/** P-Card: white, 1px border, radius 16, no shadow. Tappable cards shrink a little when pressed. */
+/** White card, radius 22, very soft shadow and no outline. Tappable cards shrink a little when pressed. */
 @Composable
 fun TCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    padding: PaddingValues = PaddingValues(14.dp),
+    padding: PaddingValues = PaddingValues(16.dp),
     color: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = LocalTaleemColors.current.border,
-    shape: RoundedCornerShape = RoundedCornerShape(16.dp),
+    shape: Shape = CardShape,
     spacing: Dp = 6.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val m = modifier
         .then(if (onClick != null) Modifier.pressable(interaction) else Modifier)
+        .softShadow(shape)
         .clip(shape)
         .background(color)
-        .border(1.dp, borderColor, shape)
         .then(if (onClick != null) Modifier.clickable(interaction, androidx.compose.material3.ripple(), onClick = onClick) else Modifier)
         .padding(padding)
     Column(m, verticalArrangement = Arrangement.spacedBy(spacing), content = content)
 }
 
+/** Dark card with the header's gradient: the one big figure of a screen. */
+@Composable
+fun DarkCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, spacing: Dp = 4.dp, content: @Composable ColumnScope.() -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val m = modifier.fillMaxWidth()
+        .then(if (onClick != null) Modifier.pressable(interaction) else Modifier)
+        .clip(CardShape)
+        .heroGradient()
+        .then(if (onClick != null) Modifier.clickable(interaction, androidx.compose.material3.ripple(), onClick = onClick) else Modifier)
+        .padding(16.dp)
+    Column(m, verticalArrangement = Arrangement.spacedBy(spacing)) { CompositionLocalProvider(LocalContentColor provides Color.White) { content() } }
+}
+
 /**
  * One row of a grouped white card in a lazy list. Each row is its own list item, so the card's
  * background and border are drawn piece by piece: only the first and last row are rounded, and
- * put together they look exactly like one [TCard].
+ * put together they look like one [TCard]. A thin edge stands in for the shadow, which
+ * cannot be drawn in pieces.
  */
 @Composable
 fun Modifier.cardRow(
     first: Boolean,
     last: Boolean,
     color: Color = MaterialTheme.colorScheme.surface,
-    borderColor: Color = LocalTaleemColors.current.border,
-    radius: Dp = 16.dp,
+    borderColor: Color = LocalTaleemColors.current.cardEdge,
+    radius: Dp = 22.dp,
 ): Modifier {
     val top = if (first) radius else 0.dp
     val bottom = if (last) radius else 0.dp
@@ -162,47 +179,51 @@ fun Modifier.cardRow(
         }
 }
 
-/** Divider line used between rows inside a card. */
+/** Thin line between the rows of a card. */
 @Composable
 fun RowDivider(modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(1.dp).background(LocalTaleemColors.current.divider))
+    Box(modifier.fillMaxWidth().height(Dimens.Hairline).background(LocalTaleemColors.current.divider))
 }
 
-/**
- * P-Hero: navy with a faint 22dp grid and a teal glow in the top-right corner.
- * White text by default.
- */
+/** The dark header's gradient, about 160 degrees: from the top left down to the lower right. */
 @Composable
-fun Hero(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(20.dp), shape: RoundedCornerShape = RoundedCornerShape(20.dp), content: @Composable ColumnScope.() -> Unit) {
-    val navy = LocalTaleemColors.current.hero
-    val grid = with(LocalDensity.current) { 22.dp.toPx() }
+fun Modifier.heroGradient(): Modifier {
+    val c = LocalTaleemColors.current
+    return drawWithCache {
+        val brush = cssGradient(size, 160f, c.hero, c.heroEnd)
+        onDrawBehind { drawRect(brush) }
+    }
+}
+
+/** A gradient at [degrees] as CSS counts them (0 is up, 90 is right), with the first colour kept for the first tenth. */
+internal fun cssGradient(size: Size, degrees: Float, from: Color, to: Color): Brush {
+    val a = Math.toRadians(degrees.toDouble())
+    val dx = sin(a).toFloat()
+    val dy = -cos(a).toFloat()
+    val half = (abs(size.width * dx) + abs(size.height * dy)) / 2
+    val middle = Offset(size.width / 2, size.height / 2)
+    return Brush.linearGradient(0.1f to from, 1f to to, start = middle - Offset(dx * half, dy * half), end = middle + Offset(dx * half, dy * half))
+}
+
+/** Dark banner with the header's gradient. White text by default. */
+@Composable
+fun Hero(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(20.dp), shape: Shape = CardShape, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier
-            .clip(shape)
-            .background(navy)
-            .drawBehind {
-                if (size.width > 1f) drawRect(Brush.radialGradient(listOf(Tk.HeroGlow, navy.copy(alpha = 0f)), center = Offset(size.width, 0f), radius = size.width * 0.9f))
-                val line = Color.White.copy(alpha = 0.035f)
-                var x = 0f
-                while (x < size.width) { drawLine(line, Offset(x, 0f), Offset(x, size.height), 1f); x += grid }
-                var y = 0f
-                while (y < size.height) { drawLine(line, Offset(0f, y), Offset(size.width, y), 1f); y += grid }
-            }
-            .padding(padding),
+        modifier.clip(shape).heroGradient().padding(padding),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         CompositionLocalProvider(LocalContentColor provides Color.White) { content() }
     }
 }
 
-/** Hero headline with a gold serif accent: "Every finished task is *time given back*." */
+/** Headline of the home banner with a gold serif accent: "Every finished task is *time given back*." Nowhere else. */
 @Composable
 fun HeroHeadline(before: String, accent: String, after: String = "", modifier: Modifier = Modifier, color: Color = Color.White) {
     val gold = LocalTaleemColors.current.gold
     Text(
         buildAnnotatedString {
             append(before)
-            withStyle(SpanStyle(fontFamily = InstrumentSerif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Normal, fontSize = 31.sp, color = gold)) { append(accent) }
+            withStyle(SpanStyle(fontFamily = InstrumentSerif, fontStyle = FontStyle.Italic, fontWeight = FontWeight.Normal, fontSize = 25.sp, letterSpacing = 0.sp, color = gold)) { append(accent) }
             append(after)
         },
         style = MaterialTheme.typography.displaySmall,
@@ -214,12 +235,11 @@ fun HeroHeadline(before: String, accent: String, after: String = "", modifier: M
 /** Translucent box inside the hero (setup progress, quick figures). */
 @Composable
 fun HeroInset(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = InputShape
     Column(
         modifier
             .clip(shape)
-            .background(Color.White.copy(alpha = 0.07f))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), shape)
+            .background(Color.White.copy(alpha = 0.09f))
             .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -227,13 +247,13 @@ fun HeroInset(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
     )
 }
 
-/** 5px gold progress bar (hero). */
+/** Thin gold progress bar on the dark header. */
 @Composable
 fun GoldProgress(fraction: Float, modifier: Modifier = Modifier) {
     val f = animateFloatAsState(fraction.coerceIn(0f, 1f), tween(600), label = "progress")
     val gold = LocalTaleemColors.current.gold
     Box(
-        modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.12f)).drawBehind {
+        modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.2f)).drawBehind {
             // Drawn at the animated width instead of laid out again on every frame.
             val w = (size.width * f.value).roundToInt().toFloat()
             val r = minOf(3.dp.toPx(), size.height / 2, w / 2)
@@ -242,78 +262,73 @@ fun GoldProgress(fraction: Float, modifier: Modifier = Modifier) {
     )
 }
 
-/** Quick action tile: 54dp white square, green icon, label below. */
+/** Quick action: a white square with a two-colour icon, label below. */
 @Composable
-fun QuickTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun QuickTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, accent: Accent = Accent.Green) {
     val interaction = remember { MutableInteractionSource() }
-    val c = LocalTaleemColors.current
+    val shape = RoundedCornerShape(20.dp)
     Column(
         modifier
             .pressable(interaction)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(interaction, androidx.compose.material3.ripple(bounded = true), role = Role.Button, onClick = onClick)
+            .clickable(interaction, null, role = Role.Button, onClick = onClick)
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
-        Box(
-            Modifier.size(54.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp, c.border, RoundedCornerShape(16.dp)),
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(21.dp)) }
-        Text(label, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium), color = c.text2, textAlign = TextAlign.Center, maxLines = 2)
+        Box(Modifier.size(58.dp).softShadow(shape).clip(shape).background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
+            TwoToneIcon(icon, accent = accent, size = 26.dp)
+        }
+        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, maxLines = 2)
     }
 }
 
-/** Icon chip used in stat cards: 34dp, radius 10, tinted. */
-@Composable
-fun IconChip(icon: ImageVector, tint: Color, background: Color, size: Dp = 34.dp, iconSize: Dp = 18.dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(10.dp)).background(background), contentAlignment = Alignment.Center) {
-        Icon(icon, null, tint = tint, modifier = Modifier.size(iconSize))
-    }
-}
-
-/** Stat card: label, big value, tinted icon chip in the corner. */
+/** Number card: label, big value, icon in the corner. [accent] says whether the number is fine, needs attention or is a problem. */
 @Composable
 fun StatCard(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    tint: Color = MaterialTheme.colorScheme.primary,
-    tintBg: Color = LocalTaleemColors.current.successBg,
+    accent: Accent = Accent.Green,
     valueColor: Color = MaterialTheme.colorScheme.onSurface,
     caption: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    TCard(modifier, onClick = onClick, padding = PaddingValues(horizontal = 14.dp, vertical = 13.dp), spacing = 4.dp) {
+    TCard(modifier, onClick = onClick, spacing = 4.dp) {
         Row(verticalAlignment = Alignment.Top) {
-            Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(top = 2.dp))
-            if (icon != null) IconChip(icon, tint, tintBg)
+            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(top = 2.dp))
+            if (icon != null) IconTile(icon, accent = accent, size = 38.dp)
         }
         Text(value, style = MaterialTheme.typography.headlineSmall, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (caption != null) Text(caption, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (caption != null) Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
 enum class PillTone { Good, Warn, Bad, Info, Muted }
 
-/** Badge: pill, 11.5/600. Paid (green), Due (amber), Overdue (red). */
+/** Status: an 8 dp dot and plain text. Only a problem colours the text; [PillTone.Muted] has no dot. */
 @Composable
 fun Pill(text: String, tone: PillTone, modifier: Modifier = Modifier) {
     val c = LocalTaleemColors.current
-    val (bg, fg) = when (tone) {
-        PillTone.Good -> c.successBg to c.success
-        PillTone.Warn -> c.warningBg to c.warning
-        PillTone.Bad -> c.dangerBg to c.danger
-        PillTone.Info -> c.blueBg to c.blue
-        PillTone.Muted -> c.track to MaterialTheme.colorScheme.onSurfaceVariant
+    val dot = when (tone) {
+        PillTone.Good -> c.good
+        PillTone.Warn -> c.attention
+        PillTone.Bad -> c.problem
+        PillTone.Info -> c.information
+        PillTone.Muted -> null
     }
-    Box(modifier.clip(CircleShape).background(bg).padding(horizontal = 9.dp, vertical = 4.dp)) {
-        Text(text, color = fg, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    val color = when (tone) {
+        PillTone.Bad -> c.danger
+        PillTone.Muted -> MaterialTheme.colorScheme.onSurfaceVariant
+        else -> MaterialTheme.colorScheme.onSurface
+    }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        if (dot != null) Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
+        Text(text, color = color, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
     }
 }
 
-/** P-Chips: horizontally scrolling pills; the selected one fills navy (smoothly). */
+/** Horizontally scrolling choices, for many options or long names; the selected one fills green. */
 @Composable
 fun <T> ChipRow(items: List<T>, selected: T?, label: (T) -> String, onSelect: (T) -> Unit, modifier: Modifier = Modifier, contentPadding: Dp = 0.dp) {
     Row(
@@ -327,9 +342,8 @@ fun <T> ChipRow(items: List<T>, selected: T?, label: (T) -> String, onSelect: (T
 @Composable
 fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit) {
     val c = LocalTaleemColors.current
-    val bg by animateColorAsState(if (selected) c.selected else MaterialTheme.colorScheme.surface, tween(180), label = "chipBg")
-    val fg by animateColorAsState(if (selected) c.onSelected else c.text2, tween(180), label = "chipFg")
-    val border by animateColorAsState(if (selected) c.selected else c.borderInput, tween(180), label = "chipBorder")
+    val bg by animateColorAsState(if (selected) c.button else MaterialTheme.colorScheme.surface, tween(180), label = "chipBg")
+    val fg by animateColorAsState(if (selected) c.onButton else MaterialTheme.colorScheme.onSurfaceVariant, tween(180), label = "chipFg")
     val interaction = remember { MutableInteractionSource() }
     Box(
         Modifier
@@ -337,99 +351,79 @@ fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit) {
             .heightIn(min = 40.dp)
             .clip(CircleShape)
             .background(bg)
-            .border(1.dp, border, CircleShape)
+            .border(1.dp, if (selected || c.dark) Color.Transparent else c.border, CircleShape)
             .clickable(interaction, androidx.compose.material3.ripple(), role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
-            .padding(horizontal = 14.dp, vertical = 9.dp),
+            .padding(horizontal = 16.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
     ) { Text(text, color = fg, style = MaterialTheme.typography.labelMedium, maxLines = 1) }
 }
 
 enum class MarkKind { Good, Bad, Warn, Info }
 
-/** P-Toggle3 button (P / A / L): 44dp square, coloured when on. Colour changes animate. */
+/** Background and text of a mark that is on: present, absent, late, leave. */
+@Composable
+fun MarkKind.solid(): Pair<Color, Color> = when (this) {
+    MarkKind.Good -> LocalTaleemColors.current.button to Color.White
+    MarkKind.Bad -> Tk.MarkRed to Color.White
+    MarkKind.Warn -> Tk.MarkGold to Tk.OnMarkGold
+    MarkKind.Info -> Tk.BlueText to Color.White
+}
+
+/** Round attendance button (P / A / L): grey when off, solid colour when on. Colour changes animate. */
 @Composable
 fun MarkToggle(letter: String, on: Boolean, kind: MarkKind, onClick: () -> Unit, description: String, modifier: Modifier = Modifier) {
     val c = LocalTaleemColors.current
-    val (onBg, onFg, onBorder) = when (kind) {
-        MarkKind.Good -> Triple(c.successBg, c.success, c.successBorder)
-        MarkKind.Bad -> Triple(c.dangerBg, c.danger, c.dangerBorder)
-        MarkKind.Warn -> Triple(c.warningBg, c.warning, c.warningBorder)
-        MarkKind.Info -> Triple(c.blueBg, c.blue, c.blue.copy(alpha = 0.35f))
-    }
-    val bg by animateColorAsState(if (on) onBg else MaterialTheme.colorScheme.surface, tween(160), label = "markBg")
-    val fg by animateColorAsState(if (on) onFg else c.subtle, tween(160), label = "markFg")
-    val border by animateColorAsState(if (on) onBorder else c.borderInput, tween(160), label = "markBorder")
+    val (onBg, onFg) = kind.solid()
+    val bg by animateColorAsState(if (on) onBg else c.selectorTrack, tween(160), label = "markBg")
+    val fg by animateColorAsState(if (on) onFg else MaterialTheme.colorScheme.onSurfaceVariant, tween(160), label = "markFg")
     val pop = animateFloatAsState(if (on) 1f else 0.94f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "markPop")
-    val shape = RoundedCornerShape(11.dp)
     Box(
         modifier
             .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
             .graphicsLayer { val s = if (on) pop.value else 1f; scaleX = s; scaleY = s }
-            .clip(shape)
+            .clip(CircleShape)
             .background(bg)
-            .border(1.dp, border, shape)
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics { this.selected = on; contentDescription = description },
         contentAlignment = Alignment.Center,
-    ) { Text(letter, color = fg, style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.5.sp, fontWeight = FontWeight.Bold)) }
+    ) { Text(letter, color = fg, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)) }
 }
 
 /**
- * Segmented control: grey track, the white "thumb" slides to the chosen option.
- * Used for Phone / Email on sign-in and other two- or three-way switches.
+ * Selector for a few short options: grey track, and a "thumb" that slides to the chosen one.
  */
 @Composable
 fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = LocalTaleemColors.current
-    BoxWithConstraints(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.track).padding(4.dp)) {
+    BoxWithConstraints(modifier.fillMaxWidth().clip(CircleShape).background(c.selectorTrack).padding(3.dp)) {
         val w = maxWidth / options.size
         val x = animateDpAsState(w * selected, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow), label = "thumb")
         Box(
-            Modifier.offset { IntOffset(x.value.roundToPx(), 0) }.width(w).height(40.dp)
-                .shadow(1.dp, RoundedCornerShape(9.dp), clip = false)
-                .clip(RoundedCornerShape(9.dp))
-                .background(MaterialTheme.colorScheme.surface),
+            Modifier.offset { IntOffset(x.value.roundToPx(), 0) }.width(w).height(42.dp)
+                .then(if (c.dark) Modifier else Modifier.shadow(2.dp, CircleShape, clip = false))
+                .clip(CircleShape)
+                .background(c.selectorThumb),
         )
         Row(Modifier.fillMaxWidth()) {
             options.forEachIndexed { i, label ->
-                val fg by animateColorAsState(if (i == selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant, tween(180), label = "segFg")
                 Box(
-                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(9.dp))
+                    Modifier.weight(1f).height(42.dp).clip(CircleShape)
                         .clickable(role = Role.Tab) { onSelect(i) }
                         .semantics { this.selected = i == selected },
                     contentAlignment = Alignment.Center,
-                ) { Text(label, color = fg, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.5.sp)) }
+                ) { Text(label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.5.sp), maxLines = 1) }
             }
         }
     }
 }
 
-/** Segment tile: 64dp, icon above label; selected = green tint and border. */
-@Composable
-fun SegmentTile(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val c = LocalTaleemColors.current
-    val bg by animateColorAsState(if (selected) c.successBg else MaterialTheme.colorScheme.surface, tween(160), label = "tileBg")
-    val fg by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else c.text2, tween(160), label = "tileFg")
-    val border by animateColorAsState(if (selected) MaterialTheme.colorScheme.primary else c.borderInput, tween(160), label = "tileBorder")
-    val shape = RoundedCornerShape(13.dp)
-    Column(
-        modifier.heightIn(min = 64.dp).clip(shape).background(bg).border(1.5.dp, border, shape).clickable(role = Role.RadioButton, onClick = onClick)
-            .semantics { this.selected = selected }.padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
-    ) {
-        Icon(icon, null, tint = fg, modifier = Modifier.size(19.dp))
-        Text(label, color = fg, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp))
-    }
-}
-
-/** P-StickyAction: white bar at the bottom with a top border, above the system bar. */
+/** White bar at the bottom with a thin line on top, above the system bar. */
 @Composable
 fun StickyBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     val c = LocalTaleemColors.current
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(c.border))
+        Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(c.divider))
         Row(
             Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -439,102 +433,71 @@ fun StickyBar(modifier: Modifier = Modifier, content: @Composable RowScope.() ->
     }
 }
 
-/** P-LargeTitle: 24/700 title, muted subtitle, optional square action. */
+/** Large title of a screen (34 sp bold), small subtitle, optional action. */
 @Composable
 fun LargeTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface)
+            Text(title, style = MaterialTheme.typography.headlineLarge.titleScaled(), color = MaterialTheme.colorScheme.onSurface)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         action?.invoke()
     }
 }
 
-/** Square icon button: 40dp bordered, or 44dp green (primary). */
+/** Round icon button, 44 dp: white, or green for the main action. */
 @Composable
-fun SquareIconButton(icon: ImageVector, description: String, onClick: () -> Unit, primary: Boolean = false, modifier: Modifier = Modifier) {
+fun RoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit, primary: Boolean = false, modifier: Modifier = Modifier) {
     val c = LocalTaleemColors.current
-    val size = if (primary) 44.dp else 40.dp
-    val shape = RoundedCornerShape(if (primary) 12.dp else 10.dp)
     val interaction = remember { MutableInteractionSource() }
     Box(
-        modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp).pressable(interaction),
+        modifier.pressable(interaction).size(Dimens.Touch)
+            .then(if (primary) Modifier else Modifier.softShadow(CircleShape))
+            .clip(CircleShape)
+            .background(if (primary) c.button else MaterialTheme.colorScheme.surface)
+            .clickable(interaction, androidx.compose.material3.ripple(), role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier.size(size).clip(shape)
-                .background(if (primary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-                .then(if (primary) Modifier else Modifier.border(1.dp, c.borderInput, shape))
-                .clickable(interaction, androidx.compose.material3.ripple(), role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = description },
-            contentAlignment = Alignment.Center,
-        ) { Icon(icon, null, tint = if (primary) Color.White else c.text2, modifier = Modifier.size(if (primary) 20.dp else 18.dp)) }
-    }
+    ) { Icon(icon, null, tint = if (primary) c.onButton else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp)) }
 }
 
-/** P-Header: back button, title, subtitle and an optional right-hand action. */
+/** Back button, title, subtitle and an optional right-hand action. */
 @Composable
 fun ScreenHeader(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (onBack != null) SquareIconButton(Icons.AutoMirrored.Outlined.ArrowBack, "Back", onBack)
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (onBack != null) RoundIconButton(TkIcons.Back, "Back", onBack)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         action?.invoke()
     }
 }
 
-/** Initials avatar: green-50 circle with green initials. */
+/** Initials in a circle, for people without a photo. */
 @Composable
-fun Avatar(name: String, size: Dp = 42.dp, modifier: Modifier = Modifier, selected: Boolean = false) {
+fun Avatar(name: String, size: Dp = 46.dp, modifier: Modifier = Modifier, selected: Boolean = false) {
     val c = LocalTaleemColors.current
     val initials = name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "?" }
     Box(
-        modifier.size(size).clip(CircleShape).background(if (selected) MaterialTheme.colorScheme.primary else c.successBg),
+        modifier.size(size).clip(CircleShape).background(if (selected) c.button else c.soft),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             initials,
-            color = if (selected) Color.White else MaterialTheme.colorScheme.primary,
+            color = if (selected) c.onButton else c.link,
             style = MaterialTheme.typography.labelMedium.copy(fontSize = (size.value * 0.32f).sp, fontWeight = FontWeight.Bold),
         )
     }
 }
 
-/** Dashed call-to-action / empty card ("Import students"). */
-@Composable
-fun DashedCard(icon: ImageVector, title: String, subtitle: String, onClick: (() -> Unit)? = null, modifier: Modifier = Modifier) {
-    val c = LocalTaleemColors.current
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-            .drawBehind {
-                drawRoundRect(c.dash, style = Stroke(width = 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))), cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()))
-            }
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(c.track), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(19.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.5.sp))
-            Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (onClick != null) Icon(Icons.Outlined.ChevronRight, null, tint = c.subtle)
-    }
-}
-
-/** P-DarkSummary: navy card with a big number. */
+/** Dark card with one big amount. */
 @Composable
 fun DarkSummary(label: String, value: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
-    Hero(modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 14.dp), shape = RoundedCornerShape(16.dp)) {
-        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = Color(0xFFCBD5E1))
+    DarkCard(modifier) {
+        Text(label, style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.heroMuted)
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(value, style = MaterialTheme.typography.headlineLarge, color = Color.White, modifier = Modifier.weight(1f))
+            Text(value, style = MaterialTheme.typography.headlineMedium, color = Color.White, modifier = Modifier.weight(1f))
             trailing?.invoke()
         }
     }
@@ -544,60 +507,31 @@ fun DarkSummary(label: String, value: String, modifier: Modifier = Modifier, tra
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, link: String? = null, onLink: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
+        Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         if (link != null && onLink != null) {
             Text(
                 link,
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
+                color = LocalTaleemColors.current.link,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onLink).padding(horizontal = 6.dp, vertical = 8.dp),
             )
         }
     }
 }
 
-/** Uppercase group label (11/600, +0.08em), e.g. "ACADEMICS" in the More menu. */
+/** Title above a group of rows ("Fees & accounts" in the More menu). */
 @Composable
-fun GroupLabel(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    Text(text.uppercase(), style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, letterSpacing = 0.08f.toEmUnit()), color = color, modifier = modifier)
+fun GroupLabel(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
+    Text(text, style = MaterialTheme.typography.titleLarge, color = color, modifier = modifier)
 }
-
-private fun Float.toEmUnit() = androidx.compose.ui.unit.TextUnit(this, androidx.compose.ui.unit.TextUnitType.Em)
 
 /** Small red unread dot over an icon. */
 @Composable
 fun DotBadge(show: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(modifier) {
         content()
-        if (show) Canvas(Modifier.size(7.dp).align(Alignment.TopEnd).offset(x = 1.dp, y = (-1).dp)) { drawCircle(Tk.NotifDot) }
+        if (show) Canvas(Modifier.size(7.dp).align(Alignment.TopEnd).offset(x = 1.dp, y = (-1).dp)) { drawCircle(Tk.Problem) }
     }
-}
-
-/** Day tile for a week strip (student home): today filled green. */
-@Composable
-fun DayTile(day: String, date: String, today: Boolean, modifier: Modifier = Modifier) {
-    val c = LocalTaleemColors.current
-    val shape = RoundedCornerShape(13.dp)
-    Column(
-        modifier.height(58.dp).clip(shape)
-            .background(if (today) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface)
-            .then(if (today) Modifier else Modifier.border(1.dp, c.border, shape)),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        Text(day, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Medium), color = if (today) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(date, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = if (today) Color.White else MaterialTheme.colorScheme.onSurface)
-    }
-}
-
-/** Space that keeps the last item clear of a sticky bar. */
-@Composable
-fun BottomSpace(height: Dp = 12.dp) = Spacer(Modifier.height(height))
-
-/** Surface used for bottom sheets and dialogs that follow the handoff radius. */
-@Composable
-fun SheetSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Surface(modifier, shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp), color = MaterialTheme.colorScheme.surface, border = BorderStroke(1.dp, LocalTaleemColors.current.border), content = content)
 }
 
 /** Keeps a row of tiles to the same width with a gap (used for quick actions). */
@@ -606,12 +540,9 @@ fun EvenRow(modifier: Modifier = Modifier, spacing: Dp = 10.dp, content: @Compos
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing), verticalAlignment = Alignment.Top, content = content)
 }
 
-/** Text width hint for labels next to big numbers (keeps layout stable). */
-fun Modifier.labelColumn(): Modifier = this.widthIn(min = 0.dp)
-
 /**
- * Text input from the handoff: label above (12.5/600), 50dp field, radius 12,
- * 1px border that turns 1.5px green when focused (animated), red with a message on error.
+ * Text input: label above, 54 dp field, radius 16, a thin outline that turns green when
+ * focused (animated) and red with a message on error.
  */
 @Composable
 fun TextInput(
@@ -636,16 +567,15 @@ fun TextInput(
     val borderColor by animateColorAsState(
         when {
             error != null -> c.danger
-            focused -> MaterialTheme.colorScheme.primary
-            else -> c.borderInput
+            focused -> c.button
+            else -> c.border
         },
         tween(150), label = "inputBorder",
     )
-    val borderWidth by animateDpAsState(if (focused || error != null) 1.5.dp else 1.dp, tween(150), label = "inputWidth")
-    val shape = RoundedCornerShape(12.dp)
+    val shape = InputShape
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp), color = c.text2, modifier = Modifier.weight(1f))
+            Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(start = 4.dp))
             labelAction?.invoke()
         }
         androidx.compose.foundation.text.BasicTextField(
@@ -653,7 +583,7 @@ fun TextInput(
             onValueChange = onValueChange,
             singleLine = singleLine,
             interactionSource = interaction,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+            textStyle = InputText.copy(color = MaterialTheme.colorScheme.onSurface),
             cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
             visualTransformation = visualTransformation,
             keyboardOptions = keyboardOptions,
@@ -661,56 +591,56 @@ fun TextInput(
             modifier = fieldModifier.fillMaxWidth().semantics { contentDescription = label },
             decorationBox = { inner ->
                 Row(
-                    Modifier.fillMaxWidth().heightIn(min = 50.dp).clip(shape).background(MaterialTheme.colorScheme.surface).border(borderWidth, borderColor, shape).padding(start = 14.dp, end = if (trailing != null) 4.dp else 14.dp),
+                    Modifier.fillMaxWidth().heightIn(min = Dimens.Button).clip(shape).background(MaterialTheme.colorScheme.surface).border(1.5.dp, borderColor, shape).padding(start = 16.dp, end = if (trailing != null) 4.dp else 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (prefix != null) {
-                        Text(prefix, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface)
-                        Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(22.dp).background(c.borderInput))
+                        Text(prefix, style = InputText, color = MaterialTheme.colorScheme.onSurface)
+                        Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(22.dp).background(c.divider))
                     }
                     Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
-                        if (value.isEmpty() && placeholder != null) Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = c.subtle, maxLines = 1)
+                        if (value.isEmpty() && placeholder != null) Text(placeholder, style = InputText, color = c.subtle, maxLines = 1)
                         inner()
                     }
                     trailing?.invoke()
                 }
             },
         )
-        if (error != null) Text(error, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = c.danger)
+        if (error != null) Text(error, style = MaterialTheme.typography.bodySmall, color = c.danger)
     }
 }
 
-/** Search field from the handoff: 44dp high, radius 12, search icon, subtle placeholder. */
+/** Search field: 46 dp, fully rounded, grey; a green outline while typing. */
 @Composable
 fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: String, modifier: Modifier = Modifier) {
     val c = LocalTaleemColors.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val border by animateColorAsState(if (focused) MaterialTheme.colorScheme.primary else c.borderInput, tween(150), label = "searchBorder")
-    val shape = RoundedCornerShape(12.dp)
+    val border by animateColorAsState(if (focused) c.button else Color.Transparent, tween(150), label = "searchBorder")
+    val shape = CircleShape
     androidx.compose.foundation.text.BasicTextField(
         value = value,
         onValueChange = onValueChange,
         singleLine = true,
         interactionSource = interaction,
-        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+        textStyle = InputText.copy(color = MaterialTheme.colorScheme.onSurface),
         cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
         modifier = modifier.fillMaxWidth().semantics { contentDescription = placeholder },
         decorationBox = { inner ->
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(shape).background(MaterialTheme.colorScheme.surface).border(1.dp, border, shape).padding(horizontal = 12.dp),
+                Modifier.fillMaxWidth().heightIn(min = 46.dp).clip(shape).background(c.selectorTrack).border(1.5.dp, border, shape).padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(androidx.compose.material.icons.Icons.Outlined.Search, null, tint = c.subtle, modifier = Modifier.size(18.dp))
+                Icon(TkIcons.Search, null, tint = c.subtle, modifier = Modifier.size(20.dp))
                 Box(Modifier.weight(1f)) {
-                    if (value.isEmpty()) Text(placeholder, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal), color = c.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (value.isEmpty()) Text(placeholder, style = InputText, color = c.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     inner()
                 }
                 if (value.isNotEmpty()) {
                     Icon(
-                        androidx.compose.material.icons.Icons.Outlined.Close, "Clear search", tint = c.subtle,
+                        TkIcons.Close, "Clear search", tint = c.subtle,
                         modifier = Modifier.size(32.dp).clip(CircleShape).clickable { onValueChange("") }.padding(7.dp),
                     )
                 }

@@ -15,7 +15,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -32,6 +31,7 @@ import kotlinx.coroutines.launch
 import store.taleemerp.core.data.SessionRepository
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.PrimaryButton
+import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.network.ApiError
 
 data class PasswordState(

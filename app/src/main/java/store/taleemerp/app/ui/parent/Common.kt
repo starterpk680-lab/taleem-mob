@@ -1,7 +1,9 @@
 package store.taleemerp.app.ui.parent
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,16 +13,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AttachFile
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -30,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,20 +43,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.Avatar
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.InitialsAvatar
 import store.taleemerp.core.designsystem.LocalTaleemColors
-import store.taleemerp.core.designsystem.Skeleton
-import store.taleemerp.core.designsystem.Avatar
 import store.taleemerp.core.designsystem.Pill
-import store.taleemerp.core.designsystem.RoundPhoto
 import store.taleemerp.core.designsystem.PillTone
+import store.taleemerp.core.designsystem.RoundPhoto
+import store.taleemerp.core.designsystem.Skeleton
 import store.taleemerp.core.designsystem.TCard
-import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.ui.unit.sp
+import store.taleemerp.core.designsystem.TextButton
+import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.Child
 import store.taleemerp.core.util.Formats
@@ -101,7 +97,7 @@ fun <T> ScreenFrame(
 fun SavedNote(savedAt: Long?) {
     Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Outlined.CloudOff, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(TkIcons.CloudOff, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("Showing saved information" + (savedAt?.let { " from ${Formats.ago(it)}" } ?: "") + ". Pull down to try again.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -131,8 +127,8 @@ fun ChildSwitcher(children: List<Child>, selected: Long?, onSelect: (Long) -> Un
                 Text(listOfNotNull(child.className, child.admissionNo).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (children.size > 1) {
-                Text("Switch", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Icon(Icons.Outlined.ExpandMore, null, tint = MaterialTheme.colorScheme.primary)
+                Text("Switch", style = MaterialTheme.typography.labelLarge, color = LocalTaleemColors.current.link)
+                Icon(TkIcons.Down, null, tint = LocalTaleemColors.current.link)
             }
         }
     }
@@ -156,18 +152,18 @@ fun ChildSwitcher(children: List<Child>, selected: Long?, onSelect: (Long) -> Un
 @Composable
 private fun ChildPill(c: Child, selected: Boolean, onClick: () -> Unit) {
     val t = LocalTaleemColors.current
-    val bg by androidx.compose.animation.animateColorAsState(if (selected) t.selected else MaterialTheme.colorScheme.surface, label = "childBg")
-    val fg by androidx.compose.animation.animateColorAsState(if (selected) t.onSelected else MaterialTheme.colorScheme.onSurface, label = "childFg")
+    val bg by androidx.compose.animation.animateColorAsState(if (selected) t.button else MaterialTheme.colorScheme.surface, label = "childBg")
+    val fg by androidx.compose.animation.animateColorAsState(if (selected) t.onButton else MaterialTheme.colorScheme.onSurface, label = "childFg")
     Row(
         Modifier.heightIn(min = 44.dp).clip(CircleShape).background(bg)
-            .border(1.dp, if (selected) t.selected else t.borderInput, CircleShape)
+            .border(1.dp, if (selected) t.button else t.border, CircleShape)
             .clickable(role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
             .padding(start = 5.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         if (c.photoUrl != null) ChildAvatar(c, 32) else Avatar(c.name, 32.dp, selected = selected)
-        Text(c.name.substringBefore(' '), color = fg, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.5.sp))
+        Text(c.name.substringBefore(' '), color = fg, style = MaterialTheme.typography.labelMedium)
     }
 }
 
@@ -183,17 +179,17 @@ fun ChildAvatar(c: Child, size: Int) {
 @Composable
 fun SectionTitle(text: String, action: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
+        Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         action?.invoke()
     }
 }
 
-/** P-Card from the design handoff: white, 1px border, radius 16, no shadow. */
+/** A white card as wide as the screen. */
 @Composable
 fun InfoCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
     TCard(modifier.fillMaxWidth(), onClick = onClick, content = content)
 
-/** Small coloured label (pill): Present, Overdue, Paid… */
+/** Status with a dot: Present, Overdue, Paid… */
 @Composable
 fun Chip(text: String, tone: Tone) = Pill(
     text,
@@ -230,7 +226,7 @@ fun Attachments(items: List<Attachment>, onOpen: (Attachment) -> Unit) {
     Column {
         items.forEach { a ->
             TextButton(onClick = { onOpen(a) }, contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp)) {
-                Icon(Icons.Outlined.AttachFile, null, Modifier.size(16.dp))
+                Icon(TkIcons.Clip, null, Modifier.size(16.dp))
                 Text(" " + a.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodySmall)
             }
         }

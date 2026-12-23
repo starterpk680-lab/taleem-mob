@@ -16,28 +16,20 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.Assignment
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -52,15 +44,29 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.text.SimpleDateFormat
+import java.util.Locale
+import java.util.TimeZone
 import store.taleemerp.app.ui.parent.Attachments
 import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
+import store.taleemerp.app.ui.parent.LazyScreenFrame
 import store.taleemerp.app.ui.parent.NothingHere
 import store.taleemerp.app.ui.parent.Tone
+import store.taleemerp.app.ui.parent.cardRows
+import store.taleemerp.app.ui.parent.part
+import store.taleemerp.app.ui.parent.parts
 import store.taleemerp.app.ui.parent.submissionTone
 import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.data.HomeworkDraft
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.Dimens
+import store.taleemerp.core.designsystem.FilterChip
+import store.taleemerp.core.designsystem.LargeTitle
+import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TextButton
+import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.CheckData
 import store.taleemerp.core.network.CheckStudent
@@ -68,13 +74,6 @@ import store.taleemerp.core.network.TeacherHomework
 import store.taleemerp.core.network.TeacherOptions
 import store.taleemerp.core.util.Formats
 import store.taleemerp.core.util.HandInRules
-import java.text.SimpleDateFormat
-import java.util.Locale
-import java.util.TimeZone
-import store.taleemerp.app.ui.parent.LazyScreenFrame
-import store.taleemerp.app.ui.parent.cardRows
-import store.taleemerp.app.ui.parent.part
-import store.taleemerp.app.ui.parent.parts
 
 /* ------------------------------------------------------------ List */
 
@@ -89,10 +88,10 @@ fun TeacherHomeworkScreen(
 ) {
     LazyScreenFrame(res, onRefresh, header = {
         NoticeStrip(notice)
-        Text("Homework", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        if (canSet) Button(onClick = onNew, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Icon(Icons.Outlined.Add, null); Text("  Set homework") }
+        LargeTitle("Homework")
+        if (canSet) Button(onClick = onNew, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Icon(TkIcons.Plus, null); Text("  Set homework") }
     }, empty = { it.isEmpty() }, emptyContent = {
-        NothingHere(Icons.AutoMirrored.Outlined.Assignment, "No homework", "Homework you set for your classes appears here.")
+        NothingHere(TkIcons.Book, "No homework", "Homework you set for your classes appears here.")
     }) { items ->
         val today = Formats.today()
         parts(items, "homework", { it.id }) { h -> HomeworkItemCard(h, today) { onCheck(h.id) } }
@@ -160,7 +159,7 @@ fun CheckScreen(
             LazyScreenFrame(res, onRefresh, header = {
                 NoticeStrip(notice)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
+                    IconButton(onClick = onBack) { Icon(TkIcons.Back, "Back") }
                     Column(Modifier.weight(1f)) {
                         Text(res.data?.homework?.title ?: "Homework", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                         res.data?.homework?.let { h ->
@@ -173,7 +172,7 @@ fun CheckScreen(
                     data.homework.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     Attachments(data.homework.attachments, onOpen)
                     if (canManage) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onEdit) { Text("Edit") }
+                        SoftButton(onClick = onEdit) { Text("Edit") }
                         TextButton(onClick = { confirm = true }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
                     }
                 }
@@ -205,7 +204,7 @@ fun CheckScreen(
                 Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                     if (save.saving) LinearProgressIndicator(Modifier.fillMaxWidth())
-                    Button(onClick = onSave, enabled = !save.saving, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Save ${edits.size} ${if (edits.size == 1) "mark" else "marks"}") }
+                    Button(onClick = onSave, enabled = !save.saving, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Save ${edits.size} ${if (edits.size == 1) "mark" else "marks"}") }
                 }
             }
         }
@@ -229,7 +228,7 @@ private fun CheckRow(s: CheckStudent, current: String?, canCheck: Boolean, onRev
             s.submission?.let { sub -> Chip(HandInRules.statusLabel(sub.status), submissionTone(sub.status)) }
         }
         s.submission?.let { sub ->
-            OutlinedButton(onClick = onReview, modifier = Modifier.heightIn(min = 44.dp)) { Text(if (sub.awaitingReview && canCheck) "Check work" else "View work") }
+            SoftButton(onClick = onReview, modifier = Modifier.heightIn(min = 44.dp)) { Text(if (sub.awaitingReview && canCheck) "Check work" else "View work") }
         }
         if (canCheck) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -265,7 +264,7 @@ fun ReviewForm(ui: ReviewUi, canCheck: Boolean, onFeedback: (String) -> Unit, on
         }
         Text(listOfNotNull("Version ${sub.version}", sub.by?.let { "sent by $it" }, Formats.isoMillis(sub.submittedAt)?.let { Formats.ago(it) }, if (sub.late) "after the due date" else null).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         sub.body?.takeIf { it.isNotBlank() }?.let {
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), modifier = Modifier.fillMaxWidth()) { Text(it, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium) }
+            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) { Text(it, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium) }
         }
         Attachments(sub.attachments, onOpen)
         if (sub.history.size > 1) {
@@ -284,8 +283,8 @@ fun ReviewForm(ui: ReviewUi, canCheck: Boolean, onFeedback: (String) -> Unit, on
             OutlinedTextField(ui.feedback, onFeedback, label = { Text("Note for the family") }, placeholder = { Text("Good work. / Please redo question 3.") }, enabled = !ui.save.saving, minLines = 2, modifier = Modifier.fillMaxWidth())
             ui.save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             if (ui.save.saving) LinearProgressIndicator(Modifier.fillMaxWidth())
-            Button(onClick = { onDecide(true) }, enabled = !ui.save.saving && sub.status != "completed", modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Mark complete") }
-            if (sub.status != "returned") OutlinedButton(onClick = { onDecide(false) }, enabled = !ui.save.saving, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Return for correction") }
+            Button(onClick = { onDecide(true) }, enabled = !ui.save.saving && sub.status != "completed", modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Mark complete") }
+            if (sub.status != "returned") SoftButton(onClick = { onDecide(false) }, enabled = !ui.save.saving, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Return for correction") }
         }
     }
 }
@@ -355,7 +354,7 @@ fun HomeworkEditorForm(
         }
         ed.save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         if (ed.save.saving) LinearProgressIndicator(Modifier.fillMaxWidth())
-        Button(onClick = onSave, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text(if (h.id == null) "Set homework" else "Save changes") }
+        Button(onClick = onSave, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text(if (h.id == null) "Set homework" else "Save changes") }
     }
 
     if (picking) {
