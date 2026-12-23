@@ -179,7 +179,7 @@ class ListScreenshotTest {
     @Test fun register() = shot("L41_register") { RegisterScreen(Resource(roster), taken, "", SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}) }
     @Test fun registerReason() = shot("L42_register_reason") { RegisterScreen(Resource(roster.copy(students = roster.students.take(6), needsReason = true, sheet = SheetCounts(4, 1, 1, 0, locked = true))), taken, "Came late", SaveState(), store.taleemerp.core.designsystem.Told("Attendance saved."), false, {}, {}, { _, _ -> }, {}, {}, {}) }
     @Test fun registerPicker() = shot("L43_register_picker") {
-        RegisterPicker(Resource(TeacherHome("2026-12-10", registers = (1..4).map { Register(it.toLong(), "Class $it A", 30 + it, if (it == 2) SheetCounts(28, 2) else null) }, can = TeacherCan(attendance = true))), {}, {})
+        RegisterPicker(Resource(TeacherHome("2026-12-10", registers = (1..4).map { Register(it.toLong(), "Class $it A", 30 + it, if (it == 2) SheetCounts(28, 2) else null) }, can = TeacherCan(attendance = true))), {}) {}
     }
     @Test fun teacherHomework() = shot("L44_teacher_homework") {
         TeacherHomeworkScreen(Resource((1..8).map { TeacherHomework(it.toLong(), "Exercise $it, questions 1 to 10", null, 1, className = "Class 5", section = "A", subject = "Maths", dueOn = "2026-12-1$it", submissionType = if (it % 2 == 0) "any" else "none", done = it, waiting = it % 3, handedIn = it) }), true, null, {}, {}, {})
