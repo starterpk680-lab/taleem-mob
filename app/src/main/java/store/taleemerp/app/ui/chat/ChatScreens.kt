@@ -61,6 +61,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import store.taleemerp.app.ui.parent.uniqueKeys
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.network.ChatMessage
@@ -266,7 +267,10 @@ fun NewChatSheet(ui: NewChatUi, role: String, onSearch: (String) -> Unit, onStar
                 contacts == null -> item("loading") { store.taleemerp.core.designsystem.SkeletonList(rows = 5, summary = false) }
                 contacts.isEmpty() -> item("none") { Text(if (role == "parent") "No teachers are linked to your child's class yet." else "No students found, or their parents do not have a login yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            items(contacts.orEmpty(), key = { "student:${it.student.id}" }, contentType = { "student" }) { c ->
+            val people = contacts.orEmpty()
+            val keys = uniqueKeys(people, "student") { it.student.id }
+            items(people.size, { keys[it] }, { "student" }) { i ->
+                val c = people[i]
                 Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(c.student.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
