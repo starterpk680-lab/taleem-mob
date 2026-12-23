@@ -73,7 +73,7 @@ class BaselineProfileGenerator {
         // Back goes to where the screen was opened from.
         device.pressBack()
         see("Receipts", "back-on-fees").click()
-        see("Today", "receipts")
+        see("Receipt no.", "receipts", contains = true) // its search box
         device.pressBack()
         see("Receipts", null)
 
