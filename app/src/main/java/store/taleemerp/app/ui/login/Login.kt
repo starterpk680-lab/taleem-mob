@@ -284,7 +284,6 @@ fun LoginContent(
                 Button(
                     onClick = { focus.clearFocus(); onSubmit() },
                     enabled = !s.loading,
-                    shape = RoundedCornerShape(13.dp),
                     modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button),
                 ) {
                     if (s.loading) {

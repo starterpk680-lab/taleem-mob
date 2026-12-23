@@ -343,6 +343,7 @@ fun ShellFrame(
     userRole: String? = null,
     content: @Composable (key: String, wide: Boolean) -> Unit,
 ) {
+    val c = LocalTaleemColors.current
     val navIcon: @Composable (String) -> Unit = { key ->
         val n = badges[key] ?: 0
         if (n > 0) BadgedBox(badge = { Badge { Text(if (n > 99) "99+" else n.toString()) } }) { Icon(iconFor(key), null) } else Icon(iconFor(key), null)
