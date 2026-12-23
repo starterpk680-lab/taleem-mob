@@ -297,7 +297,7 @@ fun GoldProgress(fraction: Float, modifier: Modifier = Modifier) {
  * For a label in a narrow box. It wraps between words as usual, but when one word is wider than the
  * box the text is drawn a little smaller instead of breaking that word in two ("Attendanc-e").
  */
-fun Modifier.wholeWords(least: Float = 0.6f): Modifier = shrinkBelow(least) { minIntrinsicWidth(it) }
+fun Modifier.wholeWords(least: Float = 0.5f): Modifier = shrinkBelow(least) { minIntrinsicWidth(it) }
 
 /** Draws the content smaller, at most down to [least], when it needs more width than there is. */
 private fun Modifier.shrinkBelow(least: Float, width: IntrinsicMeasurable.(height: Int) -> Int): Modifier = layout { measurable, constraints ->
