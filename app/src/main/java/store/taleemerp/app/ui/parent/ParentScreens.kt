@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -24,7 +23,6 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Schedule
@@ -34,9 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.PrimaryTabRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,7 +49,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.LocalTaleemColors
@@ -70,6 +65,8 @@ import store.taleemerp.core.network.Period
 import store.taleemerp.core.network.PortalSummary
 import store.taleemerp.core.network.Totals
 import store.taleemerp.core.util.Formats
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.remember
 
 /* ------------------------------------------------------------------ Home */
 
@@ -227,15 +224,18 @@ fun DiaryCard(d: DiaryItem, onOpen: (Attachment) -> Unit) {
 }
 
 @Composable
-fun DiaryScreen(res: Resource<List<DiaryItem>>, hasMore: Boolean, onRefresh: () -> Unit, onMore: () -> Unit, onOpen: (Attachment) -> Unit, header: @Composable () -> Unit) {
-    ScreenFrame(res, onRefresh, header = { header() }, empty = { it.isEmpty() }, emptyContent = {
+fun DiaryScreen(res: Resource<List<DiaryItem>>, hasMore: Boolean, onRefresh: () -> Unit, onMore: () -> Unit, onOpen: (Attachment) -> Unit, header: @Composable () -> Unit, paging: Paging = Paging(hasMore)) {
+    val state = rememberLazyListState()
+    LoadMoreNearEnd(state, paging, onMore = onMore)
+    val days = remember(res.data) { res.data.orEmpty().groupBy { it.date }.toList() }
+    LazyScreenFrame(res, onRefresh, state = state, header = { header() }, empty = { it.isEmpty() }, emptyContent = {
         NothingHere(Icons.Outlined.EditNote, "No diary yet", "What teachers write about each day’s classwork appears here.")
-    }) { list ->
-        list.groupBy { it.date }.forEach { (date, items) ->
-            Text(if (date == Formats.today()) "Today" else Formats.dayShort(date), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
-            items.forEach { DiaryCard(it, onOpen) }
+    }) {
+        days.forEach { (date, items) ->
+            part("day:$date", contentType = "day") { Text(if (date == Formats.today()) "Today" else Formats.dayShort(date), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary) }
+            parts(items, "diary:$date", { it.id }, contentType = "diary") { DiaryCard(it, onOpen) }
         }
-        if (hasMore) OutlinedButton(onClick = onMore, modifier = Modifier.fillMaxWidth()) { Text("Show older entries") }
+        showMore(paging, label = "Show older entries", onMore = onMore)
     }
 }
 
@@ -276,15 +276,16 @@ fun HomeworkCard(h: HomeworkItem, onOpen: (Attachment) -> Unit, hasDraft: Boolea
 
 @Composable
 fun HomeworkScreen(res: Resource<HomeworkPage>, onRefresh: () -> Unit, onOpen: (Attachment) -> Unit, header: @Composable () -> Unit, pending: Set<Long> = emptySet(), onHandIn: ((HomeworkItem) -> Unit)? = null, waiting: Set<Long> = emptySet()) {
-    ScreenFrame(res, onRefresh, header = { header() }, empty = { it.upcoming.isEmpty() && it.past.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, header = { header() }, empty = { it.upcoming.isEmpty() && it.past.isEmpty() }, emptyContent = {
         NothingHere(Icons.AutoMirrored.Outlined.Assignment, "No homework", "Homework set by teachers appears here.")
     }) { p ->
-        SectionTitle("Due")
-        if (p.upcoming.isEmpty()) Text("Nothing due.", color = MaterialTheme.colorScheme.onSurfaceVariant) else p.upcoming.forEach { HomeworkCard(it, onOpen, it.id in pending, onHandIn, it.id in waiting) }
-        if (p.past.isNotEmpty()) {
-            SectionTitle("Last 30 days")
-            p.past.forEach { HomeworkCard(it, onOpen, it.id in pending, onHandIn, it.id in waiting) }
+        part("due-title") {
+            SectionTitle("Due")
+            if (p.upcoming.isEmpty()) Text("Nothing due.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        parts(p.upcoming, "due", { it.id }) { HomeworkCard(it, onOpen, it.id in pending, onHandIn, it.id in waiting) }
+        if (p.past.isNotEmpty()) part("past-title") { SectionTitle("Last 30 days") }
+        parts(p.past, "past", { it.id }) { HomeworkCard(it, onOpen, it.id in pending, onHandIn, it.id in waiting) }
     }
 }
 
@@ -388,9 +389,9 @@ private fun Legend() {
 
 @Composable
 fun ResultsScreen(res: Resource<List<ExamResult>>, onRefresh: () -> Unit, header: @Composable () -> Unit) {
-    ScreenFrame(res, onRefresh, header = { header() }, empty = { it.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, header = { header() }, empty = { it.isEmpty() }, emptyContent = {
         NothingHere(Icons.Outlined.WorkspacePremium, "No results yet", "Results appear here when the school publishes them.")
-    }) { list -> list.forEachIndexed { i, r -> ResultCard(r, startOpen = i == 0) } }
+    }) { list -> parts(list, "exam", { it.examId }) { r -> ResultCard(r, startOpen = r === list.first()) } }
 }
 
 @Composable
@@ -438,31 +439,29 @@ private fun fmtNum(d: Double?): String = d?.let { if (it % 1.0 == 0.0) it.toInt(
 
 @Composable
 fun FeesScreen(res: Resource<FeesPage>, onRefresh: () -> Unit, header: @Composable () -> Unit) {
-    ScreenFrame(res, onRefresh, header = { header() }) { f ->
+    LazyScreenFrame(res, onRefresh, header = { header() }) { f ->
         val t = f.totals
-        InfoCard {
+        part("balance") { InfoCard {
             Text("Balance due", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(if (t.balance > 0) Formats.money(t.balance) else "Paid up", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
                 color = if (t.overdue > 0) MaterialTheme.colorScheme.error else if (t.balance > 0) LocalTaleemColors.current.warning else LocalTaleemColors.current.success)
             if (t.overdue > 0) Text("${Formats.money(t.overdue)} is overdue", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             if (t.balance > 0 && t.nextDue != null) Text("Next due date: ${Formats.date(t.nextDue)}", style = MaterialTheme.typography.bodySmall)
             t.lastPaid?.let { Text("Last payment ${Formats.money(it.amount)} on ${Formats.date(it.paidOn)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        } }
+        part("vouchers-title") {
+            SectionTitle("Fee vouchers")
+            if (f.invoices.isEmpty()) Text("No fee vouchers yet.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        SectionTitle("Fee vouchers")
-        if (f.invoices.isEmpty()) Text("No fee vouchers yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) else f.invoices.forEach { InvoiceCard(it) }
-        if (f.receipts.isNotEmpty()) {
-            SectionTitle("Payments received")
-            InfoCard {
-                f.receipts.forEachIndexed { i, r ->
-                    if (i > 0) HorizontalDivider()
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(r.receiptNo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                            Text(listOfNotNull(Formats.date(r.paidOn), r.method).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Text(Formats.money(r.amount), style = MaterialTheme.typography.titleSmall, color = LocalTaleemColors.current.success)
-                    }
+        parts(f.invoices, "voucher", { it.id }) { InvoiceCard(it) }
+        if (f.receipts.isNotEmpty()) part("receipts-title") { SectionTitle("Payments received") }
+        cardRows(f.receipts, "receipt", { it.group }) { r ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(r.receiptNo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    Text(remember(r) { listOfNotNull(Formats.date(r.paidOn), r.method).joinToString(" · ") }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                Text(remember(r.amount) { Formats.money(r.amount) }, style = MaterialTheme.typography.titleSmall, color = LocalTaleemColors.current.success)
             }
         }
     }
@@ -518,9 +517,9 @@ fun NoticeCard(n: NoticeItem, onOpen: (Attachment) -> Unit) {
 
 @Composable
 fun NoticesScreen(res: Resource<List<NoticeItem>>, onRefresh: () -> Unit, onOpen: (Attachment) -> Unit) {
-    ScreenFrame(res, onRefresh, empty = { it.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, empty = { it.isEmpty() }, emptyContent = {
         NothingHere(Icons.Outlined.Campaign, "No notices", "School announcements appear here.")
-    }) { list -> list.forEach { NoticeCard(it, onOpen) } }
+    }) { list -> parts(list, "notice", { it.id }) { NoticeCard(it, onOpen) } }
 }
 
 /* ------------------------------------------------------------- Timetable */

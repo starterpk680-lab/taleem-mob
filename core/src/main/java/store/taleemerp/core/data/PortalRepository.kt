@@ -1,7 +1,10 @@
 package store.taleemerp.core.data
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.serialization.KSerializer
 import okhttp3.ResponseBody
 import retrofit2.Response
@@ -30,11 +33,19 @@ interface RawApi {
  * Parent / student data with "saved copy first, then refresh":
  * every load emits the saved copy immediately (if any), then asks the server
  * with the saved ETag. Unchanged → 304, almost no data used on 2G.
+ *
+ * Reading the saved copy and turning JSON into data happens on [work], never on the main
+ * thread: a big class list takes long enough to parse on a cheap phone to make the app stutter.
  */
-class PortalRepository(private val raw: RawApi, private val snapshots: SnapshotStore, private val accountKey: suspend () -> String?) {
+class PortalRepository(
+    private val raw: RawApi,
+    private val snapshots: SnapshotStore,
+    private val work: CoroutineDispatcher = Dispatchers.IO,
+    private val accountKey: suspend () -> String?,
+) {
 
     /** Any screen's data: saved copy first, then the server (ETag). Used by the teacher screens too. */
-    fun <T> load(path: String, serializer: KSerializer<T>, refresh: Boolean = true): Flow<Resource<T>> = flow {
+    fun <T> load(path: String, serializer: KSerializer<T>, refresh: Boolean = true): Flow<Resource<T>> = flow<Resource<T>> {
         val account = accountKey() ?: run {
             emit(Resource(error = ApiError.Unauthorized().message))
             return@flow
@@ -65,7 +76,7 @@ class PortalRepository(private val raw: RawApi, private val snapshots: SnapshotS
         } catch (t: Throwable) {
             emit(Resource(data = cached, error = ApiError.from(t).message, savedAt = saved?.savedAt, fromCache = cached != null))
         }
-    }
+    }.flowOn(work)
 
     fun summary(child: Long) = load("api/v1/portal/children/$child/summary", PortalSummary.serializer())
     fun diary(child: Long, before: String? = null) = load("api/v1/portal/children/$child/diary" + (before?.let { "?before=$it" } ?: ""), DiaryPage.serializer())

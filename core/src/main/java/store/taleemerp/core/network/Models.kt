@@ -1,5 +1,6 @@
 package store.taleemerp.core.network
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -13,6 +14,7 @@ data class School(
     @SerialName("logo_url") val logoUrl: String? = null,
 )
 
+@Immutable
 @Serializable
 data class DataList<T>(val data: List<T>)
 
@@ -42,6 +44,7 @@ data class LoginUser(
 @Serializable
 data class LoginSchool(val slug: String, val name: String, @SerialName("logo_url") val logoUrl: String? = null)
 
+@Immutable
 @Serializable
 data class LoginResponse(
     val token: String? = null,
@@ -79,6 +82,7 @@ data class PasswordRequest(
 @Serializable
 data class MessageResponse(val message: String? = null)
 
+@Immutable
 @Serializable
 data class Me(
     val user: MeUser,
@@ -142,6 +146,7 @@ data class NotificationItem(
     @SerialName("created_at") val createdAt: String? = null,
 )
 
+@Immutable
 @Serializable
 data class NotificationsPage(
     val data: List<NotificationItem> = emptyList(),
@@ -149,6 +154,7 @@ data class NotificationsPage(
     @SerialName("next_before_id") val nextBeforeId: Long? = null,
 )
 
+@Immutable
 @Serializable
 data class ReadRequest(val ids: List<Long>? = null)
 
@@ -168,6 +174,7 @@ data class MeUser(
     @SerialName("must_change_password") val mustChangePassword: Boolean = false,
 )
 
+@Immutable
 @Serializable
 data class MeSchool(
     val slug: String,
@@ -181,6 +188,7 @@ data class MeSchool(
     @SerialName("website_url") val websiteUrl: String? = null,
 )
 
+@Immutable
 @Serializable
 data class Branches(@SerialName("active_id") val activeId: Long? = null, val items: List<Branch> = emptyList())
 
@@ -221,5 +229,6 @@ data class Device(
 )
 
 /** Laravel error body: { message, errors: { field: [..] } }. */
+@Immutable
 @Serializable
 data class ErrorBody(val message: String? = null, val code: String? = null, val errors: Map<String, List<String>>? = null, val subscription: JsonObject? = null)

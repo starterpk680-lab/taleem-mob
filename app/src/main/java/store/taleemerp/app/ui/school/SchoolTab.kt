@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Schedule
@@ -98,7 +97,7 @@ fun SchoolTab(vm: SchoolViewModel, key: String, family: Boolean, parentVm: Paren
             } else {
                 val r by vm.report.collectAsStateWithLifecycle()
                 BackHandler { vm.openReport(null) }
-                ReportScreen(r, { vm.openReport(null) }) { vm.openReport(open) }
+                ReportScreen(r.res, { vm.openReport(null) }, { vm.openReport(open) }, r.table)
             }
         }
     }

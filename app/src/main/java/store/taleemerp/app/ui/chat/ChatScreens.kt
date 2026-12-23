@@ -7,11 +7,15 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,11 +23,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.Send
@@ -59,6 +61,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import store.taleemerp.app.ui.parent.uniqueKeys
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.network.ChatMessage
@@ -67,6 +70,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import androidx.compose.runtime.remember
 
 /** The Messages tab: list of chats, or one chat when opened. Checks for new messages while visible. */
 @Composable
@@ -100,7 +104,7 @@ fun ChatListScreen(
     onRetry: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 96.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Messages", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
@@ -139,7 +143,7 @@ fun ChatListScreen(
                     )
                 }
             }
-            items(ui.threads, key = { it.id }) { t -> ThreadRow(t) { onOpen(t.id) } }
+            items(ui.threads, key = { it.id }, contentType = { "thread" }) { t -> ThreadRow(t) { onOpen(t.id) } }
         }
         if (ui.canStart) {
             androidx.compose.material3.ExtendedFloatingActionButton(
@@ -157,12 +161,12 @@ private fun ThreadRow(t: ChatThread, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-            Text(initials(t.title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+            Text(remember(t.title) { initials(t.title) }, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
         }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (t.unread > 0) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(ChatTime.short(t.lastMessageAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(remember(t.lastMessageAt) { ChatTime.short(t.lastMessageAt) }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text("About ${t.student.name.orEmpty()}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -196,12 +200,12 @@ fun ConversationScreen(ui: ConversationUi, onDraft: (String) -> Unit, onSend: ()
         }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)),
-            state = state, contentPadding = androidx.compose.foundation.layout.PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+            state = state, contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (ui.loading) item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
             if (ui.hasOlder) item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextButton(onClick = onOlder) { Text("Show earlier messages") } } }
-            items(ui.messages, key = { it.id }) { m -> Bubble(m, t) }
-            items(ui.pending, key = { it.key }) { p -> Bubble(ChatMessage(-1, -1, mine = true, body = p.body), t, waiting = true) }
+            items(ui.messages, key = { it.id }, contentType = { "message" }) { m -> Bubble(m, t) }
+            items(ui.pending, key = { it.key }, contentType = { "message" }) { p -> Bubble(ChatMessage(-1, -1, mine = true, body = p.body), t, waiting = true) }
         }
         ui.error?.let { ErrorNote(it, Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) }
         when {
@@ -241,7 +245,7 @@ private fun Bubble(m: ChatMessage, t: ChatThread?, waiting: Boolean = false) {
                 Text(m.body, style = MaterialTheme.typography.bodyLarge)
                 Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (waiting) Icon(Icons.Outlined.Schedule, null, Modifier.size(12.dp))
-                    Text(if (waiting) "Waiting for internet" else ChatTime.short(m.at), style = MaterialTheme.typography.labelSmall)
+                    Text(if (waiting) "Waiting for internet" else remember(m.at) { ChatTime.short(m.at) }, style = MaterialTheme.typography.labelSmall)
                 }
             }
         }
@@ -252,17 +256,21 @@ private fun Bubble(m: ChatMessage, t: ChatThread?, waiting: Boolean = false) {
 @Composable
 fun NewChatSheet(ui: NewChatUi, role: String, onSearch: (String) -> Unit, onStart: (Long, Long) -> Unit, onClose: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onClose) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("New message", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text(if (role == "parent") "Choose your child's teacher." else "Find a student of your classes, then choose the parent.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (role != "parent") OutlinedTextField(value = ui.query, onValueChange = onSearch, singleLine = true, placeholder = { Text("Student name") }, leadingIcon = { Icon(Icons.Outlined.Search, null) }, modifier = Modifier.fillMaxWidth())
-            ui.error?.let { ErrorNote(it) }
-            val contacts = ui.contacts
+        val contacts = ui.contacts
+        val below = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+        LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 16.dp + below), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item("title") { Text("New message", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
+            item("hint") { Text(if (role == "parent") "Choose your child's teacher." else "Find a student of your classes, then choose the parent.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (role != "parent") item("search") { OutlinedTextField(value = ui.query, onValueChange = onSearch, singleLine = true, placeholder = { Text("Student name") }, leadingIcon = { Icon(Icons.Outlined.Search, null) }, modifier = Modifier.fillMaxWidth()) }
+            ui.error?.let { e -> item("error") { ErrorNote(e) } }
             when {
-                contacts == null -> store.taleemerp.core.designsystem.SkeletonList(rows = 5, summary = false)
-                contacts.isEmpty() -> Text(if (role == "parent") "No teachers are linked to your child's class yet." else "No students found, or their parents do not have a login yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                contacts == null -> item("loading") { store.taleemerp.core.designsystem.SkeletonList(rows = 5, summary = false) }
+                contacts.isEmpty() -> item("none") { Text(if (role == "parent") "No teachers are linked to your child's class yet." else "No students found, or their parents do not have a login yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            contacts?.forEach { c ->
+            val people = contacts.orEmpty()
+            val keys = uniqueKeys(people, "student") { it.student.id }
+            items(people.size, { keys[it] }, { "student" }) { i ->
+                val c = people[i]
                 Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f), modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(c.student.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -287,7 +295,14 @@ private fun initials(name: String) = name.split(Regex("\\s+")).filter { it.isNot
 /** "2:05 PM" today, otherwise "12 Dec" (Pakistan time). */
 object ChatTime {
     private val tz = TimeZone.getTimeZone("Asia/Karachi")
-    private fun fmt(p: String) = SimpleDateFormat(p, Locale.ENGLISH).apply { timeZone = tz }
+    /** One formatter per pattern and thread: making a new one for every message made long chats stutter. */
+    private val made = object : ThreadLocal<HashMap<String, SimpleDateFormat>>() {
+        override fun initialValue() = HashMap<String, SimpleDateFormat>()
+    }
+
+    private fun fmt(p: String): SimpleDateFormat = made.get()!!.getOrPut(p) { SimpleDateFormat(p, Locale.ENGLISH).apply { timeZone = tz } }
+    private val fraction = Regex("\\.\\d+")
+    private val offset = Regex("[+-]\\d{2}:\\d{2}$")
 
     fun short(iso: String?, now: Date = Date()): String {
         val d = parse(iso) ?: return ""
@@ -298,10 +313,10 @@ object ChatTime {
     /** ISO time from the server ("2026-12-11T13:55:00+05:00"); works on Android 6 (no "XXX" pattern there). */
     fun parse(iso: String?): Date? {
         if (iso.isNullOrBlank()) return null
-        val noFraction = iso.replace(Regex("\\.\\d+"), "")
+        val noFraction = iso.replace(fraction, "")
         val rfc = when {
             noFraction.endsWith("Z") -> noFraction.dropLast(1) + "+0000"
-            Regex("[+-]\\d{2}:\\d{2}$").containsMatchIn(noFraction) -> noFraction.dropLast(3) + noFraction.takeLast(2)
+            offset.containsMatchIn(noFraction) -> noFraction.dropLast(3) + noFraction.takeLast(2)
             else -> noFraction
         }
         return runCatching { fmt("yyyy-MM-dd'T'HH:mm:ssZ").parse(rfc) }.getOrNull()

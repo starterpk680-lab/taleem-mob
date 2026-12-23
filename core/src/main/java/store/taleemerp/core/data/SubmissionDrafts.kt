@@ -1,5 +1,6 @@
 package store.taleemerp.core.data
 
+import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -21,6 +22,7 @@ data class DraftFile(val path: String, val name: String, val mime: String, val s
  * the app while the camera is open. [key] is sent as the Idempotency-Key: a
  * retry of the same draft is never saved twice by the server.
  */
+@Immutable
 @Serializable
 data class SubmissionDraft(
     val childId: Long,

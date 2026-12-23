@@ -1,7 +1,10 @@
 package store.taleemerp.core.data
 
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonElement
 import okhttp3.Call
@@ -25,11 +28,15 @@ import kotlin.coroutines.resumeWithException
  * A dropped connection, timeout or server hiccup is retried with the same
  * Idempotency-Key, so a register or diary is never saved twice. Mistakes the
  * teacher must fix (422) come back at once with the website's own message.
+ *
+ * Everything runs on [work], not on the caller's thread. OkHttp hands over the answer as soon as its
+ * first bytes arrive; waiting for the rest on the main thread froze the screen on slow internet.
  */
 class ApiWriter(
     private val client: OkHttpClient,
     private val baseUrl: String,
     private val retryDelaysMs: List<Long> = listOf(1_500, 5_000),
+    private val work: CoroutineDispatcher = Dispatchers.IO,
 ) {
     /** A file to send as files[] (already shrunk if it is a photo). */
     data class Upload(val file: File, val name: String, val mime: String)
@@ -54,7 +61,10 @@ class ApiWriter(
             send(req.path, key, serializer) { b -> b.method(req.method, req.json?.toRequestBody("application/json".toMediaType()) ?: if (req.method == "GET") null else ByteArray(0).toRequestBody(null)) }
         }
 
-    private suspend fun <T> send(path: String, key: String?, serializer: KSerializer<T>, build: (Request.Builder) -> Request.Builder): Result<T> {
+    private suspend fun <T> send(path: String, key: String?, serializer: KSerializer<T>, build: (Request.Builder) -> Request.Builder): Result<T> =
+        withContext(work) { sendNow(path, key, serializer, build) }
+
+    private suspend fun <T> sendNow(path: String, key: String?, serializer: KSerializer<T>, build: (Request.Builder) -> Request.Builder): Result<T> {
         var last: ApiError = ApiError.Offline()
         for (attempt in 0..retryDelaysMs.size) {
             if (attempt > 0) delay(retryDelaysMs[attempt - 1])

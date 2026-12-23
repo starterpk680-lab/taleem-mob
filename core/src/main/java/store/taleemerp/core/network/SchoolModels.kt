@@ -1,14 +1,17 @@
 package store.taleemerp.core.network
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
 /* ------------------------------------------------------------ Marks entry (teacher) */
 
+@Immutable
 @Serializable
 data class TeacherExams(val exams: List<TeacherExam> = emptyList())
 
+@Immutable
 @Serializable
 data class TeacherExam(val id: Long, val name: String, val published: Boolean = false, val from: String? = null, val to: String? = null, val papers: List<TeacherPaper> = emptyList())
 
@@ -23,6 +26,7 @@ data class TeacherPaper(
     val students: Int = 0,
 )
 
+@Immutable
 @Serializable
 data class MarksSheet(val exam: MarksExam, val paper: MarksPaper, val students: List<MarksStudent> = emptyList())
 
@@ -55,6 +59,7 @@ data class MarksSaved(val saved: Int = 0, val at: String? = null)
 
 /* ------------------------------------------------------------ Period attendance (teacher) */
 
+@Immutable
 @Serializable
 data class PeriodSheet(
     val date: String,
@@ -77,6 +82,7 @@ data class PeriodTaken(val by: String? = null, val at: String? = null)
 
 /* ------------------------------------------------------------ Leave (staff) */
 
+@Immutable
 @Serializable
 data class LeavePage(
     val items: List<LeaveItem> = emptyList(),
@@ -109,6 +115,7 @@ data class LeaveEmployee(val id: Long, val name: String, val designation: String
 @Serializable
 data class LeaveTypeRow(val id: Long, val name: String, @SerialName("days_per_year") val daysPerYear: Double = 0.0, @SerialName("is_paid") val isPaid: Boolean = true, @SerialName("is_active") val isActive: Boolean = true)
 
+@Immutable
 @Serializable
 data class LeaveMe(val id: Long, val name: String, val balance: List<LeaveBalance> = emptyList())
 
@@ -120,6 +127,7 @@ data class LeaveCan(val approve: Boolean = false, val apply: Boolean = false)
 
 /* ------------------------------------------------------------ Calendar */
 
+@Immutable
 @Serializable
 data class EventsPage(
     val month: String,
@@ -148,6 +156,7 @@ data class EventCan(val create: Boolean = false, val delete: Boolean = false)
 
 /* ------------------------------------------------------------ Library */
 
+@Immutable
 @Serializable
 data class ChildLibrary(val today: String = "", val data: List<ChildBook> = emptyList())
 
@@ -163,6 +172,7 @@ data class ChildBook(
     val fine: Double = 0.0,
 )
 
+@Immutable
 @Serializable
 data class LibraryPage(
     val books: LaravelPage<LibraryBookRow> = LaravelPage(),
@@ -172,6 +182,7 @@ data class LibraryPage(
     val today: String = "",
 )
 
+@Immutable
 @Serializable
 data class LaravelPage<T>(val data: List<T> = emptyList(), @SerialName("current_page") val currentPage: Int = 1, @SerialName("last_page") val lastPage: Int = 1, val total: Int = 0)
 
@@ -207,21 +218,25 @@ data class CertificatesPage(val issued: LaravelPage<CertificateRow> = LaravelPag
 @Serializable
 data class CertificateRow(val id: Long, @SerialName("serial_no") val serialNo: String? = null, val title: String? = null, val student: String? = null, @SerialName("issued_on") val issuedOn: String? = null, val by: String? = null)
 
+@Immutable
 @Serializable
 data class InventoryPage(val items: List<InventoryRow> = emptyList(), val lowCount: Int = 0)
 
 @Serializable
 data class InventoryRow(val id: Long, val name: String, val category: String? = null, val unit: String? = null, val location: String? = null, @SerialName("min_stock") val minStock: Double = 0.0, val stock: Double = 0.0, val low: Boolean = false)
 
+@Immutable
 @Serializable
 data class ClassesPage(val classes: List<ClassRow> = emptyList())
 
+@Immutable
 @Serializable
 data class ClassRow(val id: Long, val name: String, val status: String? = null, val sections: List<SectionRow> = emptyList())
 
 @Serializable
 data class SectionRow(val id: Long, val name: String, val room: String? = null, val capacity: Int? = null, @SerialName("class_teacher") val classTeacher: String? = null)
 
+@Immutable
 @Serializable
 data class AdminExamsPage(val exams: List<AdminExamRow> = emptyList())
 
@@ -238,9 +253,11 @@ data class AdminExamRow(
     @SerialName("marks_entered") val marksEntered: Int = 0,
 )
 
+@Immutable
 @Serializable
 data class ReportsIndex(val groups: List<ReportGroup> = emptyList())
 
+@Immutable
 @Serializable
 data class ReportGroup(val key: String, val label: String, val reports: List<ReportLink> = emptyList())
 
@@ -253,6 +270,7 @@ data class ReportPage(val report: ReportMeta, val result: ReportResult = ReportR
 @Serializable
 data class ReportMeta(val key: String, val title: String, val description: String? = null)
 
+@Immutable
 @Serializable
 data class ReportResult(val columns: List<ReportColumn> = emptyList(), val rows: List<JsonObject> = emptyList(), val totals: JsonObject? = null, val note: String? = null)
 

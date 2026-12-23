@@ -1,5 +1,6 @@
 package store.taleemerp.core.network
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -32,6 +33,7 @@ data class ChatMessage(
     val at: String? = null,
 )
 
+@Immutable
 @Serializable
 data class ChatThreadsPage(
     val data: List<ChatThread> = emptyList(),
@@ -42,6 +44,7 @@ data class ChatThreadsPage(
     @SerialName("school_can_read") val schoolCanRead: Boolean = false,
 )
 
+@Immutable
 @Serializable
 data class ChatThreadPage(
     val thread: ChatThread,
@@ -55,9 +58,11 @@ data class ChatContactPerson(@SerialName("user_id") val userId: Long, val name: 
 @Serializable
 data class ChatContactStudent(val id: Long, val name: String, @SerialName("class") val className: String? = null)
 
+@Immutable
 @Serializable
 data class ChatContact(val student: ChatContactStudent, val people: List<ChatContactPerson> = emptyList())
 
+@Immutable
 @Serializable
 data class ChatContacts(val data: List<ChatContact> = emptyList())
 

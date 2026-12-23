@@ -1,8 +1,6 @@
 package store.taleemerp.app.ui.admin
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -13,9 +11,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Badge
@@ -26,7 +24,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -44,20 +41,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import store.taleemerp.app.ui.parent.Attachments
 import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
+import store.taleemerp.app.ui.parent.LazyScreenFrame
+import store.taleemerp.app.ui.parent.LoadMoreNearEnd
 import store.taleemerp.app.ui.parent.NothingHere
+import store.taleemerp.app.ui.parent.Paging
 import store.taleemerp.app.ui.parent.ScreenFrame
 import store.taleemerp.app.ui.parent.SectionTitle
+import store.taleemerp.app.ui.parent.SoftButtonShape
 import store.taleemerp.app.ui.parent.Tone
+import store.taleemerp.app.ui.parent.cardRows
+import store.taleemerp.app.ui.parent.part
+import store.taleemerp.app.ui.parent.parts
+import store.taleemerp.app.ui.parent.showMore
 import store.taleemerp.app.ui.teacher.NoticeStrip
 import store.taleemerp.app.ui.teacher.Picker
 import store.taleemerp.app.ui.teacher.dayLabel
@@ -237,8 +239,11 @@ fun StudentsScreen(
     onMore: () -> Unit,
     onOpen: (Long) -> Unit,
     onAdmit: (() -> Unit)? = null,
+    paging: Paging = Paging(hasMore),
 ) {
-    ScreenFrame(res, onRefresh, header = {
+    val list = rememberLazyListState()
+    LoadMoreNearEnd(list, paging, onMore = onMore)
+    LazyScreenFrame(res, onRefresh, state = list, header = {
         LargeTitle("Students", if (res.data != null) "$total ${if (total == 1) "student" else "students"}" else null, action = onAdmit?.let { admit -> {
             androidx.compose.material3.Button(onClick = admit, shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), modifier = Modifier.heightIn(min = 44.dp)) {
                 Icon(Icons.Outlined.PersonAdd, null, Modifier.size(18.dp)); Text("  Admit")
@@ -246,36 +251,40 @@ fun StudentsScreen(
         } })
         SearchField(query, onQuery, "Search name, admission no or parent's phone")
         if (classes.isNotEmpty()) {
-            val options = listOf<Long?>(null) + classes.map { it.id }
+            val options = remember(classes) { listOf<Long?>(null) + classes.map { it.id } }
             ChipRow(options, classFilter, { id -> if (id == null) "All" + (if (classFilter == null && res.data != null) " · $total" else "") else classes.firstOrNull { it.id == id }?.name ?: "" }, onClass)
         }
     }, empty = { it.isEmpty() }, emptyContent = {
         NothingHere(Icons.Outlined.Groups, "No students found", "Try another name, admission number or phone.")
     }) { rows ->
-        rows.forEach { s ->
-            TCard(onClick = { onOpen(s.id) }, padding = androidx.compose.foundation.layout.PaddingValues(0.dp), spacing = 0.dp) {
-                Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Avatar(s.photo, s.name)
-                    Column(Modifier.weight(1f)) {
-                        Text(s.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(listOfNotNull(s.className, s.rollNo?.let { "Roll ${it.toString().padStart(2, '0')}" }).joinToString(" · ").ifBlank { s.admissionNo ?: "" }, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    s.admissionNo?.let { Pill(it, PillTone.Muted) }
-                }
-                s.fatherName?.let { f ->
-                    RowDivider(Modifier.padding(horizontal = 14.dp))
-                    Text(f, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = LocalTaleemColors.current.text2, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
-                }
+        parts(rows, "student", { it.id }) { s -> StudentCard(s) { onOpen(s.id) } }
+        showMore(paging, shape = SoftButtonShape, minHeight = 48.dp, onMore = onMore)
+    }
+}
+
+@Composable
+private fun StudentCard(s: StudentRow, onClick: () -> Unit) {
+    TCard(onClick = onClick, padding = androidx.compose.foundation.layout.PaddingValues(0.dp), spacing = 0.dp) {
+        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Avatar(s.photo, s.name)
+            Column(Modifier.weight(1f)) {
+                Text(s.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                val line = remember(s) { listOfNotNull(s.className, s.rollNo?.let { "Roll ${it.toString().padStart(2, '0')}" }).joinToString(" · ").ifBlank { s.admissionNo ?: "" } }
+                Text(line, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            s.admissionNo?.let { Pill(it, PillTone.Muted) }
         }
-        if (hasMore) OutlinedButton(onClick = onMore, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(13.dp)) { Text("Show more") }
+        s.fatherName?.let { f ->
+            RowDivider(Modifier.padding(horizontal = 14.dp))
+            Text(f, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = LocalTaleemColors.current.text2, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
+        }
     }
 }
 
 /** Round photo, or initials when there is none (never stretched). */
 @Composable
 fun Avatar(url: String?, name: String) {
-    if (url != null) AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(42.dp).clip(CircleShape))
+    if (url != null) store.taleemerp.core.designsystem.RoundPhoto(url, 42.dp)
     else store.taleemerp.core.designsystem.Avatar(name, 42.dp)
 }
 
@@ -339,12 +348,12 @@ fun StudentProfileContent(res: Resource<StudentProfile>, schoolName: String?) {
 @Composable
 fun StaffScreen(res: Resource<List<StaffRow>>, onRefresh: () -> Unit) {
     var q by remember { mutableStateOf("") }
-    ScreenFrame(res, onRefresh, header = {
+    val shown = remember(res.data, q) { res.data.orEmpty().filter { q.isBlank() || it.name.contains(q, true) || it.designation.orEmpty().contains(q, true) } }
+    LazyScreenFrame(res, onRefresh, header = {
         Text("Staff", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         OutlinedTextField(q, { q = it }, leadingIcon = { Icon(Icons.Outlined.Search, null) }, placeholder = { Text("Name or designation") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-    }, empty = { it.isEmpty() }, emptyContent = { NothingHere(Icons.Outlined.Badge, "No staff yet", "Staff added on the website appear here.") }) { all ->
-        val rows = all.filter { q.isBlank() || it.name.contains(q, true) || it.designation.orEmpty().contains(q, true) }
-        rows.forEach { s ->
+    }, empty = { it.isEmpty() }, emptyContent = { NothingHere(Icons.Outlined.Badge, "No staff yet", "Staff added on the website appear here.") }) {
+        parts(shown, "staff", { it.id }) { s ->
             InfoCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Avatar(null, s.name)
@@ -371,8 +380,8 @@ fun FeesBoardScreen(
     onAction: (String) -> Unit = {},
     onCollectFor: ((Long) -> Unit)? = null,
 ) {
-    ScreenFrame(res, onRefresh, header = { Text("Fees", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold) }) { b ->
-        if (actions.isNotEmpty()) {
+    LazyScreenFrame(res, onRefresh, header = { Text("Fees", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold) }) { b ->
+        if (actions.isNotEmpty()) part("actions") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 actions.forEachIndexed { i, (key, label) ->
                     if (i == 0) androidx.compose.material3.Button(onClick = { onAction(key) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp)) { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
@@ -380,7 +389,7 @@ fun FeesBoardScreen(
                 }
             }
         }
-        b.summary?.let { f ->
+        b.summary?.let { f -> part("summary") {
             val tiles = listOf("Today" to f.today, "This month" to f.month, "Owed" to f.outstanding)
             ResponsiveGrid(tiles.size, minItemWidth = 110.dp, maxPerRow = 3) { i, m ->
                 InfoCard(m) {
@@ -388,34 +397,36 @@ fun FeesBoardScreen(
                     Text(Formats.money(tiles[i].second), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2)
                 }
             }
+        } }
+        part("today-title") {
+            SectionTitle("Received today")
+            if (b.today.isEmpty()) Text("No fees received yet today.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        SectionTitle("Received today")
-        if (b.today.isEmpty()) Text("No fees received yet today.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        else InfoCard {
-            b.today.forEachIndexed { i, r ->
-                if (i > 0) HorizontalDivider()
-                Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(r.student ?: "—", style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(listOfNotNull(r.receiptNo, r.method).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text(Formats.money(r.amount), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        cardRows(b.today, "today", { it.receiptNo }) { r ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(r.student ?: "—", style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(listOfNotNull(r.receiptNo, r.method).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                Text(remember(r.amount) { Formats.money(r.amount) }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             }
         }
-        SectionTitle("Fees past the due date")
-        if (b.overdue.isEmpty()) Text("Nobody is overdue.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        b.overdue.forEach { o ->
+        part("overdue-title") {
+            SectionTitle("Fees past the due date")
+            if (b.overdue.isEmpty()) Text("Nobody is overdue.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        parts(b.overdue, "overdue", { it.studentId }) { o ->
             InfoCard {
+                val owed = remember(o.balance) { Formats.money(o.balance) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(o.name ?: "Student", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text(listOfNotNull(o.className, o.guardian, o.oldestDue?.let { "since " + Formats.date(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text(Formats.money(o.balance), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                    Text(owed, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                 }
                 if (onCollectFor != null) androidx.compose.material3.TextButton(onClick = { onCollectFor(o.studentId) }) { Text("Collect fee") }
-                ContactButtons(o.phone, "Assalam-o-Alaikum${o.guardian?.let { " $it" } ?: ""}, a reminder from ${schoolName ?: "the school"}: the fee of ${o.name ?: "your child"} (${Formats.money(o.balance)}) is past the due date. Please pay at the school office. Thank you.")
+                ContactButtons(o.phone, "Assalam-o-Alaikum${o.guardian?.let { " $it" } ?: ""}, a reminder from ${schoolName ?: "the school"}: the fee of ${o.name ?: "your child"} ($owed) is past the due date. Please pay at the school office. Thank you.")
             }
         }
     }
@@ -426,12 +437,12 @@ fun FeesBoardScreen(
 @Composable
 fun AdminNoticesScreen(res: Resource<NoticesBoard>, notice: String?, onRefresh: () -> Unit, onNew: () -> Unit, onDelete: (Long) -> Unit, onOpen: (Attachment) -> Unit) {
     var confirm by remember { mutableStateOf<Long?>(null) }
-    ScreenFrame(res, onRefresh, header = {
+    LazyScreenFrame(res, onRefresh, header = {
         NoticeStrip(notice)
         Text("Notices", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         if (res.data?.can?.create == true) Button(onClick = onNew, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Icon(Icons.Outlined.Campaign, null); Text("  Post a notice") }
     }, empty = { it.data.isEmpty() }, emptyContent = { NothingHere(Icons.Outlined.Campaign, "No notices", "Notices you post reach parents, students and staff in the app.") }) { b ->
-        b.data.forEach { n ->
+        parts(b.data, "notice", { it.id }) { n ->
             InfoCard {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(n.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))

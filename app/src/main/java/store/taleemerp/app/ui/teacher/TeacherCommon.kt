@@ -49,6 +49,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import store.taleemerp.app.Discard
 import store.taleemerp.app.ui.parent.sizeLabel
 import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.designsystem.LocalTaleemColors
@@ -100,7 +101,7 @@ fun UploadRow(f: ApiWriter.Upload, enabled: Boolean, onRemove: () -> Unit) {
         }
         Column(Modifier.weight(1f)) {
             Text(f.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-            Text(sizeLabel(f.file.length()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(remember(f.file) { sizeLabel(f.file.length()) }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.semantics { contentDescription = "Remove ${f.name}" }) { Icon(Icons.Outlined.Close, null) }
     }
@@ -123,7 +124,7 @@ fun AttachButtons(
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val path = cameraPath
         cameraPath = null
-        if (path != null) { if (ok) onCamera(File(path)) else File(path).delete() }
+        if (path != null) { if (ok) onCamera(File(path)) else Discard.file(File(path)) }
     }
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(3)) { onPhotos(it) }
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { onPdf?.invoke(it) } }

@@ -10,6 +10,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import store.taleemerp.app.push.PushManager
+import store.taleemerp.app.ui.parent.Paging
+import store.taleemerp.app.ui.parent.plusNew
 import store.taleemerp.core.data.PortalRepository
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.data.SessionRepository
@@ -31,9 +33,10 @@ class NotificationsViewModel(
 ) : ViewModel() {
     val list = MutableStateFlow(Resource<List<NotificationItem>>())
     val unread = MutableStateFlow(0)
-    val hasMore = MutableStateFlow(false)
+    val paging = MutableStateFlow(Paging(more = false))
     private var next: Long? = null
     private var job: Job? = null
+    private var moreJob: Job? = null
 
     init {
         // Each school account: make sure its server has this phone's address.
@@ -49,26 +52,27 @@ class NotificationsViewModel(
 
     fun load() {
         job?.cancel()
+        moreJob?.cancel()
         job = viewModelScope.launch {
             repo.notifications().collect { r ->
                 list.value = Resource(r.data?.data, r.loading, r.error, r.savedAt, r.fromCache)
-                r.data?.let { unread.value = it.unread; next = it.nextBeforeId; hasMore.value = it.nextBeforeId != null }
+                r.data?.let { unread.value = it.unread; next = it.nextBeforeId; paging.value = Paging(more = it.nextBeforeId != null, loading = r.loading) }
             }
         }
     }
 
     fun loadMore() {
         val before = next ?: return
-        next = null
-        hasMore.value = false
-        viewModelScope.launch {
+        if (paging.value.loading) return
+        paging.value = Paging(more = true, loading = true)
+        moreJob = viewModelScope.launch {
             repo.notifications(before).collect { r ->
-                r.data?.takeIf { !r.loading }?.let { page ->
-                    val have = list.value.data.orEmpty()
-                    list.value = list.value.copy(data = have + page.data.filter { n -> have.none { it.id == n.id } })
-                    next = page.nextBeforeId
-                    hasMore.value = page.nextBeforeId != null
-                }
+                if (r.loading) return@collect
+                val page = r.data
+                if (page == null) { paging.value = Paging(more = true, failed = true); return@collect }
+                list.value = list.value.copy(data = list.value.data.orEmpty().plusNew(page.data) { it.id })
+                next = page.nextBeforeId
+                paging.value = Paging(more = page.nextBeforeId != null)
             }
         }
     }

@@ -1,11 +1,15 @@
 package store.taleemerp.app.ui.school
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import store.taleemerp.core.data.MarkEntry
 import store.taleemerp.core.data.OfflineSaver
@@ -34,13 +38,20 @@ import store.taleemerp.core.util.Formats
 /** Something being saved; [key] makes retries safe and changes when the content changes. */
 data class Saving(val busy: Boolean = false, val error: String? = null, val key: String = SubmissionDrafts.newKey())
 
+@Immutable
 data class MarksUi(val exam: Long, val paper: Long, val edits: Map<Long, MarkEntry> = emptyMap(), val save: Saving = Saving())
 
+@Immutable
 data class PeriodUi(val section: Long, val period: Long, val date: String, val marks: Map<Long, String> = emptyMap(), val save: Saving = Saving())
 
 data class LeaveForm(val typeId: Long? = null, val from: String, val to: String, val halfDay: Boolean = false, val reason: String = "", val save: Saving = Saving())
 
+@Immutable
 data class IssueUi(val book: LibraryBookRow, val query: String = "", val found: List<Borrower> = emptyList(), val who: Borrower? = null, val due: String, val save: Saving = Saving())
+
+/** One report and its table, always from the same answer. */
+@Immutable
+data class ReportUi(val res: Resource<ReportPage> = Resource(), val table: ReportTable? = null)
 
 class SchoolViewModel(private val repo: SchoolRepository, private val saver: OfflineSaver? = null) : ViewModel() {
     val notice = MutableStateFlow<String?>(null)
@@ -278,7 +289,7 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
     val classes = MutableStateFlow(Resource<ClassesPage>())
     val adminExams = MutableStateFlow(Resource<AdminExamsPage>())
     val reports = MutableStateFlow(Resource<ReportsIndex>())
-    val report = MutableStateFlow(Resource<ReportPage>())
+    val report = MutableStateFlow(ReportUi())
     val reportKey = MutableStateFlow<String?>(null)
 
     fun loadCertificates() = collect("certificates", certificates, repo.certificates())
@@ -326,6 +337,11 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
 
     fun openReport(key: String?) {
         reportKey.value = key
-        if (key != null) collect("report", report, repo.report(key)) else report.value = Resource()
+        jobs["report"]?.cancel()
+        if (key == null) { report.value = ReportUi(); return }
+        // The table is worked out on a background thread and shown together with the data it belongs to.
+        jobs["report"] = viewModelScope.launch {
+            repo.report(key).map { r -> ReportUi(r, r.data?.let(::reportTable)) }.flowOn(Dispatchers.Default).collect { report.value = it }
+        }
     }
 }

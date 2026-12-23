@@ -1,8 +1,10 @@
 package store.taleemerp.core.data
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import store.taleemerp.core.network.WebLinkRequest
 import store.taleemerp.core.network.ApiClient
 import store.taleemerp.core.network.ApiError
@@ -53,7 +55,7 @@ class SessionRepository(
         }
         currentToken = token
         currentBranch = a.branchId
-        _me.value = a.meJson?.let { runCatching { ApiClient.json.decodeFromString(Me.serializer(), it) }.getOrNull() }
+        _me.value = a.meJson?.let { withContext(Dispatchers.Default) { runCatching { ApiClient.json.decodeFromString(Me.serializer(), it) }.getOrNull() } }
         return true
     }
 

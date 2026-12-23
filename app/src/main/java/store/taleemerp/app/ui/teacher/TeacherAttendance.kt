@@ -27,35 +27,19 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import store.taleemerp.app.ui.parent.InfoCard
@@ -67,6 +51,9 @@ import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.network.Register
 import store.taleemerp.core.network.RegisterSheet
 import store.taleemerp.core.network.RosterStudent
+import store.taleemerp.app.ui.parent.LazyScreenFrame
+import store.taleemerp.app.ui.parent.part
+import store.taleemerp.app.ui.parent.parts
 
 /** Which register to take (when the teacher has more than one). */
 @Composable
@@ -115,8 +102,12 @@ fun RegisterScreen(
 ) {
     val c = LocalTaleemColors.current
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f)) {
-            ScreenFrame(res, onRefresh, header = {
+        BoxWithConstraints(Modifier.weight(1f)) {
+            // Measured once for the whole list (it used to be measured again inside every row):
+            // toggles take ~44dp each; when a row is too narrow for them they go under the name.
+            val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val rowWidth = minOf(maxWidth - 32.dp, 728.dp) - 24.dp
+            LazyScreenFrame(res, onRefresh, header = {
                 NoticeStrip(notice)
                 ScreenHeader(
                     title = "Take attendance",
@@ -126,34 +117,39 @@ fun RegisterScreen(
             }, empty = { it.students.isEmpty() }, emptyContent = {
                 NothingHere(Icons.Outlined.EventAvailable, "No students", "There are no active students in this section.")
             }) { sheet ->
-                when {
-                    sheet.periodMode -> ErrorNote("This school takes attendance in each period. The day's register is filled in from the periods.")
-                    !sheet.workingDay -> ErrorNote("Today is not a school working day (Settings → School day).")
-                }
-                sheet.sheet?.takeIf { it.locked }?.let {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                        Text(if (sheet.canMark) "Submitted. You can still correct it with a reason." else "Submitted and locked. Ask the principal to correct it.", style = MaterialTheme.typography.bodySmall)
-                    }
-                }
                 val editable = sheet.canMark && !sheet.periodMode
-                val counts = ATTENDANCE_STATUSES.associateWith { st -> marks.values.count { it == st } }
-
-                // Live counts.
-                TCard(padding = PaddingValues(vertical = 12.dp, horizontal = 8.dp)) {
-                    val shown = buildList {
-                        add(Triple("Present", counts["present"] ?: 0, c.success))
-                        add(Triple("Absent", counts["absent"] ?: 0, c.danger))
-                        if (sheet.allowLate) add(Triple("Late", counts["late"] ?: 0, c.warning))
-                        if ((counts["leave"] ?: 0) > 0) add(Triple("Leave", counts["leave"] ?: 0, c.blue))
+                val statuses = if (sheet.allowLate) ATTENDANCE_STATUSES else WITHOUT_LATE
+                val stacked = rowWidth < (130.dp * scale + 50.dp * statuses.size)
+                part("status") {
+                    when {
+                        sheet.periodMode -> ErrorNote("This school takes attendance in each period. The day's register is filled in from the periods.")
+                        !sheet.workingDay -> ErrorNote("Today is not a school working day (Settings → School day).")
                     }
-                    store.taleemerp.core.designsystem.ResponsiveGrid(shown.size, minItemWidth = 72.dp, maxPerRow = 4, spacing = 4.dp) { i, m ->
-                        val (l, n, col) = shown[i]
-                        LiveCount(n, l, col, m)
+                    sheet.sheet?.takeIf { it.locked }?.let {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                            Text(if (sheet.canMark) "Submitted. You can still correct it with a reason." else "Submitted and locked. Ask the principal to correct it.", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+                // Live counts.
+                part("counts") {
+                    val counts = ATTENDANCE_STATUSES.associateWith { st -> marks.values.count { it == st } }
+                    TCard(padding = PaddingValues(vertical = 12.dp, horizontal = 8.dp)) {
+                        val shown = buildList {
+                            add(Triple("Present", counts["present"] ?: 0, c.success))
+                            add(Triple("Absent", counts["absent"] ?: 0, c.danger))
+                            if (sheet.allowLate) add(Triple("Late", counts["late"] ?: 0, c.warning))
+                            if ((counts["leave"] ?: 0) > 0) add(Triple("Leave", counts["leave"] ?: 0, c.blue))
+                        }
+                        store.taleemerp.core.designsystem.ResponsiveGrid(shown.size, minItemWidth = 72.dp, maxPerRow = 4, spacing = 4.dp) { i, m ->
+                            val (l, n, col) = shown[i]
+                            LiveCount(n, l, col, m)
+                        }
                     }
                 }
                 val left = sheet.students.count { it.id !in marks }
-                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
+                part("left") { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
                     Text(if (left > 0) "$left of ${sheet.students.size} unmarked" else "All ${sheet.students.size} marked", style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (editable && left > 0) {
                         Text(
@@ -163,10 +159,9 @@ fun RegisterScreen(
                             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onRestPresent).padding(horizontal = 6.dp, vertical = 10.dp),
                         )
                     }
-                }
-                val statuses = if (sheet.allowLate) ATTENDANCE_STATUSES else ATTENDANCE_STATUSES - "late"
-                sheet.students.forEach { s -> StudentMarkRow(s, marks[s.id], statuses, editable) { onMark(s.id, it) } }
-                if (sheet.needsReason && editable) {
+                } }
+                parts(sheet.students, "student", { it.id }) { s -> StudentMarkRow(s, marks[s.id], statuses, editable, stacked) { onMark(s.id, it) } }
+                if (sheet.needsReason && editable) part("reason") {
                     OutlinedTextField(reason, onReason, label = { Text("Reason for the change") }, modifier = Modifier.fillMaxWidth())
                 }
             }
@@ -196,17 +191,16 @@ private fun LiveCount(n: Int, label: String, color: androidx.compose.ui.graphics
     }
 }
 
+private val WITHOUT_LATE = ATTENDANCE_STATUSES - "late"
+
 private fun letter(status: String) = when (status) { "present" -> "P"; "absent" -> "A"; "late" -> "L"; else -> "Lv" }
 
 private fun kind(status: String) = when (status) { "present" -> MarkKind.Good; "absent" -> MarkKind.Bad; "late" -> MarkKind.Warn; else -> MarkKind.Info }
 
 @Composable
-private fun StudentMarkRow(s: RosterStudent, status: String?, statuses: List<String>, editable: Boolean, onMark: (String) -> Unit) {
+private fun StudentMarkRow(s: RosterStudent, status: String?, statuses: List<String>, editable: Boolean, stacked: Boolean, onMark: (String) -> Unit) {
     TCard(padding = PaddingValues(horizontal = 12.dp, vertical = 10.dp)) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-            // Toggles take ~44dp each; below this width they go under the name.
-            val stacked = maxWidth < (130.dp * scale + 50.dp * statuses.size)
+        Box(Modifier.fillMaxWidth()) {
             val toggles: @Composable () -> Unit = {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     statuses.forEach { st ->

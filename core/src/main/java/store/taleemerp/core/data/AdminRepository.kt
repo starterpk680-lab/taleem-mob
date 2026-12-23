@@ -1,5 +1,6 @@
 package store.taleemerp.core.data
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -16,6 +17,7 @@ import store.taleemerp.core.network.StudentProfile
 import store.taleemerp.core.network.StudentsPage
 
 /** A notice being written in the app. */
+@Immutable
 data class NoticeDraft(
     val title: String = "",
     val body: String = "",

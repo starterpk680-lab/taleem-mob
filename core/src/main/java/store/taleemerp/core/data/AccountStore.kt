@@ -6,9 +6,13 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import store.taleemerp.core.designsystem.ThemeMode
@@ -39,7 +43,16 @@ data class Account(
     val pushToken: String? = null,
 )
 
-class AccountStore(private val context: Context, private val cipher: TokenCipher = TokenCipher()) {
+/**
+ * The saved accounts (each with the whole /me answer) are JSON, and tokens are encrypted by the
+ * phone's secure hardware, which can take a tenth of a second or more. So everything here runs on
+ * [work]: the main thread never waits for it, also not when the app starts.
+ */
+class AccountStore(
+    private val context: Context,
+    private val cipher: TokenCipher = TokenCipher(),
+    private val work: CoroutineDispatcher = Dispatchers.IO,
+) {
     private val accountsKey = stringPreferencesKey("accounts")
     private val activeKey = stringPreferencesKey("active_account")
     private val themeKey = stringPreferencesKey("theme")
@@ -49,33 +62,33 @@ class AccountStore(private val context: Context, private val cipher: TokenCipher
     private fun decode(raw: String?): List<Account> =
         raw?.let { runCatching { ApiClient.json.decodeFromString(listSerializer, it) }.getOrNull() } ?: emptyList()
 
-    val accounts: Flow<List<Account>> = context.store.data.map { decode(it[accountsKey]) }
+    val accounts: Flow<List<Account>> = context.store.data.map { decode(it[accountsKey]) }.flowOn(work)
     val activeKeyFlow: Flow<String?> = context.store.data.map { it[activeKey] }
     val theme: Flow<ThemeMode> = context.store.data.map { p -> runCatching { ThemeMode.valueOf(p[themeKey] ?: "System") }.getOrDefault(ThemeMode.System) }
 
     suspend fun all(): List<Account> = accounts.first()
 
-    suspend fun active(): Account? {
+    suspend fun active(): Account? = withContext(work) {
         val p = context.store.data.first()
         val list = decode(p[accountsKey])
-        return list.firstOrNull { it.key == p[activeKey] } ?: list.firstOrNull()
+        list.firstOrNull { it.key == p[activeKey] } ?: list.firstOrNull()
     }
 
-    fun tokenOf(a: Account): String? = cipher.decrypt(a.encryptedToken)
+    suspend fun tokenOf(a: Account): String? = withContext(work) { cipher.decrypt(a.encryptedToken) }
 
     /** Saves (or replaces) an account and makes it the active one. Returns false if the token could not be stored securely. */
-    suspend fun save(a: Account, plainToken: String): Boolean {
-        val enc = cipher.encrypt(plainToken) ?: return false
+    suspend fun save(a: Account, plainToken: String): Boolean = withContext(work) {
+        val enc = cipher.encrypt(plainToken) ?: return@withContext false
         val stored = a.copy(encryptedToken = enc)
         context.store.edit { p ->
             val list = decode(p[accountsKey]).filterNot { it.key == stored.key } + stored
             p[accountsKey] = ApiClient.json.encodeToString(listSerializer, list)
             p[activeKey] = stored.key
         }
-        return true
+        true
     }
 
-    suspend fun update(key: String, change: (Account) -> Account) {
+    suspend fun update(key: String, change: (Account) -> Account): Unit = withContext(work) {
         context.store.edit { p ->
             val list = decode(p[accountsKey]).map { if (it.key == key) change(it) else it }
             p[accountsKey] = ApiClient.json.encodeToString(listSerializer, list)
@@ -86,7 +99,7 @@ class AccountStore(private val context: Context, private val cipher: TokenCipher
         context.store.edit { it[activeKey] = key }
     }
 
-    suspend fun remove(key: String) {
+    suspend fun remove(key: String): Unit = withContext(work) {
         context.store.edit { p ->
             val list = decode(p[accountsKey]).filterNot { it.key == key }
             p[accountsKey] = ApiClient.json.encodeToString(listSerializer, list)

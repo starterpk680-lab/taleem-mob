@@ -34,10 +34,10 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -58,8 +58,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import store.taleemerp.app.push.Notifier
 import store.taleemerp.app.push.PushManager
 import store.taleemerp.app.ui.parent.InfoCard
+import store.taleemerp.app.ui.parent.LazyScreenFrame
+import store.taleemerp.app.ui.parent.LoadMoreNearEnd
 import store.taleemerp.app.ui.parent.NothingHere
-import store.taleemerp.app.ui.parent.ScreenFrame
+import store.taleemerp.app.ui.parent.Paging
+import store.taleemerp.app.ui.parent.parts
+import store.taleemerp.app.ui.parent.showMore
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.network.NotificationItem
 import store.taleemerp.core.network.PushStatus
@@ -138,10 +142,10 @@ fun PushCard(problem: PushProblem?, onDone: () -> Unit = {}) {
 @Composable
 fun NotificationsScreen(vm: NotificationsViewModel, server: PushStatus?, onOpen: (NotificationItem) -> Unit) {
     val res by vm.list.collectAsStateWithLifecycle()
-    val more by vm.hasMore.collectAsStateWithLifecycle()
+    val paging by vm.paging.collectAsStateWithLifecycle()
     val allowed = rememberNotificationsAllowed()
     LaunchedEffect(Unit) { vm.load() }
-    NotificationsContent(res, more, pushProblem(PushManager.inBuild, server, allowed), { vm.load() }, vm::loadMore, { vm.markRead(null) }) { n -> vm.markRead(n.id); onOpen(n) }
+    NotificationsContent(res, paging.more, pushProblem(PushManager.inBuild, server, allowed), { vm.load() }, vm::loadMore, { vm.markRead(null) }, { n -> vm.markRead(n.id); onOpen(n) }, paging)
 }
 
 @Composable
@@ -153,8 +157,11 @@ fun NotificationsContent(
     onMore: () -> Unit,
     onReadAll: () -> Unit,
     onOpen: (NotificationItem) -> Unit,
+    paging: Paging = Paging(hasMore),
 ) {
-    ScreenFrame(res, onRefresh, header = {
+    val list = rememberLazyListState()
+    LoadMoreNearEnd(list, paging, onMore = onMore)
+    LazyScreenFrame(res, onRefresh, state = list, header = {
         PushCard(problem)
         if (res.data.orEmpty().any { !it.read }) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { TextButton(onClick = onReadAll) { Text("Mark all as read") } }
@@ -162,8 +169,8 @@ fun NotificationsContent(
     }, empty = { it.isEmpty() }, emptyContent = {
         NothingHere(Icons.Outlined.NotificationsNone, "No notifications yet", "Diary, homework, notices and results from the school appear here.")
     }) { items ->
-        items.forEach { n -> NotificationRow(n) { onOpen(n) } }
-        if (hasMore) OutlinedButton(onClick = onMore, modifier = Modifier.fillMaxWidth()) { Text("Show older") }
+        parts(items, "note", { it.id }) { n -> NotificationRow(n) { onOpen(n) } }
+        showMore(paging, label = "Show older", onMore = onMore)
     }
 }
 

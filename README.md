@@ -47,11 +47,15 @@ Needs Android Studio (or JDK 17 + Android SDK 36).
 - Targets the latest Android (API 36) and is signed with v2 + v3 signatures.
 - Release builds are shrunk with R8.
 - Asks only for internet permission. Notification, camera and file permissions are added in the phases that need them, and asked only when used.
-- HTTPS only, enforced by the network security config. Plain HTTP is allowed only in debug builds, for a developer's local server.
+- HTTPS only, enforced by the network security config. Plain HTTP is allowed only in debug builds, for a developer's local server, and in the `benchmark` build used to record the Baseline Profile (never given to anyone).
 - The sign-in token is encrypted with a key in the Android Keystore. It is excluded from cloud backups and phone transfers.
 - No secrets in the APK. Firebase server keys stay on the TaleemERP server.
 
 The Play Store version is scanned and trusted automatically. The sideloaded SMS Gateway APK will be submitted to Google for Play Protect review (see `docs/PHASE_0_AUDIT_AND_PLAN.md` §9).
+
+## Smoothness
+
+Rules for lists, the main thread, redraws and the Baseline Profile: `docs/SMOOTHNESS.md`.
 
 ## Phases
 

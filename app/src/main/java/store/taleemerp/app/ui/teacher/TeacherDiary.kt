@@ -41,13 +41,18 @@ import store.taleemerp.app.ui.parent.Attachments
 import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
 import store.taleemerp.app.ui.parent.NothingHere
-import store.taleemerp.app.ui.parent.ScreenFrame
 import store.taleemerp.app.ui.parent.Tone
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.TeacherDiary
 import store.taleemerp.core.network.TeacherOptions
 import store.taleemerp.core.util.Formats
+import store.taleemerp.app.ui.parent.LazyScreenFrame
+import store.taleemerp.app.ui.parent.LoadMoreNearEnd
+import store.taleemerp.app.ui.parent.Paging
+import store.taleemerp.app.ui.parent.parts
+import store.taleemerp.app.ui.parent.showMore
+import androidx.compose.foundation.lazy.rememberLazyListState
 
 @Composable
 fun TeacherDiaryScreen(
@@ -61,9 +66,12 @@ fun TeacherDiaryScreen(
     onEdit: (TeacherDiary) -> Unit,
     onDelete: (Long) -> Unit,
     onOpen: (Attachment) -> Unit,
+    paging: Paging = Paging(hasMore),
 ) {
     var confirm by remember { mutableStateOf<TeacherDiary?>(null) }
-    ScreenFrame(res, onRefresh, header = {
+    val list = rememberLazyListState()
+    LoadMoreNearEnd(list, paging, onMore = onMore)
+    LazyScreenFrame(res, onRefresh, state = list, header = {
         NoticeStrip(notice)
         Text("Diary", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         if (canWrite) Button(onClick = onNew, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Icon(Icons.Outlined.Add, null); Text("  Write today's diary") }
@@ -71,7 +79,7 @@ fun TeacherDiaryScreen(
         NothingHere(Icons.Outlined.EditNote, "No diary yet", "Write what was done in class; parents see it in the app at once.")
     }) { items ->
         val today = Formats.today()
-        items.forEach { d ->
+        parts(items, "diary", { it.id }) { d ->
             InfoCard(onClick = if (d.canManage) ({ onEdit(d) }) else null) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
@@ -93,7 +101,7 @@ fun TeacherDiaryScreen(
                 }
             }
         }
-        if (hasMore) OutlinedButton(onClick = onMore, modifier = Modifier.fillMaxWidth()) { Text("Show older") }
+        showMore(paging, label = "Show older", onMore = onMore)
     }
     confirm?.let { d ->
         AlertDialog(

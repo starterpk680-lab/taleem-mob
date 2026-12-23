@@ -18,7 +18,7 @@ import java.io.File
  * cache, and hands it to a PDF viewer / gallery on the phone.
  */
 class AttachmentOpener(private val context: Context, private val http: OkHttpClient) {
-    private val dir = File(context.cacheDir, "attachments").apply { mkdirs() }
+    private val dir by lazy { File(context.cacheDir, "attachments").apply { mkdirs() } } // made on first use, not while the app starts
 
     suspend fun open(a: Attachment, fresh: Boolean = false): Result<Unit> = withContext(Dispatchers.IO) {
         runCatching {

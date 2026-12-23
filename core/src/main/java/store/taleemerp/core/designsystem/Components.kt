@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -32,17 +31,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
+import coil.request.ImageRequest
 
 /** Main action button with a built-in loading state (no fake delays). */
 @Composable
@@ -71,6 +73,18 @@ fun ErrorNote(message: String, modifier: Modifier = Modifier) {
             Text(message, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
         }
     }
+}
+
+/**
+ * A round photo, asked for at the size it is shown (not the full-size picture), so a list of
+ * students does not fill the phone's memory with large pictures.
+ */
+@Composable
+fun RoundPhoto(url: Any, size: Dp, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val px = with(LocalDensity.current) { size.roundToPx() }
+    val request = remember(url, px) { ImageRequest.Builder(context).data(url).size(px).build() }
+    AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier.size(size).clip(CircleShape))
 }
 
 /** School logo, or a letter badge when there is none / while offline. */
@@ -104,9 +118,10 @@ fun InitialsAvatar(name: String, size: Dp = 40.dp, modifier: Modifier = Modifier
 @Composable
 fun Skeleton(modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "skeleton")
-    val a by t.animateFloat(0.45f, 0.9f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "alpha")
+    val a = t.animateFloat(0.45f, 0.9f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "alpha")
     // The border shade: clearly visible on the page background in light and dark.
-    Box(modifier.alpha(a).clip(RoundedCornerShape(16.dp)).background(LocalTaleemColors.current.border))
+    // The pulse is read inside graphicsLayer, so a loading screen is not rebuilt 60 times a second.
+    Box(modifier.graphicsLayer { alpha = a.value }.clip(RoundedCornerShape(16.dp)).background(LocalTaleemColors.current.border))
 }
 
 /** Placeholder for a list screen: a summary card, then rows (circle + two lines), so it never looks stuck. */

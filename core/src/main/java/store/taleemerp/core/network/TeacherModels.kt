@@ -1,10 +1,12 @@
 package store.taleemerp.core.network
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /* Teacher app data (GET /api/v1/teacher/...). */
 
+@Immutable
 @Serializable
 data class TeacherHome(
     val date: String,
@@ -62,9 +64,11 @@ data class IdLabel(val id: Long, val label: String)
 @Serializable
 data class ValueLabel(val value: String, val label: String)
 
+@Immutable
 @Serializable
 data class ClassOption(val id: Long, val name: String, val sections: List<IdName> = emptyList())
 
+@Immutable
 @Serializable
 data class TeacherOptions(
     val today: String,
@@ -75,6 +79,7 @@ data class TeacherOptions(
     @SerialName("submission_types") val submissionTypes: List<ValueLabel> = emptyList(),
 )
 
+@Immutable
 @Serializable
 data class RegisterSheet(
     val date: String,
@@ -100,6 +105,7 @@ data class RosterStudent(
     val remark: String? = null,
 )
 
+@Immutable
 @Serializable
 data class TeacherDiary(
     val id: Long,
@@ -119,9 +125,11 @@ data class TeacherDiary(
     @SerialName("can_manage") val canManage: Boolean = false,
 )
 
+@Immutable
 @Serializable
 data class Paged<T>(val data: List<T> = emptyList(), @SerialName("next_before_id") val nextBeforeId: Long? = null)
 
+@Immutable
 @Serializable
 data class TeacherHomework(
     val id: Long,
@@ -147,6 +155,7 @@ data class TeacherHomework(
     val label: String get() = listOfNotNull(className?.let { c -> section?.let { "$c $it" } ?: c }, subject).joinToString(" · ")
 }
 
+@Immutable
 @Serializable
 data class CheckData(
     val homework: CheckHomework,
@@ -155,6 +164,7 @@ data class CheckData(
     @SerialName("canCheck") val canCheck: Boolean = false,
 )
 
+@Immutable
 @Serializable
 data class CheckHomework(
     val id: Long,
@@ -182,6 +192,7 @@ data class CheckStudent(
     val submission: TeacherSubmission? = null,
 )
 
+@Immutable
 @Serializable
 data class TeacherSubmission(
     val id: Long,
@@ -198,6 +209,7 @@ data class TeacherSubmission(
     val awaitingReview: Boolean get() = status == "submitted" || status == "resubmitted"
 }
 
+@Immutable
 @Serializable
 data class SubmissionEvent(
     val action: String,

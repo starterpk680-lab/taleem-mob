@@ -3,12 +3,24 @@ package store.taleemerp.app
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.util.ImageShrinker
 import java.io.File
 import java.util.UUID
+
+/** Deletes temporary files in the background: the main thread never waits for the phone's storage. */
+object Discard {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    fun file(f: File) {
+        scope.launch { f.delete() }
+    }
+}
 
 /**
  * Photos and PDFs a teacher attaches to a diary entry or homework. Photos are
@@ -59,7 +71,7 @@ class TeacherFiles(private val context: Context) {
         ApiWriter.Upload(out, (name(uri) ?: "document.pdf").let { if (it.endsWith(".pdf", true)) it else "$it.pdf" }.take(80), "application/pdf")
     }
 
-    fun forget(files: List<ApiWriter.Upload>) = files.forEach { it.file.delete() }
+    fun forget(files: List<ApiWriter.Upload>) = files.forEach { Discard.file(it.file) }
 
     private fun name(uri: Uri): String? = runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }

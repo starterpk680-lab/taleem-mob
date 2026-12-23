@@ -1,5 +1,6 @@
 package store.taleemerp.core.network
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -15,6 +16,7 @@ data class FeeSearchStudent(
     val balance: Double = 0.0,
 )
 
+@Immutable
 @Serializable
 data class FeeSearch(val students: List<FeeSearchStudent> = emptyList())
 
@@ -31,6 +33,7 @@ data class OpenFeeInvoice(
     val overdue: Boolean = false,
 )
 
+@Immutable
 @Serializable
 data class FamilyChild(
     val id: Long,
@@ -58,6 +61,7 @@ data class RecentReceipt(
 )
 
 /** GET /api/v1/admin/fees/collect?student= */
+@Immutable
 @Serializable
 data class CollectPage(
     val family: List<FamilyChild> = emptyList(),
@@ -107,6 +111,7 @@ data class PaymentRow(
 )
 
 /** A Laravel page of rows (paginate()). */
+@Immutable
 @Serializable
 data class WebPage<T>(
     val data: List<T> = emptyList(),
@@ -158,6 +163,7 @@ data class ExpenseCategoryRef(val id: Long, val name: String, @SerialName("is_ac
 data class ExpenseCan(val create: Boolean = false, val edit: Boolean = false, val delete: Boolean = false, val approve: Boolean = false)
 
 /** GET /api/v1/admin/expenses */
+@Immutable
 @Serializable
 data class ExpensesPage(
     val items: WebPage<ExpenseRow> = WebPage(),

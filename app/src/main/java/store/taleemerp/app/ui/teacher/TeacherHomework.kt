@@ -26,7 +26,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -57,7 +56,6 @@ import store.taleemerp.app.ui.parent.Attachments
 import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
 import store.taleemerp.app.ui.parent.NothingHere
-import store.taleemerp.app.ui.parent.ScreenFrame
 import store.taleemerp.app.ui.parent.Tone
 import store.taleemerp.app.ui.parent.submissionTone
 import store.taleemerp.core.data.ApiWriter
@@ -73,6 +71,10 @@ import store.taleemerp.core.util.HandInRules
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import store.taleemerp.app.ui.parent.LazyScreenFrame
+import store.taleemerp.app.ui.parent.cardRows
+import store.taleemerp.app.ui.parent.part
+import store.taleemerp.app.ui.parent.parts
 
 /* ------------------------------------------------------------ List */
 
@@ -85,7 +87,7 @@ fun TeacherHomeworkScreen(
     onNew: () -> Unit,
     onCheck: (Long) -> Unit,
 ) {
-    ScreenFrame(res, onRefresh, header = {
+    LazyScreenFrame(res, onRefresh, header = {
         NoticeStrip(notice)
         Text("Homework", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         if (canSet) Button(onClick = onNew, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Icon(Icons.Outlined.Add, null); Text("  Set homework") }
@@ -93,7 +95,7 @@ fun TeacherHomeworkScreen(
         NothingHere(Icons.AutoMirrored.Outlined.Assignment, "No homework", "Homework you set for your classes appears here.")
     }) { items ->
         val today = Formats.today()
-        items.forEach { h -> HomeworkItemCard(h, today) { onCheck(h.id) } }
+        parts(items, "homework", { it.id }) { h -> HomeworkItemCard(h, today) { onCheck(h.id) } }
     }
 }
 
@@ -144,9 +146,18 @@ fun CheckScreen(
 ) {
     var filter by rememberSaveable { mutableStateOf("all") }
     var confirm by remember { mutableStateOf(false) }
+    val shown = remember(res.data, filter) {
+        res.data?.students.orEmpty().filter { s ->
+            when (filter) {
+                "check" -> s.submission?.awaitingReview == true
+                "missing" -> s.submission == null
+                else -> true
+            }
+        }
+    }
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.weight(1f)) {
-            ScreenFrame(res, onRefresh, header = {
+            LazyScreenFrame(res, onRefresh, header = {
                 NoticeStrip(notice)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back") }
@@ -158,14 +169,15 @@ fun CheckScreen(
                     }
                 }
             }) { data ->
-                data.homework.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                Attachments(data.homework.attachments, onOpen)
-                if (canManage) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = onEdit) { Text("Edit") }
-                    TextButton(onClick = { confirm = true }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                part("about") {
+                    data.homework.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    Attachments(data.homework.attachments, onOpen)
+                    if (canManage) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = onEdit) { Text("Edit") }
+                        TextButton(onClick = { confirm = true }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
+                    }
                 }
-                val handIn = data.homework.submissionType != "none"
-                if (handIn) {
+                if (data.homework.submissionType != "none") part("counts") {
                     val c = data.counts
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Chip("Handed in ${c.total} of ${data.students.size}", Tone.Muted)
@@ -179,36 +191,12 @@ fun CheckScreen(
                         }
                     }
                 }
-                val shown = data.students.filter { s ->
-                    when (filter) {
-                        "check" -> s.submission?.awaitingReview == true
-                        "missing" -> s.submission == null
-                        else -> true
-                    }
+                if (shown.isEmpty()) part("nobody") {
+                    Text("Nobody here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    InfoCard {}
                 }
-                if (shown.isEmpty()) Text("Nobody here.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                InfoCard {
-                    shown.forEachIndexed { i, s ->
-                        if (i > 0) HorizontalDivider()
-                        Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(s.rollNo?.toString() ?: "—", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 28.dp))
-                                Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                                s.submission?.let { sub -> Chip(HandInRules.statusLabel(sub.status), submissionTone(sub.status)) }
-                            }
-                            s.submission?.let { sub ->
-                                OutlinedButton(onClick = { onReview(s) }, modifier = Modifier.heightIn(min = 44.dp)) { Text(if (sub.awaitingReview && data.canCheck) "Check work" else "View work") }
-                            }
-                            if (data.canCheck) {
-                                val current = if (edits.containsKey(s.id)) edits[s.id] else s.status
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    CHECKS.forEach { (k, l) ->
-                                        FilterChip(selected = current == k, onClick = { onMark(s.id, if (current == k) null else k) }, label = { Text(l) }, modifier = Modifier.heightIn(min = 40.dp))
-                                    }
-                                }
-                            }
-                        }
-                    }
+                cardRows(shown, "student", { it.id }) { s ->
+                    CheckRow(s, if (edits.containsKey(s.id)) edits[s.id] else s.status, data.canCheck, { onReview(s) }) { onMark(s.id, it) }
                 }
             }
         }
@@ -229,6 +217,28 @@ fun CheckScreen(
         confirmButton = { TextButton(onClick = { confirm = false; onDelete() }) { Text("Remove", color = MaterialTheme.colorScheme.error) } },
         dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CheckRow(s: CheckStudent, current: String?, canCheck: Boolean, onReview: () -> Unit, onMark: (String?) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(s.rollNo?.toString() ?: "—", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 28.dp))
+            Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            s.submission?.let { sub -> Chip(HandInRules.statusLabel(sub.status), submissionTone(sub.status)) }
+        }
+        s.submission?.let { sub ->
+            OutlinedButton(onClick = onReview, modifier = Modifier.heightIn(min = 44.dp)) { Text(if (sub.awaitingReview && canCheck) "Check work" else "View work") }
+        }
+        if (canCheck) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                CHECKS.forEach { (k, l) ->
+                    FilterChip(selected = current == k, onClick = { onMark(if (current == k) null else k) }, label = { Text(l) }, modifier = Modifier.heightIn(min = 40.dp))
+                }
+            }
+        }
+    }
 }
 
 /* ------------------------------------------------------------ Review one hand-in */

@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.admin
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -13,14 +14,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Badge
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -35,17 +34,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import store.taleemerp.app.ui.parent.FullWidthSpacing
+import store.taleemerp.app.ui.parent.cardRows
+import store.taleemerp.app.ui.parent.part
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.RowDivider
 import store.taleemerp.core.designsystem.ScreenHeader
 import store.taleemerp.core.designsystem.StickyBar
-import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.network.StaffAttendancePage
 import store.taleemerp.core.network.StaffDay
 import store.taleemerp.core.util.Formats
 
+@Immutable
 data class StaffDayState(
     val date: String? = null,
     val page: StaffAttendancePage? = null,
@@ -98,50 +100,56 @@ fun StaffAttendanceScreen(
                 EmptyState(Icons.Outlined.Badge, "No staff yet", "Add staff on the website (People → Staff).", Modifier.padding(top = 40.dp))
             }
             else -> Column(Modifier.fillMaxSize()) {
-                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (canMark) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { onAll("present") }) { Text("All present") }
-                        TextButton(onClick = { onAll("absent") }) { Text("All absent") }
-                    }
-                    TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
-                        p.staff.forEachIndexed { i, st ->
-                            if (i > 0) RowDivider(Modifier.padding(start = 16.dp))
-                            val row = s.rows[st.id] ?: st
-                            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(st.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        Text(listOfNotNull(st.designation, row.checkIn?.let { "in $it" }, row.checkOut?.let { "out $it" }).joinToString(" · ").ifBlank { if (st.isTeacher) "Teacher" else "Staff" }, style = MaterialTheme.typography.bodySmall, color = c.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    }
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    SHORT.forEach { (key, short) ->
-                                        val on = row.status == key
-                                        val (bg, fg) = when {
-                                            !on -> c.track to c.text2
-                                            key == "present" -> c.success to Color.White
-                                            key == "absent" -> c.danger to Color.White
-                                            key == "leave" -> c.blue to Color.White
-                                            else -> store.taleemerp.core.designsystem.Tk.Amber700 to Color.White
-                                        }
-                                        Box(
-                                            Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp)).background(bg)
-                                                .clickable(enabled = canMark) { onStatus(st.id, key) },
-                                            contentAlignment = Alignment.Center,
-                                        ) { Text(short, color = fg, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), textAlign = TextAlign.Center) }
-                                    }
-                                }
-                            }
+                LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp)) {
+                    if (canMark) part("all", FullWidthSpacing, gap = 0.dp) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { onAll("present") }) { Text("All present") }
+                            TextButton(onClick = { onAll("absent") }) { Text("All absent") }
                         }
                     }
-                    Text("P present · A absent · L late · H half day · Lv leave. Check-in times can be added on the website.", style = MaterialTheme.typography.bodySmall, color = c.subtle)
-                    s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                    s.message?.let { Text(it, color = c.success, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)) }
-                    Spacer(Modifier.height(8.dp))
+                    cardRows(p.staff, "staff", { it.id }, FullWidthSpacing, gap = if (canMark) 10.dp else 0.dp, padding = PaddingValues(0.dp), between = 0.dp, divider = { RowDivider(Modifier.padding(start = 16.dp)) }) { st ->
+                        StaffDayRow(st, s.rows[st.id] ?: st, canMark) { onStatus(st.id, it) }
+                    }
+                    part("help", FullWidthSpacing) {
+                        Text("P present · A absent · L late · H half day · Lv leave. Check-in times can be added on the website.", style = MaterialTheme.typography.bodySmall, color = c.subtle)
+                        s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                        s.message?.let { Text(it, color = c.success, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)) }
+                        Spacer(Modifier.height(8.dp))
+                    }
                 }
                 if (canMark) StickyBar {
                     PrimaryButton(if (p.marked && !s.changed) "Saved" else "Save attendance", onSave, Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 10.dp), loading = s.busy, enabled = !s.busy && (s.changed || !p.marked))
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StaffDayRow(st: StaffDay, row: StaffDay, canMark: Boolean, onStatus: (String) -> Unit) {
+    val c = LocalTaleemColors.current
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(st.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull(st.designation, row.checkIn?.let { "in $it" }, row.checkOut?.let { "out $it" }).joinToString(" · ").ifBlank { if (st.isTeacher) "Teacher" else "Staff" }, style = MaterialTheme.typography.bodySmall, color = c.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SHORT.forEach { (key, short) ->
+                val on = row.status == key
+                val (bg, fg) = when {
+                    !on -> c.track to c.text2
+                    key == "present" -> c.success to Color.White
+                    key == "absent" -> c.danger to Color.White
+                    key == "leave" -> c.blue to Color.White
+                    else -> store.taleemerp.core.designsystem.Tk.Amber700 to Color.White
+                }
+                Box(
+                    Modifier.weight(1f).height(40.dp).clip(RoundedCornerShape(10.dp)).background(bg)
+                        .clickable(enabled = canMark) { onStatus(key) },
+                    contentAlignment = Alignment.Center,
+                ) { Text(short, color = fg, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), textAlign = TextAlign.Center) }
             }
         }
     }

@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.admin
 
+import androidx.compose.runtime.Immutable
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -8,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,6 +20,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,7 +38,6 @@ import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Wallet
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -61,6 +66,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import store.taleemerp.app.AttachmentOpener
 import store.taleemerp.app.TeacherFiles
+import store.taleemerp.app.ui.parent.FullWidthSpacing
+import store.taleemerp.app.ui.parent.LoadMoreNearEnd
+import store.taleemerp.app.ui.parent.Paging
+import store.taleemerp.app.ui.parent.cardRows
+import store.taleemerp.app.ui.parent.part
+import store.taleemerp.app.ui.parent.plusNew
+import store.taleemerp.app.ui.parent.showMore
 import store.taleemerp.app.ui.school.DateButton
 import store.taleemerp.core.data.AdminRepository
 import store.taleemerp.core.data.ApiWriter
@@ -84,6 +96,7 @@ import store.taleemerp.core.network.ExpensesPage
 import store.taleemerp.core.network.FeeSearchStudent
 import store.taleemerp.core.network.PaymentRow
 import store.taleemerp.core.network.PaymentsPage
+import store.taleemerp.core.network.WebPage
 import store.taleemerp.core.util.Formats
 import java.time.LocalDate
 import java.time.ZoneId
@@ -101,8 +114,10 @@ private fun amountText(v: Double) = if (v % 1.0 == 0.0) v.toLong().toString() el
 
 /* ================================================================== State */
 
+@Immutable
 data class LineInput(val amount: String, val discount: String = "")
 
+@Immutable
 data class CollectState(
     val query: String = "",
     val results: List<FeeSearchStudent> = emptyList(),
@@ -130,6 +145,7 @@ data class CollectState(
     val discount: Double get() = lines.values.sumOf { money(it.discount) }
 }
 
+@Immutable
 data class ReceiptsState(
     val search: String = "",
     val range: Int = 0, // 0 today, 1 this month
@@ -142,6 +158,7 @@ data class ReceiptsState(
     val busy: Boolean = false,
 )
 
+@Immutable
 data class ExpenseDraft(
     val categoryId: Long? = null,
     val amount: String = "",
@@ -156,6 +173,7 @@ data class ExpenseDraft(
     val key: String = newMoneyKey("expense"),
 )
 
+@Immutable
 data class ExpensesState(
     val range: Int = 0, // 0 this month, 1 last month
     val page: ExpensesPage? = null,
@@ -308,15 +326,17 @@ class FeesController(
 
     private fun range(r: Int): Pair<String, String> = today().let { t -> if (r == 0) t.toString() to t.toString() else t.withDayOfMonth(1).toString() to t.toString() }
 
+    private var receiptsJob: Job? = null
     override fun loadReceipts(more: Boolean) {
         val s = receipts.value
         if (s.loading) return
+        receiptsJob?.cancel() // an answer for the old search must not land in the new list
         val next = if (more) (s.page?.items?.currentPage ?: 0) + 1 else 1
         receipts.value = s.copy(loading = true, error = null)
-        scope.launch {
+        receiptsJob = scope.launch {
             val (from, to) = range(s.range)
             repo.payments(s.search, from, to, next)
-                .onSuccess { p -> receipts.value = receipts.value.copy(page = p, rows = if (more) receipts.value.rows + p.items.data else p.items.data, loading = false) }
+                .onSuccess { p -> receipts.value = receipts.value.copy(page = p, rows = if (more) receipts.value.rows.plusNew(p.items.data) { it.id } else p.items.data, loading = false) }
                 .onFailure { e -> receipts.value = receipts.value.copy(loading = false, error = e.message) }
         }
     }
@@ -348,15 +368,18 @@ class FeesController(
         else t.minusMonths(1).withDayOfMonth(1).let { s -> s.toString() to s.withDayOfMonth(s.lengthOfMonth()).toString() }
     }
 
+    private var expensesJob: Job? = null
     override fun loadExpenses(more: Boolean, range: Int?) {
+        if (more && expenses.value.loading) return
+        expensesJob?.cancel()
         if (range != null) expenses.value = expenses.value.copy(range = range, rows = emptyList(), page = null)
         val s = expenses.value
         val next = if (more) (s.page?.items?.currentPage ?: 0) + 1 else 1
         expenses.value = s.copy(loading = true, error = null)
-        scope.launch {
+        expensesJob = scope.launch {
             val (from, to) = expenseRange(s.range)
             repo.expenses(from, to, next)
-                .onSuccess { p -> expenses.value = expenses.value.copy(page = p, rows = if (more) expenses.value.rows + p.items.data else p.items.data, loading = false) }
+                .onSuccess { p -> expenses.value = expenses.value.copy(page = p, rows = if (more) expenses.value.rows.plusNew(p.items.data) { it.id } else p.items.data, loading = false) }
                 .onFailure { e -> expenses.value = expenses.value.copy(loading = false, error = e.message) }
         }
     }
@@ -447,43 +470,53 @@ fun CollectFeeScreen(
     }
 }
 
+private val RANGES = listOf(0, 1)
+
+private fun pagingOf(p: WebPage<*>?, loading: Boolean, error: String?) = Paging(more = p != null && p.currentPage < p.lastPage, loading = loading, failed = error != null)
+
+/** The scrolling part of the money screens (under their own title bar): only the rows on screen are built. */
+@Composable
+private fun MoneyList(state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
+    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(horizontal = 16.dp), content = content)
+}
+
+/** A white card of rows with a line between them that starts after the left edge. */
+private fun <T> LazyListScope.moneyRows(list: List<T>, name: String, id: (T) -> Any?, row: @Composable ColumnScope.(T) -> Unit) =
+    cardRows(list, name, id, FullWidthSpacing, padding = PaddingValues(0.dp), between = 0.dp, divider = { RowDivider(Modifier.padding(start = 16.dp)) }, row = row)
+
 @Composable
 private fun FindStudent(s: CollectState, c: FeeActions) {
     val col = LocalTaleemColors.current
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SearchField(s.query, c::search, "Name, admission no., father or parent mobile")
-        if (s.searching && s.results.isEmpty()) store.taleemerp.core.designsystem.SkeletonList(rows = 4, summary = false, sidePadding = 0.dp)
-        if (s.query.trim().length >= 2 && !s.searching && s.results.isEmpty()) Text("No student found for “${s.query.trim()}”.", style = MaterialTheme.typography.bodyMedium, color = col.subtle)
-        if (s.results.isNotEmpty()) TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
-            s.results.forEachIndexed { i, st ->
-                if (i > 0) RowDivider(Modifier.padding(start = 16.dp))
-                Row(Modifier.fillMaxWidth().clickable { c.pick(st.id) }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(st.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
-                        Text(listOfNotNull(st.className, st.admissionNo, st.fatherName?.let { "s/o $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = col.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    if (st.balance > 0) Text(Formats.money(st.balance), color = col.danger, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
-                    else Text("Paid up", color = col.success, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))
+    val recent = s.home?.recent.orEmpty()
+    MoneyList {
+        part("search", FullWidthSpacing, gap = 0.dp) {
+            SearchField(s.query, c::search, "Name, admission no., father or parent mobile")
+            if (s.searching && s.results.isEmpty()) store.taleemerp.core.designsystem.SkeletonList(rows = 4, summary = false, sidePadding = 0.dp)
+            if (s.query.trim().length >= 2 && !s.searching && s.results.isEmpty()) Text("No student found for “${s.query.trim()}”.", style = MaterialTheme.typography.bodyMedium, color = col.subtle)
+        }
+        moneyRows(s.results, "student", { it.id }) { st ->
+            Row(Modifier.fillMaxWidth().clickable { c.pick(st.id) }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(st.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+                    Text(listOfNotNull(st.className, st.admissionNo, st.fatherName?.let { "s/o $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = col.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+                if (st.balance > 0) Text(Formats.money(st.balance), color = col.danger, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
+                else Text("Paid up", color = col.success, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))
             }
         }
-        val recent = s.home?.recent.orEmpty()
         if (s.query.isBlank() && recent.isNotEmpty()) {
-            GroupLabel("You received today", Modifier.padding(start = 4.dp, top = 8.dp))
-            TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
-                recent.forEachIndexed { i, r ->
-                    if (i > 0) RowDivider(Modifier.padding(start = 16.dp))
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(r.student ?: "—", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
-                            Text(listOfNotNull(r.receiptNo, r.at?.let { Formats.ago(Formats.isoMillis(it)) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = col.subtle)
-                        }
-                        Text(Formats.money(r.amount), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, textDecoration = if (r.status == "reversed") TextDecoration.LineThrough else null))
+            part("recent-title", FullWidthSpacing) { GroupLabel("You received today", Modifier.padding(start = 4.dp, top = 8.dp)) }
+            moneyRows(recent, "recent", { it.receiptNo }) { r ->
+                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(r.student ?: "—", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
+                        Text(listOfNotNull(r.receiptNo, r.at?.let { Formats.ago(Formats.isoMillis(it)) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = col.subtle)
                     }
+                    Text(Formats.money(r.amount), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, textDecoration = if (r.status == "reversed") TextDecoration.LineThrough else null))
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
+        part("end", FullWidthSpacing) { Spacer(Modifier.height(16.dp)) }
     }
 }
 
@@ -605,30 +638,29 @@ fun ReceiptsScreen(s: ReceiptsState, c: FeeActions, onBack: () -> Unit) {
     val col = LocalTaleemColors.current
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         ScreenHeader("Receipts", onBack = onBack, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            SearchField(s.search, { c.receiptFilter(search = it) }, "Receipt no., student or admission no.")
-            ChipRow(listOf(0, 1), s.range, { if (it == 0) "Today" else "This month" }, { c.receiptFilter(range = it) })
-            s.page?.let { p ->
+        val list = rememberLazyListState()
+        val paging = pagingOf(s.page?.items, s.loading, s.error)
+        LoadMoreNearEnd(list, paging) { c.loadReceipts(more = true) }
+        MoneyList(list) {
+            part("filters", FullWidthSpacing, gap = 0.dp) {
+                SearchField(s.search, { c.receiptFilter(search = it) }, "Receipt no., student or admission no.")
+                ChipRow(RANGES, s.range, { if (it == 0) "Today" else "This month" }, { c.receiptFilter(range = it) })
+            }
+            s.page?.let { p -> part("total", FullWidthSpacing) {
                 TCard(Modifier.fillMaxWidth(), padding = PaddingValues(16.dp), spacing = 4.dp, color = store.taleemerp.core.designsystem.Tk.Navy900, borderColor = store.taleemerp.core.designsystem.Tk.Navy900) {
                     Text(if (s.range == 0) "Received today" else "Received this month", color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall)
                     Text(Formats.money(p.totals.amount), color = Color.White, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
                     Text("${p.totals.count} ${if (p.totals.count == 1) "receipt" else "receipts"}" + (if (p.totals.discount > 0) " · discount ${Formats.money(p.totals.discount)}" else ""), color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall)
                 }
+            } }
+            part("state", FullWidthSpacing) {
+                if (s.loading && s.rows.isEmpty()) store.taleemerp.core.designsystem.SkeletonList(sidePadding = 0.dp)
+                s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                if (!s.loading && s.page != null && s.rows.isEmpty()) EmptyState(Icons.AutoMirrored.Outlined.ReceiptLong, "No receipts", if (s.search.isBlank()) "Nothing received in this period yet." else "Nothing matches “${s.search}”.")
             }
-            if (s.loading && s.rows.isEmpty()) store.taleemerp.core.designsystem.SkeletonList(sidePadding = 0.dp)
-            s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            if (!s.loading && s.page != null && s.rows.isEmpty()) EmptyState(Icons.AutoMirrored.Outlined.ReceiptLong, "No receipts", if (s.search.isBlank()) "Nothing received in this period yet." else "Nothing matches “${s.search}”.")
-            if (s.rows.isNotEmpty()) TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
-                s.rows.forEachIndexed { i, r ->
-                    if (i > 0) RowDivider(Modifier.padding(start = 16.dp))
-                    ReceiptRow(r, s.page?.can?.reverse == true, c)
-                }
-            }
-            val p = s.page
-            if (p != null && p.items.currentPage < p.items.lastPage) {
-                OutlinedButton(onClick = { c.loadReceipts(more = true) }, modifier = Modifier.fillMaxWidth(), enabled = !s.loading) { Text(if (s.loading) "Loading…" else "Show more") }
-            }
-            Spacer(Modifier.height(16.dp))
+            moneyRows(s.rows, "receipt", { it.id }) { r -> ReceiptRow(r, s.page?.can?.reverse == true, c) }
+            showMore(paging, FullWidthSpacing) { c.loadReceipts(more = true) }
+            part("end", FullWidthSpacing) { Spacer(Modifier.height(16.dp)) }
         }
     }
     s.reversing?.let { row -> ReasonDialog("Reverse receipt ${row.receiptGroup}?", "The money is taken off and the invoices open again. This can't be undone.", "Reverse", s.reverseError, s.busy, { c.reverse(it) }, { c.askReverse(null) }) }
@@ -637,16 +669,18 @@ fun ReceiptsScreen(s: ReceiptsState, c: FeeActions, onBack: () -> Unit) {
 @Composable
 private fun ReceiptRow(r: PaymentRow, canReverse: Boolean, c: FeeActions) {
     val col = LocalTaleemColors.current
-    var menu by remember { mutableStateOf(false) }
+    var menu by rememberSaveable { mutableStateOf(false) } // stays open when the row is scrolled away and back
     val reversed = r.status == "reversed"
+    val amount = remember(r.amount) { Formats.money(r.amount) }
+    val line = remember(r) { listOfNotNull(r.receiptNo, r.method, r.paidOn?.let { Formats.date(it) }).joinToString(" · ") }
     Column(Modifier.fillMaxWidth().clickable { menu = !menu }.padding(horizontal = 16.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(r.student?.name ?: "—", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
-                Text(listOfNotNull(r.receiptNo, r.method, r.paidOn?.let { Formats.date(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = col.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(line, style = MaterialTheme.typography.bodySmall, color = col.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (reversed) Text("Reversed" + (r.reverseReason?.let { ": $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = col.danger)
             }
-            Text(Formats.money(r.amount), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, textDecoration = if (reversed) TextDecoration.LineThrough else null), color = if (reversed) col.subtle else MaterialTheme.colorScheme.onSurface)
+            Text(amount, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, textDecoration = if (reversed) TextDecoration.LineThrough else null), color = if (reversed) col.subtle else MaterialTheme.colorScheme.onSurface)
         }
         if (menu) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = { c.openReceipt(r.receiptGroup, r.pdfUrl) }) { Text("Open") }
@@ -677,59 +711,63 @@ private fun ReasonDialog(title: String, message: String, confirm: String, error:
 
 @Composable
 fun ExpensesScreen(s: ExpensesState, c: FeeActions, onBack: () -> Unit) {
-    val col = LocalTaleemColors.current
     val draft = s.adding
     if (draft != null) { ExpenseForm(draft, s.page, c); return }
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         ScreenHeader("Expenses", onBack = onBack, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp), action = if (s.page?.can?.create == true) ({
             androidx.compose.material3.Button(onClick = c::startExpense, shape = RoundedCornerShape(12.dp), modifier = Modifier.heightIn(min = 44.dp)) { Text("+ Add") }
         }) else null)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ChipRow(listOf(0, 1), s.range, { if (it == 0) "This month" else "Last month" }, { c.loadExpenses(range = it) })
-            s.page?.let { p ->
+        val list = rememberLazyListState()
+        val paging = pagingOf(s.page?.items, s.loading, s.error)
+        LoadMoreNearEnd(list, paging) { c.loadExpenses(more = true) }
+        MoneyList(list) {
+            part("filters", FullWidthSpacing, gap = 0.dp) { ChipRow(RANGES, s.range, { if (it == 0) "This month" else "Last month" }, { c.loadExpenses(range = it) }) }
+            s.page?.let { p -> part("total", FullWidthSpacing) {
                 TCard(Modifier.fillMaxWidth(), padding = PaddingValues(16.dp), spacing = 4.dp, color = store.taleemerp.core.designsystem.Tk.Navy900, borderColor = store.taleemerp.core.designsystem.Tk.Navy900) {
                     Text("Spent", color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall)
                     Text(Formats.money(p.totals.approved), color = Color.White, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
                     if (p.totals.pending > 0) Text("${Formats.money(p.totals.pending)} waiting for approval", color = store.taleemerp.core.designsystem.Tk.Gold400, style = MaterialTheme.typography.bodySmall)
                     p.byCategory.take(3).forEach { t -> Text("${t.name}: ${Formats.money(t.total)}", color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall) }
                 }
+            } }
+            part("state", FullWidthSpacing) {
+                if (s.loading && s.rows.isEmpty()) store.taleemerp.core.designsystem.SkeletonList(sidePadding = 0.dp)
+                s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                if (!s.loading && s.page != null && s.rows.isEmpty()) EmptyState(Icons.Outlined.Wallet, "No expenses", "Nothing recorded in this period.")
             }
-            if (s.loading && s.rows.isEmpty()) store.taleemerp.core.designsystem.SkeletonList(sidePadding = 0.dp)
-            s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            if (!s.loading && s.page != null && s.rows.isEmpty()) EmptyState(Icons.Outlined.Wallet, "No expenses", "Nothing recorded in this period.")
-            if (s.rows.isNotEmpty()) TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
-                s.rows.forEachIndexed { i, x ->
-                    if (i > 0) RowDivider(Modifier.padding(start = 16.dp))
-                    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(x.category ?: "Expense", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
-                                Text(listOfNotNull(x.payee, x.spentOn?.let { Formats.date(it) }, x.by).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = col.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                x.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = col.text2, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text(Formats.money(x.amount), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
-                                when (x.status) {
-                                    "pending" -> Text("Waiting", color = store.taleemerp.core.designsystem.Tk.Amber700, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                                    "rejected" -> Text("Rejected", color = col.danger, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
-                                }
-                            }
-                        }
-                        if (x.status == "pending" && s.page?.can?.approve == true) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(onClick = { c.decide(x, true) }) { Text("Approve") }
-                            TextButton(onClick = { c.askReject(x) }) { Text("Reject", color = col.danger) }
-                        }
-                    }
-                }
-            }
-            val p = s.page
-            if (p != null && p.items.currentPage < p.items.lastPage) {
-                OutlinedButton(onClick = { c.loadExpenses(more = true) }, modifier = Modifier.fillMaxWidth(), enabled = !s.loading) { Text(if (s.loading) "Loading…" else "Show more") }
-            }
-            Spacer(Modifier.height(16.dp))
+            moneyRows(s.rows, "expense", { it.id }) { x -> ExpenseRowView(x, s.page?.can?.approve == true, c) }
+            showMore(paging, FullWidthSpacing) { c.loadExpenses(more = true) }
+            part("end", FullWidthSpacing) { Spacer(Modifier.height(16.dp)) }
         }
     }
     s.rejecting?.let { row -> ReasonDialog("Reject this expense?", "${row.category ?: "Expense"} · ${Formats.money(row.amount)}", "Reject", null, false, { c.decide(row, false, it) }, { c.askReject(null) }) }
+}
+
+@Composable
+private fun ExpenseRowView(x: ExpenseRow, canApprove: Boolean, c: FeeActions) {
+    val col = LocalTaleemColors.current
+    val amount = remember(x.amount) { Formats.money(x.amount) }
+    val line = remember(x) { listOfNotNull(x.payee, x.spentOn?.let { Formats.date(it) }, x.by).joinToString(" · ") }
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(x.category ?: "Expense", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
+                Text(line, style = MaterialTheme.typography.bodySmall, color = col.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                x.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = col.text2, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+            }
+            Column(horizontalAlignment = Alignment.End) {
+                Text(amount, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+                when (x.status) {
+                    "pending" -> Text("Waiting", color = store.taleemerp.core.designsystem.Tk.Amber700, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
+                    "rejected" -> Text("Rejected", color = col.danger, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
+                }
+            }
+        }
+        if (x.status == "pending" && canApprove) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { c.decide(x, true) }) { Text("Approve") }
+            TextButton(onClick = { c.askReject(x) }) { Text("Reject", color = col.danger) }
+        }
+    }
 }
 
 @Composable
@@ -738,7 +776,7 @@ private fun ExpenseForm(d: ExpenseDraft, page: ExpensesPage?, c: FeeActions) {
     var cameraPath by rememberSaveable { mutableStateOf<String?>(null) }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val path = cameraPath; cameraPath = null
-        if (path != null) { if (ok) c.billFromCamera(java.io.File(path)) else java.io.File(path).delete() }
+        if (path != null) { if (ok) c.billFromCamera(java.io.File(path)) else store.taleemerp.app.Discard.file(java.io.File(path)) }
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(c::billFromGallery) }
     androidx.activity.compose.BackHandler { c.cancelExpense() }

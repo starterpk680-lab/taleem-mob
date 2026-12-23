@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -58,13 +57,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -79,8 +82,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /*
  * Building blocks from the TaleemERP mobile design handoff (03-design-system.md).
@@ -91,8 +97,9 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun Modifier.pressable(interaction: MutableInteractionSource, enabled: Boolean = true): Modifier {
     val pressed by interaction.collectIsPressedAsState()
-    val s by animateFloatAsState(if (pressed && enabled) 0.98f else 1f, tween(120), label = "press")
-    return this.scale(s)
+    val s = animateFloatAsState(if (pressed && enabled) 0.98f else 1f, tween(120), label = "press")
+    // Read inside graphicsLayer: only the layer moves; the card is not built again on every frame.
+    return this.graphicsLayer { scaleX = s.value; scaleY = s.value }
 }
 
 /** P-Card: white, 1px border, radius 16, no shadow. Tappable cards shrink a little when pressed. */
@@ -116,6 +123,43 @@ fun TCard(
         .then(if (onClick != null) Modifier.clickable(interaction, androidx.compose.material3.ripple(), onClick = onClick) else Modifier)
         .padding(padding)
     Column(m, verticalArrangement = Arrangement.spacedBy(spacing), content = content)
+}
+
+/**
+ * One row of a grouped white card in a lazy list. Each row is its own list item, so the card's
+ * background and border are drawn piece by piece: only the first and last row are rounded, and
+ * put together they look exactly like one [TCard].
+ */
+@Composable
+fun Modifier.cardRow(
+    first: Boolean,
+    last: Boolean,
+    color: Color = MaterialTheme.colorScheme.surface,
+    borderColor: Color = LocalTaleemColors.current.border,
+    radius: Dp = 16.dp,
+): Modifier {
+    val top = if (first) radius else 0.dp
+    val bottom = if (last) radius else 0.dp
+    return this
+        .then(if (first || last) Modifier.clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)) else Modifier)
+        .background(color)
+        .drawWithContent {
+            drawContent()
+            val line = ceil(1.dp.toPx())
+            val r = radius.toPx()
+            // The whole card's outline, reaching past this row where the card goes on; only this row's part of it shows.
+            val above = if (first) 0f else r * 2
+            val below = if (last) 0f else r * 2
+            clipRect {
+                drawRoundRect(
+                    borderColor,
+                    topLeft = Offset(line / 2, line / 2 - above),
+                    size = Size(size.width - line, size.height + above + below - line),
+                    cornerRadius = CornerRadius(r - line / 2),
+                    style = Stroke(line),
+                )
+            }
+        }
 }
 
 /** Divider line used between rows inside a card. */
@@ -186,10 +230,16 @@ fun HeroInset(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 /** 5px gold progress bar (hero). */
 @Composable
 fun GoldProgress(fraction: Float, modifier: Modifier = Modifier) {
-    val f by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(600), label = "progress")
-    Box(modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.12f))) {
-        Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(3.dp)).background(LocalTaleemColors.current.gold))
-    }
+    val f = animateFloatAsState(fraction.coerceIn(0f, 1f), tween(600), label = "progress")
+    val gold = LocalTaleemColors.current.gold
+    Box(
+        modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.12f)).drawBehind {
+            // Drawn at the animated width instead of laid out again on every frame.
+            val w = (size.width * f.value).roundToInt().toFloat()
+            val r = minOf(3.dp.toPx(), size.height / 2, w / 2)
+            if (w > 0f) drawRoundRect(gold, size = Size(w, size.height), cornerRadius = CornerRadius(r))
+        },
+    )
 }
 
 /** Quick action tile: 54dp white square, green icon, label below. */
@@ -310,12 +360,12 @@ fun MarkToggle(letter: String, on: Boolean, kind: MarkKind, onClick: () -> Unit,
     val bg by animateColorAsState(if (on) onBg else MaterialTheme.colorScheme.surface, tween(160), label = "markBg")
     val fg by animateColorAsState(if (on) onFg else c.subtle, tween(160), label = "markFg")
     val border by animateColorAsState(if (on) onBorder else c.borderInput, tween(160), label = "markBorder")
-    val pop by animateFloatAsState(if (on) 1f else 0.94f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "markPop")
+    val pop = animateFloatAsState(if (on) 1f else 0.94f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "markPop")
     val shape = RoundedCornerShape(11.dp)
     Box(
         modifier
             .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-            .scale(if (on) pop else 1f)
+            .graphicsLayer { val s = if (on) pop.value else 1f; scaleX = s; scaleY = s }
             .clip(shape)
             .background(bg)
             .border(1.dp, border, shape)
@@ -334,9 +384,9 @@ fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Un
     val c = LocalTaleemColors.current
     BoxWithConstraints(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(c.track).padding(4.dp)) {
         val w = maxWidth / options.size
-        val x by animateDpAsState(w * selected, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow), label = "thumb")
+        val x = animateDpAsState(w * selected, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow), label = "thumb")
         Box(
-            Modifier.offset(x = x).width(w).height(40.dp)
+            Modifier.offset { IntOffset(x.value.roundToPx(), 0) }.width(w).height(40.dp)
                 .shadow(1.dp, RoundedCornerShape(9.dp), clip = false)
                 .clip(RoundedCornerShape(9.dp))
                 .background(MaterialTheme.colorScheme.surface),
