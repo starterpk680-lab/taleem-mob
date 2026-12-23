@@ -40,8 +40,8 @@ class PartsLogicTest {
     }
 
     @Test fun only_newer_phones_with_enough_memory_blur() {
-        assertTrue(canBlur(31, lowMemory = false, hardwareDrawn = true))
-        assertFalse("Android 11", canBlur(30, lowMemory = false, hardwareDrawn = true))
+        assertTrue(canBlur(32, lowMemory = false, hardwareDrawn = true))
+        assertFalse("Android 12.0 does not renew the blur", canBlur(31, lowMemory = false, hardwareDrawn = true))
         assertFalse("little memory", canBlur(34, lowMemory = true, hardwareDrawn = true))
         assertFalse(canBlur(34, lowMemory = false, hardwareDrawn = false))
     }

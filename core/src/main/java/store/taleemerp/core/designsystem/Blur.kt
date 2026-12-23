@@ -36,8 +36,12 @@ import kotlin.math.ceil
  * two; never inside a list row. A phone that cannot blur cheaply gets the same bar, nearly solid.
  */
 
-/** Android can blur on the graphics chip from version 12 on; phones with little memory are left alone. */
-fun canBlur(sdk: Int, lowMemory: Boolean, hardwareDrawn: Boolean): Boolean = sdk >= 31 && !lowMemory && hardwareDrawn
+/**
+ * Android can blur on the graphics chip from version 12 (31) on, but there the blurred picture is not
+ * renewed when what lies under it scrolls (seen on an emulator), so it starts with 12L (32). Phones
+ * with little memory are left alone.
+ */
+fun canBlur(sdk: Int, lowMemory: Boolean, hardwareDrawn: Boolean): Boolean = sdk >= 32 && !lowMemory && hardwareDrawn
 
 /** For tests: true or false instead of asking the phone. */
 val LocalBlur = staticCompositionLocalOf<Boolean?> { null }

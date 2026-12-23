@@ -94,7 +94,9 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 |---|---|---|
 | Large title page | `LargeTitlePage` | The 34 sp title scrolls away while the small one fades into a frosted bar. |
 | Page with a dark header | `HeroPage` | The sheet scrolls over the header; the back button stays; white clock and battery (`WhiteStatusIcons`). |
-| Tab bar | `FloatingTabBar`, `FloatingBarSpace` | Floats above the phone's own buttons. A page leaves `FloatingBarSpace` free at its end. |
+| Tab bar | `ShellFrame` (`FloatingTabBar`) | Floats above the phone's own buttons and leaves while a screen lies over the tabs. A page leaves `LocalPageBottom` free at its end (the list frames do); one with a button at its end sits in `AbovePageBottom`. |
+| The green + | `RoleNav.quickActions` | At most four things this person may do, and "All tools". Families and students have none; their last tab is More. |
+| The way back | `LocalGoBack` | Every screen in an `OpenOver` has it; `LargeTitle`, `ScreenHeader` and the page parts show the button by themselves. |
 | Choose one of a few | `Selector` | Slides for 2 to 6 short options, else a row of chips. |
 | Row of a grouped card | `ListRow`, `ListDivider` | A long status or large text moves under the name instead of squeezing it. |
 | Status, action | `Pill`, `SmallAction` | A dot and plain text is a status; a solid dark button does something. |
@@ -103,7 +105,7 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 | "Saved", "Sent" | `Tell(told)`, `LocalMessages.current.show(Told(…))` | Told where the data is collected, not in a list that may be scrolled away; above an open sheet or box (`MessageWindow`). One at a time, long enough to read, read aloud. `ok = false` when it went wrong. |
 | A school day | `Timeline` | Worked out on the phone from the lesson times, once a minute. |
 
-- **Blur** (`Backdrop`, `frosted`): only the top bar and the tab bar, never in a row. Android 12 and newer with enough memory; every other phone gets the same bar at 96% solid. No library.
+- **Blur** (`Backdrop`, `frosted`): only the top bar and the tab bar, never in a row. Android 12L and newer with enough memory (Android 12.0 does not renew the blur while the page scrolls); every other phone gets the same bar at 96% solid. No library.
 - **Vibration** (`rememberHaptics`): a light tick for selectors, tabs, toggles and attendance marks, a firmer one when a payment has arrived. The phone's own setting decides whether it is felt.
 - The pulse of the current lesson is the one movement without an end; it is gone when the lesson is not on the screen.
 

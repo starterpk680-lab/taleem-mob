@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -43,6 +45,7 @@ import store.taleemerp.core.designsystem.DarkCard
 import store.taleemerp.core.designsystem.GroupLabel
 import store.taleemerp.core.designsystem.IconTile
 import store.taleemerp.core.designsystem.LargeTitlePage
+import store.taleemerp.core.designsystem.ListDivider
 import store.taleemerp.core.designsystem.ListRow
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.ResponsiveGrid
@@ -174,9 +177,17 @@ fun QuickActionsSheet(actions: List<QuickAction>?, onClose: () -> Unit, onTools:
 
 @Composable
 fun QuickActions(actions: List<QuickAction>, onTools: () -> Unit, onSelect: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("What do you want to do?", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.titleLarge)
-        ResponsiveGrid(actions.size, minItemWidth = 130.dp, maxPerRow = 2, spacing = 12.dp) { i, m ->
+        if (LocalDensity.current.fontScale > 1.4f) {
+            // Rows instead of tiles, so that all of it fits on the screen.
+            TCard(padding = RowsPadding, spacing = 0.dp) {
+                actions.forEachIndexed { i, a ->
+                    if (i > 0) ListDivider()
+                    ListRow(a.label, picture = { IconTile(iconFor(a.key), accent = accentFor(a.key)) }, onClick = { onSelect(a.key) })
+                }
+            }
+        } else ResponsiveGrid(actions.size, minItemWidth = 130.dp, maxPerRow = 2, spacing = 12.dp) { i, m ->
             val a = actions[i]
             TCard(m, onClick = { onSelect(a.key) }, padding = PaddingValues(16.dp)) {
                 IconTile(iconFor(a.key), accent = accentFor(a.key))
