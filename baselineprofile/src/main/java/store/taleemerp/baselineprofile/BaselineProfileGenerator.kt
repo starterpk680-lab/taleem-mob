@@ -84,7 +84,9 @@ class BaselineProfileGenerator {
         device.findObject(By.clazz("android.widget.EditText")).text = "Not ours"
         device.waitForIdle()
         device.findObjects(By.text("Reject")).maxBy { it.visibleBounds.bottom }.click()
-        see("Not in the test school", "message-above-box")
+        // The capsule takes no touches, so the test tool can't find its text; the picture shows it.
+        Thread.sleep(1_000)
+        picture("message-above-box")
         see("Cancel", null).click()
         device.wait(Until.gone(By.text("Reject this expense?")), 5_000)
         device.pressBack()

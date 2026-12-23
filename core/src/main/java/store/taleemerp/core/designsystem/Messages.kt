@@ -87,7 +87,7 @@ internal fun readingTime(text: String): Long = (1_800L + 45L * text.length).coer
 @Composable
 fun MessageHost(
     messages: Messages = remember { Messages() },
-    above: @Composable (capsule: @Composable () -> Unit) -> Unit = { it() },
+    above: @Composable (text: String, capsule: @Composable () -> Unit) -> Unit = { _, capsule -> capsule() },
     content: @Composable () -> Unit,
 ) {
     val window = LocalWindowInfo.current
@@ -99,7 +99,7 @@ fun MessageHost(
             if (shown != null) {
                 val covered = remember(shown) { !window.isWindowFocused }
                 val gone = { if (messages.current === shown) messages.current = null }
-                if (covered) above { Capsule(shown, Modifier.padding(top = top), gone) }
+                if (covered) above(shown.told.text) { Capsule(shown, Modifier.padding(top = top), gone) }
                 else Capsule(shown, Modifier.align(Alignment.TopCenter).padding(top = top), gone)
             }
         }

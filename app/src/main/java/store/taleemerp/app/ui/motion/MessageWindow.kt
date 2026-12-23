@@ -30,9 +30,10 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 /**
  * A strip at the top of the phone above sheets and boxes, for the message capsule: those are windows
  * of their own and lie over the app. It takes no touches and no focus, so an open keyboard stays open.
+ * A screen reader does not look into such a strip, so it is told the [text].
  */
 @Composable
-fun MessageWindow(content: @Composable () -> Unit) {
+fun MessageWindow(text: String, content: @Composable () -> Unit) {
     val view = LocalView.current
     val parent = rememberCompositionContext()
     val now by rememberUpdatedState(content)
@@ -50,6 +51,8 @@ fun MessageWindow(content: @Composable () -> Unit) {
         // Refused while the app is just closing: then it is drawn in the app itself.
         val there = runCatching { manager.addView(strip, place()) }.isSuccess
         refused = !there
+        @Suppress("DEPRECATION") // The way that is offered instead is for changes in a window that can be reached.
+        if (there) view.announceForAccessibility(text)
         onDispose {
             strip.disposeComposition()
             if (there) runCatching { manager.removeViewImmediate(strip) }

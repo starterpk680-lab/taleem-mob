@@ -44,7 +44,7 @@ class MainActivity : ComponentActivity() {
             val link by deepLinkSlug.collectAsStateWithLifecycle()
             TaleemTheme(theme) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    MessageHost(above = { MessageWindow(it) }) {
+                    MessageHost(above = { text, capsule -> MessageWindow(text, capsule) }) {
                         PageBehindSheets {
                             ready?.let { start ->
                                 AppNavHost(container = container, startSignedIn = start, deepLinkSlug = link, onDeepLinkHandled = { deepLinkSlug.value = null })

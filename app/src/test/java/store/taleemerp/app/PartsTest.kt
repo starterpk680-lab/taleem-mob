@@ -167,7 +167,7 @@ class PartsTest {
     fun a_message_gets_its_own_window_while_a_sheet_lies_over_the_app() {
         val messages = Messages()
         val covered = object : androidx.compose.ui.platform.WindowInfo { override val isWindowFocused = false }
-        show { CompositionLocalProvider(androidx.compose.ui.platform.LocalWindowInfo provides covered) { MessageHost(messages, above = { store.taleemerp.app.ui.motion.MessageWindow(it) }) { Text("App") } } }
+        show { CompositionLocalProvider(androidx.compose.ui.platform.LocalWindowInfo provides covered) { MessageHost(messages, above = { text, capsule -> store.taleemerp.app.ui.motion.MessageWindow(text, capsule) }) { Text("App") } } }
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         fun step(frames: Int) = repeat(frames) { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
