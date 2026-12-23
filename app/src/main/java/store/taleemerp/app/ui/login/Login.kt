@@ -3,7 +3,6 @@ package store.taleemerp.app.ui.login
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -70,6 +69,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.core.data.SessionRepository
 import store.taleemerp.core.data.SignInOutcome
 import store.taleemerp.core.designsystem.Button
@@ -77,6 +77,7 @@ import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.Hero
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.Motion
 import store.taleemerp.core.designsystem.SchoolLogo
 import store.taleemerp.core.designsystem.SegmentedControl
 import store.taleemerp.core.designsystem.TextButton
@@ -233,7 +234,7 @@ fun LoginContent(
 
             Column(Modifier.padding(horizontal = 20.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 SegmentedControl(listOf("Phone", "Email or ID"), tab, { if (it != tab) { tab = it; onLogin("") } })
-                AnimatedContent(tab, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "loginField") { t ->
+                AnimatedContent(tab, transitionSpec = { (fadeIn(Motion.quick()) togetherWith fadeOut(Motion.quick())).using(null) }, label = "loginField") { t ->
                     if (t == 0) {
                         TextInput(
                             value = s.login.filter { it.isDigit() }.trimStart('0'),
@@ -309,7 +310,7 @@ fun LoginContent(
             }
         }
     }
-    if (s.choices.isNotEmpty()) ChooseSchoolSheet(s.choices, onChoose, onDismissChoices)
+    ChooseSchoolSheet(s.choices.takeIf { it.isNotEmpty() }, onChoose, onDismissChoices)
     if (forgot) {
         AlertDialog(
             onDismissRequest = { forgot = false },
@@ -323,9 +324,9 @@ fun LoginContent(
 /** "Which school?": the login and password work in more than one school (e.g. children in two schools). */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-private fun ChooseSchoolSheet(choices: List<SchoolChoice>, onChoose: (SchoolChoice) -> Unit, onDismiss: () -> Unit) {
-    androidx.compose.material3.ModalBottomSheet(onDismissRequest = onDismiss, containerColor = MaterialTheme.colorScheme.surface) {
-        ChooseSchoolList(choices, onChoose)
+private fun ChooseSchoolSheet(choices: List<SchoolChoice>?, onChoose: (SchoolChoice) -> Unit, onDismiss: () -> Unit) {
+    AppSheet(choices, onDismiss, color = MaterialTheme.colorScheme.surface) {
+        ChooseSchoolList(it, onChoose)
     }
 }
 

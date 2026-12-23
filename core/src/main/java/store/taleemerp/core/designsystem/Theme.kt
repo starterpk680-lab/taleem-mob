@@ -1,5 +1,6 @@
 package store.taleemerp.core.designsystem
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -316,6 +317,9 @@ fun TextStyle.titleScaled(most: Float = 1.2f): TextStyle {
 
 enum class ThemeMode { System, Light, Dark }
 
+private val LightPress = PressTint(Tk.Ink.copy(alpha = 0.06f))
+private val DarkPress = PressTint(Color.White.copy(alpha = 0.07f))
+
 @Composable
 fun TaleemTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> Unit) {
     val dark = when (mode) {
@@ -325,6 +329,8 @@ fun TaleemTheme(mode: ThemeMode = ThemeMode.System, content: @Composable () -> U
     }
     val scheme: ColorScheme = if (dark) Dark else Light
     CompositionLocalProvider(LocalTaleemColors provides if (dark) DarkExtra else LightExtra) {
-        MaterialTheme(colorScheme = scheme, typography = AppTypography, shapes = AppShapes, content = content)
+        MaterialTheme(colorScheme = scheme, typography = AppTypography, shapes = AppShapes) {
+            CompositionLocalProvider(LocalIndication provides if (dark) DarkPress else LightPress, content = content)
+        }
     }
 }

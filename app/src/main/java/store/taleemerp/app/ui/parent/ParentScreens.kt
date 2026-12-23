@@ -45,6 +45,8 @@ import store.taleemerp.core.designsystem.IconTile
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.MarkKind
 import store.taleemerp.core.designsystem.MoneyText
+import store.taleemerp.core.designsystem.MoneyTotal
+import store.taleemerp.core.designsystem.OpenedPart
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
@@ -223,7 +225,7 @@ fun DiaryScreen(res: Resource<List<DiaryItem>>, hasMore: Boolean, onRefresh: () 
 fun HomeworkCard(h: HomeworkItem, onOpen: (Attachment) -> Unit, hasDraft: Boolean = false, onHandIn: ((HomeworkItem) -> Unit)? = null, waiting: Boolean = false) {
     var open by rememberSaveable(h.id) { mutableStateOf(false) }
     val days = Formats.daysFromToday(h.dueOn)
-    InfoCard(onClick = { open = !open }, opens = true) {
+    InfoCard(onClick = { open = !open }) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(h.title, style = MaterialTheme.typography.titleSmall, maxLines = if (open) 6 else 2, overflow = TextOverflow.Ellipsis)
@@ -238,14 +240,15 @@ fun HomeworkCard(h: HomeworkItem, onOpen: (Attachment) -> Unit, hasDraft: Boolea
                 else -> Chip(Formats.due(h.dueOn), if (days != null && days < 0) Tone.Muted else if (days != null && days <= 1) Tone.Warn else Tone.Info)
             }
         }
-        if (open) {
+        OpenedPart(open) {
             h.description?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Attachments(h.attachments, onOpen)
             h.submission?.let { sub ->
                 sub.body?.takeIf { it.isNotBlank() }?.let { Text("Sent: $it", style = MaterialTheme.typography.bodySmall, maxLines = 6, overflow = TextOverflow.Ellipsis) }
                 Attachments(sub.attachments, onOpen)
             }
-        } else if (!h.description.isNullOrBlank() || h.attachments.isNotEmpty()) {
+        }
+        if (!open && (!h.description.isNullOrBlank() || h.attachments.isNotEmpty())) {
             Text("Tap for details" + if (h.attachments.isNotEmpty()) " · ${h.attachments.size} file(s)" else "", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = LocalTaleemColors.current.link)
         }
         if (onHandIn != null) SubmissionBlock(h, hasDraft, onHandIn = { onHandIn(h) }, onOpen = onOpen, waiting = waiting)
@@ -374,7 +377,7 @@ fun ResultsScreen(res: Resource<List<ExamResult>>, onRefresh: () -> Unit, header
 @Composable
 private fun ResultCard(r: ExamResult, startOpen: Boolean) {
     var open by rememberSaveable(r.examId) { mutableStateOf(startOpen) }
-    InfoCard(onClick = { open = !open }, opens = true) {
+    InfoCard(onClick = { open = !open }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(r.exam, style = MaterialTheme.typography.titleMedium)
@@ -389,7 +392,7 @@ private fun ResultCard(r: ExamResult, startOpen: Boolean) {
             }
         }
         r.positionClass?.let { Text("Position in class: $it" + (r.positionSection?.let { s -> " · in section: $s" } ?: ""), style = MaterialTheme.typography.bodySmall) }
-        if (open) {
+        OpenedPart(open) {
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
             r.subjects.forEach { s ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -404,7 +407,8 @@ private fun ResultCard(r: ExamResult, startOpen: Boolean) {
             }
             r.obtained?.let { Text("Total ${fmtNum(it)} / ${fmtNum(r.total)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp)) }
             r.remarks?.let { Text("Remarks: $it", style = MaterialTheme.typography.bodySmall) }
-        } else {
+        }
+        if (!open) {
             Text("Tap to see subject marks", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = LocalTaleemColors.current.link)
         }
     }
@@ -420,8 +424,8 @@ fun FeesScreen(res: Resource<FeesPage>, onRefresh: () -> Unit, header: @Composab
         val t = f.totals
         part("balance") { InfoCard {
             Text("Balance due", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            MoneyText(if (t.balance > 0) Formats.money(t.balance) else "Paid up", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-                color = if (t.overdue > 0) MaterialTheme.colorScheme.error else if (t.balance > 0) LocalTaleemColors.current.warning else LocalTaleemColors.current.success)
+            if (t.balance > 0) MoneyTotal(t.balance, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = if (t.overdue > 0) MaterialTheme.colorScheme.error else LocalTaleemColors.current.warning)
+            else Text("Paid up", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = LocalTaleemColors.current.success)
             if (t.overdue > 0) Text("${Formats.money(t.overdue)} is overdue", Modifier.wholeWords(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             if (t.balance > 0 && t.nextDue != null) Text("Next due date: ${Formats.date(t.nextDue)}", style = MaterialTheme.typography.bodySmall)
             t.lastPaid?.let { Text("Last payment ${Formats.money(it.amount)} on ${Formats.date(it.paidOn)}", Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -447,7 +451,7 @@ fun FeesScreen(res: Resource<FeesPage>, onRefresh: () -> Unit, header: @Composab
 @Composable
 private fun InvoiceCard(i: Invoice) {
     var open by rememberSaveable(i.id) { mutableStateOf(false) }
-    InfoCard(onClick = { open = !open }, opens = true) {
+    InfoCard(onClick = { open = !open }) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(i.title ?: i.invoiceNo, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -463,7 +467,7 @@ private fun InvoiceCard(i: Invoice) {
                 }
             }
         }
-        if (open) {
+        OpenedPart(open) {
             HorizontalDivider()
             i.items.forEach { line ->
                 Row(Modifier.fillMaxWidth()) {
@@ -481,7 +485,7 @@ private fun InvoiceCard(i: Invoice) {
 @Composable
 fun NoticeCard(n: NoticeItem, onOpen: (Attachment) -> Unit) {
     var open by rememberSaveable(n.id) { mutableStateOf(false) }
-    InfoCard(onClick = { open = !open }, opens = true) {
+    InfoCard(onClick = { open = !open }) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(if (n.isPinned) TkIcons.Pin else TkIcons.Megaphone, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             Text(n.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))

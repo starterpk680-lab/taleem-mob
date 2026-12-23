@@ -18,10 +18,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.app.ui.parent.Attachments
 import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
@@ -116,9 +115,8 @@ fun TeacherDiaryScreen(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DiaryEditorSheet(vm: TeacherViewModel, ed: DiaryEditor, options: TeacherOptions?) {
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = vm::closeDiary, sheetState = sheet) {
+fun DiaryEditorSheet(vm: TeacherViewModel, editor: DiaryEditor?, options: TeacherOptions?) {
+    AppSheet(editor, vm::closeDiary, locked = editor?.save?.saving == true) { ed ->
         DiaryEditorForm(
             ed, options,
             onChange = vm::updateDiary,

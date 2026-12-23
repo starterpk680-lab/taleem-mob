@@ -16,7 +16,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.core.data.OutboxItem
 import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.LocalTaleemColors
@@ -63,8 +63,8 @@ fun stripText(waiting: Int, refused: Int, online: Boolean): String = buildList {
 /** Everything waiting: what it is, when it was saved, and why it failed if the school refused it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun OutboxSheet(items: List<OutboxItem>, onSendNow: () -> Unit, onRetry: (OutboxItem) -> Unit, onDelete: (OutboxItem) -> Unit, onClose: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose) {
+fun OutboxSheet(waiting: List<OutboxItem>?, onSendNow: () -> Unit, onRetry: (OutboxItem) -> Unit, onDelete: (OutboxItem) -> Unit, onClose: () -> Unit) {
+    AppSheet(waiting, onClose) { items ->
         OutboxList(items, onSendNow, onRetry, onDelete, onClose)
     }
 }

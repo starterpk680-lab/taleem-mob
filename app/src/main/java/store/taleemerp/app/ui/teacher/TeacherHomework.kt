@@ -23,14 +23,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
+import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.app.ui.parent.Attachments
 import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
@@ -240,9 +239,8 @@ private fun CheckRow(s: CheckStudent, current: String?, canCheck: Boolean, onRev
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ReviewSheet(ui: ReviewUi, canCheck: Boolean, onFeedback: (String) -> Unit, onDecide: (Boolean) -> Unit, onOpen: (Attachment) -> Unit, onClose: () -> Unit) {
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = { if (!ui.save.saving) onClose() }, sheetState = sheet) {
+fun ReviewSheet(review: ReviewUi?, canCheck: Boolean, onFeedback: (String) -> Unit, onDecide: (Boolean) -> Unit, onOpen: (Attachment) -> Unit, onClose: () -> Unit) {
+    AppSheet(review, onClose, locked = review?.save?.saving == true) { ui ->
         ReviewForm(ui, canCheck, onFeedback, onDecide, onOpen)
     }
 }
@@ -289,9 +287,8 @@ fun ReviewForm(ui: ReviewUi, canCheck: Boolean, onFeedback: (String) -> Unit, on
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeworkEditorSheet(vm: TeacherViewModel, ed: HomeworkEditor, options: TeacherOptions?) {
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = vm::closeHomework, sheetState = sheet) {
+fun HomeworkEditorSheet(vm: TeacherViewModel, editor: HomeworkEditor?, options: TeacherOptions?) {
+    AppSheet(editor, vm::closeHomework, locked = editor?.save?.saving == true) { ed ->
         HomeworkEditorForm(ed, options, vm::updateHomework, { enabled -> AttachButtons(enabled, vm::cameraTarget, vm::addHomeworkCamera, vm::addHomeworkPhotos, vm::addHomeworkPdf) }, vm::removeHomeworkFile, vm::saveHomework)
     }
 }

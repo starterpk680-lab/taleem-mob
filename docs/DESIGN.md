@@ -65,6 +65,27 @@ Cards 22 dp · sheet corners 28 dp · inputs 16 dp · buttons 54 dp high and ful
 
 A grouped card in a long list (`cardRows`) has a thin edge instead of a shadow, because a shadow cannot be drawn in pieces.
 
+## Motion
+
+All timings are in `Motion.kt`; a screen never has its own (`MotionRulesTest` reads the code). Only position, scale, rotation and alpha move, inside `graphicsLayer`. Everything can be interrupted. With animations turned off on the phone, screens change without movement.
+
+| What happens | Use | Movement |
+|---|---|---|
+| A screen opens over another | `OpenOver` | Slides in from the right; the one under it moves 28% left and gets darker. Back is the reverse and follows the finger on Android's back gesture. |
+| Another tab | `TabPages` | Fades in, scale 0.97 to 1. Each tab keeps its scroll position. |
+| A button is pressed | `Button`, `pressable` | Scale 0.97. |
+| A row or tappable card is pressed | `clickable`, `TCard(onClick)` | Only the background changes (`PressTint`). A card that is one big button: `TCard(button = true)`. |
+| A sheet | `AppSheet(item, onClose)` | Rises with `Motion.sheet`; the page behind goes to 0.92 with round corners and follows the finger. `locked` while something is being sent. |
+| First opening | `FirstOpening`, `part`, `parts`, `cardRows`, `ScreenFrame` | Up to 8 parts rise 16 dp, 30 ms apart. Once per screen, never while scrolling or on going back. A part that is there before the content is: `rises = false`. |
+| A money total | `MoneyTotal` | Counts up in 0.7 s on the first opening. A refresh shows the new amount at once. |
+| A payment is received | `PaidMark` | The circle grows out of the button, the tick is drawn, one ring. |
+| A card shows more | `OpenedPart` | Is there at once and fades in; the height does not move. |
+
+- Back returns to the screen (or the More menu) something was opened from. On a tab, Back goes to Home first, then leaves the app.
+- A long list that arrives while its screen slides in waits for the end of the slide (`afterArriving`). A website page starts its web view then as well.
+- Nothing moves without an end; grey blocks (`Skeleton`) stand still. Loading circles are the only exception.
+- The library behind `AppSheet` keeps its own timing (0.3 s) for the last bit after a sheet is dragged down and let go.
+
 ## Honesty
 
 No figure is shown that the server did not send, and features the server does not have are not drawn.

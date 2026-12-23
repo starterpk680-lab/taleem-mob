@@ -26,11 +26,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import java.io.File
+import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.core.data.DraftFile
 import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.Dimens
@@ -133,9 +132,7 @@ fun HandInHost(vm: ParentViewModel) {
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(5)) { uris -> vm.addPhotos(uris) }
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? -> uri?.let(vm::addPdf) }
 
-    val current = ui ?: return
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = { if (!current.sending) { openFor = null; vm.closeHandIn() } }, sheetState = sheet) {
+    AppSheet(ui, onClose = { openFor = null; vm.closeHandIn() }, locked = ui?.sending == true) { current ->
         HandInSheet(
             ui = current,
             onBody = vm::setBody,

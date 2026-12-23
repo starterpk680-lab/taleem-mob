@@ -2,25 +2,13 @@ package store.taleemerp.app.ui.home
 
 import android.content.Intent
 import android.net.Uri
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -48,6 +36,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -84,7 +73,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,6 +81,13 @@ import kotlinx.coroutines.launch
 import store.taleemerp.app.navigation.NavItem
 import store.taleemerp.app.navigation.RoleNav
 import store.taleemerp.app.push.OpenRequest
+import store.taleemerp.app.ui.motion.FirstOpening
+import store.taleemerp.app.ui.motion.LocalCovered
+import store.taleemerp.app.ui.motion.LocalGoBack
+import store.taleemerp.app.ui.motion.LocalOpenedScreens
+import store.taleemerp.app.ui.motion.OpenOver
+import store.taleemerp.app.ui.motion.TabPages
+import store.taleemerp.app.ui.motion.rememberOpenedScreens
 import store.taleemerp.app.ui.notifications.NotificationsScreen
 import store.taleemerp.app.ui.notifications.NotificationsViewModel
 import store.taleemerp.app.ui.notifications.PushPrompt
@@ -103,6 +98,7 @@ import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.GroupLabel
 import store.taleemerp.core.designsystem.IconTile
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.Motion
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.RowDivider
 import store.taleemerp.core.designsystem.SchoolLogo
@@ -259,15 +255,13 @@ fun HomeShell(
 
     PushPrompt(available = me?.push?.available == true)
 
-    if (outboxOpen) {
-        store.taleemerp.app.outbox.OutboxSheet(
-            waiting,
-            onSendNow = { saver?.kick() },
-            onRetry = { item -> scope.launch { saver?.outbox?.update(item.id) { it.copy(refused = false, lastError = null) }; saver?.kick() } },
-            onDelete = { item -> scope.launch { saver?.outbox?.remove(item.id) } },
-            onClose = { outboxOpen = false },
-        )
-    }
+    store.taleemerp.app.outbox.OutboxSheet(
+        waiting.takeIf { outboxOpen },
+        onSendNow = { saver?.kick() },
+        onRetry = { item -> scope.launch { saver?.outbox?.update(item.id) { it.copy(refused = false, lastError = null) }; saver?.kick() } },
+        onDelete = { item -> scope.launch { saver?.outbox?.remove(item.id) } },
+        onClose = { outboxOpen = false },
+    )
 
     // Self-update (the app is downloaded from the TaleemERP website, not Play Store).
     val updater = (context.applicationContext as? store.taleemerp.app.TaleemApp)?.container?.updater
@@ -280,7 +274,9 @@ fun HomeShell(
         onPauseOrDispose {}
     }
 
-    Box(Modifier.fillMaxSize()) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalOpenedScreens provides rememberOpenedScreens()) {
+    // A website page slides over the whole app; the app under it stays as it is.
+    OpenOver(webPage, onBack = { webPage = null }, Modifier.fillMaxSize(), keepUnder = true, under = {
     ShellFrame(
         items, selected, choose, online, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread, "messages" to chatUnreadLive),
         userName = me?.user?.name,
@@ -318,7 +314,7 @@ fun HomeShell(
         }
       }
     }
-    webPage?.let { (item, url) ->
+    }) { (item, url) ->
         store.taleemerp.app.ui.web.InAppWebScreen(
             title = item.label, url = url, allowedHost = webHost,
             onBack = { webPage = null },
@@ -331,7 +327,8 @@ fun HomeShell(
 /**
  * The app frame: the animated bottom tab bar on phones (4 tabs + More), a side
  * rail on tablets, foldables and landscape (600dp and wider), and the offline strip.
- * Switching tabs slides the page in from the side of the tab you tapped.
+ * Tabs fade into each other and keep their scroll position. Any other screen slides over the tab
+ * (or the More menu) it was opened from, and Back returns there; Back on a tab goes to Home first.
  */
 @Composable
 fun ShellFrame(
@@ -359,12 +356,27 @@ fun ShellFrame(
     LaunchedEffect(selected, primaryKeys) {
         if (selected in primaryKeys) { lastTab = selected; openedFromMore = false }
     }
-    val order = items.map { it.key }
+    // A screen opened from elsewhere (a tapped notification) takes the place of the More menu.
+    var shown by rememberSaveable { mutableStateOf(selected) }
+    LaunchedEffect(selected) { if (selected != shown) { shown = selected; moreOpen = false } }
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val wide = maxWidth >= 600.dp
+        val home = items.first().key
+        // With the side menu every screen is a tab; on a phone only the four at the bottom and More.
+        val tab = when {
+            wide -> selected
+            moreOpen -> MORE_KEY
+            selected in primaryKeys -> selected
+            openedFromMore -> MORE_KEY
+            else -> lastTab?.takeIf { it in primaryKeys } ?: home
+        }
+        val opened = selected.takeIf { !wide && !moreOpen && it !in primaryKeys }
+        val close: () -> Unit = { if (openedFromMore) moreOpen = true else onSelect(tab) }
+        val more = remember(items) { RoleNav.split(items, maxPrimary = 4).second }
+        androidx.activity.compose.BackHandler(enabled = opened == null && tab != home && !LocalCovered.current) { moreOpen = false; onSelect(home) }
         val body: @Composable (Modifier) -> Unit = { mod ->
             Column(mod) {
-                AnimatedVisibility(!online, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+                AnimatedVisibility(!online, enter = fadeIn(Motion.quick()), exit = fadeOut(Motion.quick())) {
                     Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             Icon(TkIcons.CloudOff, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -373,18 +385,22 @@ fun ShellFrame(
                     }
                 }
                 top()
-                AnimatedContent(
-                    targetState = selected,
-                    transitionSpec = {
-                        // Slide towards the tab that was tapped: right-hand tab → page comes from the right.
-                        val forward = order.indexOf(targetState) >= order.indexOf(initialState)
-                        val dir = if (forward) 1 else -1
-                        (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { w -> dir * w / 8 } + fadeIn(tween(220, delayMillis = 40)))
-                            .togetherWith(slideOutHorizontally(tween(220, easing = FastOutSlowInEasing)) { w -> -dir * w / 10 } + fadeOut(tween(160)))
-                            .using(SizeTransform(clip = false))
-                    },
-                    label = "tab",
-                ) { key -> content(key, wide) }
+                OpenOver(opened, onBack = close, Modifier.weight(1f).fillMaxWidth(), underKey = tab, under = {
+                    TabPages(tab, Modifier.fillMaxSize()) { key ->
+                        if (key == MORE_KEY) {
+                            MoreMenu(more, "", badges, userName, userRole, schoolName) { picked ->
+                                // A website page opens over the menu, so the menu stays open under it.
+                                if (items.firstOrNull { it.key == picked }?.web != true) { openedFromMore = picked !in primaryKeys; moreOpen = false }
+                                onSelect(picked)
+                            }
+                        } else FirstOpening(key) { content(key, wide) }
+                    }
+                }) { key ->
+                    // One opened screen leads to another (a notification while Library is open): like a tab.
+                    TabPages(key, Modifier.fillMaxSize()) { k ->
+                        androidx.compose.runtime.CompositionLocalProvider(LocalGoBack provides close) { FirstOpening(k) { content(k, wide) } }
+                    }
+                }
             }
         }
 
@@ -418,7 +434,7 @@ fun ShellFrame(
                 body(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)))
             }
         } else {
-            val (primary, more) = RoleNav.split(items, maxPrimary = 4)
+            val primary = RoleNav.split(items, maxPrimary = 4).first
             val tabs = primary.map { TabSpec(it.key, it.label, iconFor(it.key), badges[it.key] ?: 0) } +
                 if (more.isNotEmpty()) listOf(TabSpec(MORE_KEY, "More", TkIcons.Grid, more.sumOf { badges[it.key] ?: 0 })) else emptyList()
             // Which bottom tab is lit: a screen opened from inside a tab (Fees → Receipts,
@@ -429,18 +445,7 @@ fun ShellFrame(
                 // that space again (a gap under "Save attendance"), nor the bar's height above the keyboard.
                 val below = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).add(WindowInsets(bottom = TabBarHeight + Dimens.Hairline))
                 body(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).consumeWindowInsets(below))
-                TaleemTabBar(tabs, current) { key -> if (key == MORE_KEY) moreOpen = !moreOpen else { moreOpen = false; onSelect(key) } }
-            }
-            AnimatedVisibility(
-                moreOpen,
-                enter = fadeIn(tween(200)) + slideInVertically(tween(260, easing = FastOutSlowInEasing)) { it / 12 },
-                exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 16 },
-            ) {
-                androidx.activity.compose.BackHandler { moreOpen = false }
-                Column(Modifier.fillMaxSize()) {
-                    MoreMenu(more, selected, badges, userName, userRole, schoolName, Modifier.weight(1f)) { key -> openedFromMore = key !in primaryKeys; onSelect(key); moreOpen = false }
-                    TaleemTabBar(tabs, MORE_KEY) { key -> if (key == MORE_KEY) moreOpen = false else { moreOpen = false; onSelect(key) } }
-                }
+                TaleemTabBar(tabs, current) { key -> if (key == MORE_KEY) moreOpen = true else { moreOpen = false; onSelect(key) } }
             }
         }
     }
@@ -528,14 +533,14 @@ fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, o
                 size
             }
             val labelStyle = TabLabel.copy(fontSize = labelSize.sp)
-            val x = animateDpAsState(w * index, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "tabPill")
-            // Gliding pill behind the active icon (moved while placing, so the bar is not rebuilt on every frame).
-            Box(Modifier.offset { IntOffset((x.value + (w - pillWidth) / 2).roundToPx(), 9.dp.roundToPx()) }.size(width = pillWidth, height = 30.dp).clip(CircleShape).background(pill))
+            val x = animateDpAsState(w * index, Motion.bouncy(), label = "tabPill")
+            // Gliding pill behind the active icon (moved in its layer, so the bar is not rebuilt on every frame).
+            Box(Modifier.padding(top = 9.dp).size(width = pillWidth, height = 30.dp).graphicsLayer { translationX = (x.value + (w - pillWidth) / 2).toPx() }.clip(CircleShape).background(pill))
             Row(Modifier.fillMaxSize()) {
                 tabs.forEach { t ->
                     val on = t.key == selected
-                    val tint by animateColorAsState(if (on) active else inactive, tween(200), label = "tabTint")
-                    val bump = animateFloatAsState(if (on) 1.08f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), label = "tabBump")
+                    val tint by animateColorAsState(if (on) active else inactive, Motion.quick(), label = "tabTint")
+                    val bump = animateFloatAsState(if (on) 1.08f else 1f, Motion.bouncy(), label = "tabBump")
                     Column(
                         Modifier.weight(1f).fillMaxHeight()
                             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(t.key) }
@@ -603,13 +608,14 @@ fun MoreMenu(items: List<NavItem>, selected: String, badges: Map<String, Int>, u
     var query by rememberSaveable { mutableStateOf("") }
     val c = LocalTaleemColors.current
     val list = items.filter { it.key != "profile" }
-    Column(
-        modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
+    val groups = menuGroups(list, query)
+    // Only the groups on the screen are built, so the menu is there right after the tap.
+    LazyColumn(
+        modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // Profile card
-        DarkCard(onClick = { onSelect("profile") }) {
+        item("profile") { DarkCard(onClick = { onSelect("profile") }) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(Modifier.size(54.dp).clip(CircleShape).background(c.button), contentAlignment = Alignment.Center) {
                     Text(
@@ -627,22 +633,23 @@ fun MoreMenu(items: List<NavItem>, selected: String, badges: Map<String, Int>, u
                     Icon(TkIcons.Forward, null, tint = Color.White)
                 }
             }
-        }
-        if (list.size > 8) SearchField(query, { query = it }, "Search menu")
-        val groups = menuGroups(list, query)
-        if (groups.isEmpty()) {
+        } }
+        if (list.size > 8) item("search") { SearchField(query, { query = it }, "Search menu") }
+        if (groups.isEmpty()) item("nothing") {
             Text("Nothing matches “$query”.", color = c.subtle, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 24.dp))
         }
-        groups.forEach { (group, rows) ->
-            GroupLabel(group, Modifier.padding(start = 4.dp, top = 8.dp))
-            TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
-                rows.forEachIndexed { i, item ->
-                    if (i > 0) RowDivider(Modifier.padding(start = 74.dp))
-                    MenuRow(item, item.key == selected, badges[item.key] ?: 0) { onSelect(item.key) }
+        items(groups.size, { "group:${groups[it].first}" }, { "group" }) { g ->
+            val (group, rows) = groups[g]
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                GroupLabel(group, Modifier.padding(start = 4.dp, top = 8.dp))
+                TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
+                    rows.forEachIndexed { i, item ->
+                        if (i > 0) RowDivider(Modifier.padding(start = 74.dp))
+                        MenuRow(item, item.key == selected, badges[item.key] ?: 0) { onSelect(item.key) }
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
     }
 }
 

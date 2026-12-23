@@ -26,7 +26,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,6 +54,7 @@ import java.util.TimeZone
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
 import store.taleemerp.app.ui.parent.LazyScreenFrame
@@ -317,8 +317,8 @@ private fun LeaveCard(l: LeaveItem, approver: Boolean, onDecide: (Long, Boolean,
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun LeaveFormSheet(f: LeaveForm, page: LeavePage?, onChange: ((LeaveForm) -> LeaveForm) -> Unit, onSave: () -> Unit, onClose: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose) {
+fun LeaveFormSheet(form: LeaveForm?, page: LeavePage?, onChange: ((LeaveForm) -> LeaveForm) -> Unit, onSave: () -> Unit, onClose: () -> Unit) {
+    AppSheet(form, onClose, locked = form?.save?.busy == true) { f ->
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Apply for leave", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Text("Type", style = MaterialTheme.typography.labelLarge)
@@ -467,8 +467,8 @@ fun LibraryDeskScreen(res: Resource<LibraryPage>, search: String, notice: String
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun IssueSheet(ui: IssueUi, onQuery: (String) -> Unit, onPick: (store.taleemerp.core.network.Borrower) -> Unit, onDue: (String) -> Unit, onSave: () -> Unit, onClose: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose) {
+fun IssueSheet(issue: IssueUi?, onQuery: (String) -> Unit, onPick: (store.taleemerp.core.network.Borrower) -> Unit, onDue: (String) -> Unit, onSave: () -> Unit, onClose: () -> Unit) {
+    AppSheet(issue, onClose, locked = issue?.save?.busy == true) { ui ->
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Issue “${ui.book.title}”", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             OutlinedTextField(ui.query, onQuery, singleLine = true, label = { Text("Student or staff name") }, modifier = Modifier.fillMaxWidth())

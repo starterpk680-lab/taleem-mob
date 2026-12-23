@@ -1,6 +1,5 @@
 package store.taleemerp.app.ui.chat
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,13 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -32,7 +28,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,6 +49,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import store.taleemerp.app.ui.motion.AppSheet
+import store.taleemerp.app.ui.motion.OpenOver
 import store.taleemerp.app.ui.parent.uniqueKeys
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.ErrorNote
@@ -64,6 +61,7 @@ import store.taleemerp.core.designsystem.SearchField
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.rises
 import store.taleemerp.core.network.ChatMessage
 import store.taleemerp.core.network.ChatThread
 
@@ -78,14 +76,10 @@ fun ChatTab(vm: ChatViewModel, role: String, openThread: Long? = null, onOpened:
     val list by vm.list.collectAsStateWithLifecycle()
     val conv by vm.conversation.collectAsStateWithLifecycle()
     val newChat by vm.newChat.collectAsStateWithLifecycle()
-    val c = conv
-    if (c != null) {
-        BackHandler { vm.close() }
-        ConversationScreen(c, vm::setDraft, vm::send, vm::loadOlder, vm::close)
-    } else {
+    OpenOver(conv, onBack = vm::close, Modifier.fillMaxSize(), name = "chat", under = {
         ChatListScreen(list, role, vm::open, vm::search, vm::setAll, vm::openNewChat, vm::refresh)
-    }
-    newChat?.let { NewChatSheet(it, role, vm::searchContacts, vm::start, vm::closeNewChat) }
+    }) { c -> ConversationScreen(c, vm::setDraft, vm::send, vm::loadOlder, vm::close) }
+    NewChatSheet(newChat, role, vm::searchContacts, vm::start, vm::closeNewChat)
 }
 
 @Composable
@@ -137,7 +131,7 @@ fun ChatListScreen(
             }
             // A repeated id from the server must never stop the app (Compose refuses two rows with one key).
             val threadKeys = uniqueKeys(ui.threads, "thread") { it.id }
-            items(ui.threads.size, { threadKeys[it] }, { "thread" }) { i -> val t = ui.threads[i]; ThreadRow(t) { onOpen(t.id) } }
+            items(ui.threads.size, { threadKeys[it] }, { "thread" }) { i -> val t = ui.threads[i]; Column(Modifier.rises(threadKeys[i])) { ThreadRow(t) { onOpen(t.id) } } }
         }
         if (ui.canStart) {
             androidx.compose.material3.ExtendedFloatingActionButton(
@@ -252,11 +246,10 @@ private fun Bubble(m: ChatMessage, t: ChatThread?, waiting: Boolean = false) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NewChatSheet(ui: NewChatUi, role: String, onSearch: (String) -> Unit, onStart: (Long, Long) -> Unit, onClose: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose) {
+fun NewChatSheet(new: NewChatUi?, role: String, onSearch: (String) -> Unit, onStart: (Long, Long) -> Unit, onClose: () -> Unit) {
+    AppSheet(new, onClose) { ui ->
         val contacts = ui.contacts
-        val below = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-        LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 16.dp + below), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item("title") { Text("New message", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
             item("hint") { Text(if (role == "parent") "Choose your child's teacher." else "Find a student of your classes, then choose the parent.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             if (role != "parent") item("search") { SearchField(ui.query, onSearch, "Student name") }

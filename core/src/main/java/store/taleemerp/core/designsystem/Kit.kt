@@ -2,13 +2,11 @@ package store.taleemerp.core.designsystem
 
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -46,8 +44,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,7 +62,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -83,14 +89,16 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import store.taleemerp.core.util.Formats
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
@@ -105,21 +113,28 @@ fun Modifier.softShadow(shape: Shape): Modifier {
     if (LocalTaleemColors.current.dark) return this
     // Before Android 9 the shadow cannot be coloured and is always black, so it is kept lower.
     val tint = Tk.Ink.copy(alpha = 0.5f)
-    return shadow(if (Build.VERSION.SDK_INT >= 28) 6.dp else 1.5.dp, shape, clip = false, ambientColor = tint, spotColor = tint)
+    val height = if (Build.VERSION.SDK_INT >= 28) 6.dp else 1.5.dp
+    val entrance = LocalEntrance.current?.takeIf { it.plays } ?: return shadow(height, shape, clip = false, ambientColor = tint, spotColor = tint)
+    return graphicsLayer {
+        shadowElevation = if (entrance.shadows) height.toPx() else 0f
+        this.shape = shape
+        ambientShadowColor = tint
+        spotShadowColor = tint
+    }
 }
 
-/** Pressed: scale 0.98, 120 ms ease-out (handoff "States"). */
+/** A pressed button becomes a little smaller. Rows do not: only their background changes (PressTint). */
 @Composable
 fun Modifier.pressable(interaction: MutableInteractionSource, enabled: Boolean = true): Modifier {
     val pressed by interaction.collectIsPressedAsState()
-    val s = animateFloatAsState(if (pressed && enabled) 0.98f else 1f, tween(120), label = "press")
+    val s = animateFloatAsState(if (pressed && enabled) Motion.PRESS_SCALE else 1f, Motion.quick(), label = "press")
     // Read inside graphicsLayer: only the layer moves; the card is not built again on every frame.
     return this.graphicsLayer { scaleX = s.value; scaleY = s.value }
 }
 
 /**
- * White card, radius 22, very soft shadow and no outline. Tappable cards shrink a little when pressed.
- * [opens]: the card grows smoothly when more of its content is shown (inside, so its shadow is not cut).
+ * White card, radius 22, very soft shadow and no outline. A tappable card is a row: its background
+ * changes when pressed. With [button] it is one big button and becomes a little smaller instead.
  */
 @Composable
 fun TCard(
@@ -129,17 +144,16 @@ fun TCard(
     color: Color = MaterialTheme.colorScheme.surface,
     shape: Shape = CardShape,
     spacing: Dp = 6.dp,
-    opens: Boolean = false,
+    button: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val m = modifier
-        .then(if (onClick != null) Modifier.pressable(interaction) else Modifier)
+        .then(if (onClick != null && button) Modifier.pressable(interaction) else Modifier)
         .softShadow(shape)
         .clip(shape)
         .background(color)
-        .then(if (onClick != null) Modifier.clickable(interaction, androidx.compose.material3.ripple(), onClick = onClick) else Modifier)
-        .then(if (opens) Modifier.animateContentSize() else Modifier)
+        .then(if (onClick == null) Modifier else Modifier.clickable(interaction, if (button) null else LocalIndication.current, onClick = onClick))
         .padding(padding)
     Column(m, verticalArrangement = Arrangement.spacedBy(spacing), content = content)
 }
@@ -152,7 +166,7 @@ fun DarkCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, spaci
         .then(if (onClick != null) Modifier.pressable(interaction) else Modifier)
         .clip(CardShape)
         .heroGradient()
-        .then(if (onClick != null) Modifier.clickable(interaction, androidx.compose.material3.ripple(), onClick = onClick) else Modifier)
+        .then(if (onClick != null) Modifier.clickable(interaction, null, onClick = onClick) else Modifier)
         .padding(16.dp)
     Column(m, verticalArrangement = Arrangement.spacedBy(spacing)) { CompositionLocalProvider(LocalContentColor provides Color.White) { content() } }
 }
@@ -266,7 +280,7 @@ fun HeroInset(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, cont
 /** Thin gold progress bar on the dark header. */
 @Composable
 fun GoldProgress(fraction: Float, modifier: Modifier = Modifier) {
-    val f = animateFloatAsState(fraction.coerceIn(0f, 1f), tween(600), label = "progress")
+    val f = animateFloatAsState(fraction.coerceIn(0f, 1f), Motion.count(), label = "progress")
     val gold = LocalTaleemColors.current.gold
     Box(
         modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = 0.2f)).drawBehind {
@@ -308,6 +322,73 @@ fun MoneyText(text: String, modifier: Modifier = Modifier, style: TextStyle = Ma
     Text(text, modifier.shrinkBelow(0.4f) { maxIntrinsicWidth(it) }, color = color, style = style, fontWeight = fontWeight, maxLines = 1, softWrap = false)
 }
 
+/**
+ * The total of a screen. It counts up once, when the screen opens for the first time; later it
+ * simply shows the new amount. The screen reader always hears the real amount.
+ */
+@Composable
+fun MoneyTotal(amount: Double, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.titleLarge, color: Color = Color.Unspecified, fontWeight: FontWeight? = null) {
+    val entrance = LocalEntrance.current
+    val share = remember { Animatable(if (entrance?.counts() == true) 0f else 1f) }
+    LaunchedEffect(Unit) { if (share.value < 1f) share.animateTo(1f, Motion.count()) }
+    val counting = share.value < 1f
+    MoneyText(
+        Formats.money(if (counting) floor(amount * share.value) else amount),
+        if (counting) modifier.semantics { contentDescription = Formats.money(amount) } else modifier,
+        style = style, color = color, fontWeight = fontWeight,
+    )
+}
+
+/**
+ * The money has arrived: a green circle grows out of the button that was tapped ([fromBelow] is how
+ * far that was), the tick is drawn, and one soft ring spreads. Once; after that it stands still.
+ */
+@Composable
+fun PaidMark(fromBelow: Dp, modifier: Modifier = Modifier) {
+    val c = LocalTaleemColors.current
+    var shown by rememberSaveable { mutableStateOf(false) }
+    val grow = remember { Animatable(if (shown) 1f else 0f) }
+    val tick = remember { Animatable(if (shown) 1f else 0f) }
+    val ring = remember { Animatable(if (shown) 1f else 0f) }
+    LaunchedEffect(Unit) {
+        if (shown) return@LaunchedEffect
+        shown = true
+        grow.animateTo(1f, Motion.push())
+        launch { ring.animateTo(1f, Motion.count()) }
+        tick.animateTo(1f, Motion.draw())
+    }
+    Box(
+        modifier.size(84.dp).graphicsLayer {
+            val left = 1f - grow.value
+            translationY = fromBelow.toPx() * left
+            val s = 1f - 0.6f * left
+            scaleX = s
+            scaleY = s
+        }.semantics { contentDescription = "Payment received" },
+    ) {
+        Box(Modifier.matchParentSize().graphicsLayer {
+            val r = ring.value
+            alpha = if (r > 0f) 0.35f * (1f - r) else 0f
+            scaleX = 1f + 0.7f * r
+            scaleY = 1f + 0.7f * r
+        }.clip(CircleShape).background(c.button))
+        val path = remember { Path() }
+        val part = remember { Path() }
+        val measure = remember { PathMeasure() }
+        Canvas(Modifier.matchParentSize().clip(CircleShape).background(c.button)) {
+            if (tick.value <= 0f) return@Canvas
+            path.rewind()
+            path.moveTo(size.width * 0.30f, size.height * 0.52f)
+            path.lineTo(size.width * 0.44f, size.height * 0.66f)
+            path.lineTo(size.width * 0.71f, size.height * 0.36f)
+            measure.setPath(path, false)
+            part.rewind()
+            measure.getSegment(0f, measure.length * tick.value, part, true)
+            drawPath(part, c.onButton, style = Stroke(6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+    }
+}
+
 /** Quick action: a white square with a two-colour icon, label below. */
 @Composable
 fun QuickTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, accent: Accent = Accent.Green) {
@@ -340,7 +421,7 @@ fun StatCard(
     caption: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    TCard(modifier, onClick = onClick, spacing = 4.dp) {
+    TCard(modifier, onClick = onClick, spacing = 4.dp, button = true) {
         Row(verticalAlignment = Alignment.Top) {
             Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(top = 2.dp, end = 6.dp).wholeWords())
             if (icon != null) IconTile(icon, accent = accent, size = 38.dp)
@@ -388,8 +469,8 @@ fun <T> ChipRow(items: List<T>, selected: T?, label: (T) -> String, onSelect: (T
 @Composable
 fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit) {
     val c = LocalTaleemColors.current
-    val bg by animateColorAsState(if (selected) c.button else MaterialTheme.colorScheme.surface, tween(180), label = "chipBg")
-    val fg by animateColorAsState(if (selected) c.onButton else MaterialTheme.colorScheme.onSurfaceVariant, tween(180), label = "chipFg")
+    val bg by animateColorAsState(if (selected) c.button else MaterialTheme.colorScheme.surface, Motion.quick(), label = "chipBg")
+    val fg by animateColorAsState(if (selected) c.onButton else MaterialTheme.colorScheme.onSurfaceVariant, Motion.quick(), label = "chipFg")
     val interaction = remember { MutableInteractionSource() }
     Box(
         Modifier
@@ -398,7 +479,7 @@ fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit) {
             .clip(CircleShape)
             .background(bg)
             .border(1.dp, if (selected || c.dark) Color.Transparent else c.border, CircleShape)
-            .clickable(interaction, androidx.compose.material3.ripple(), role = Role.Tab, onClick = onClick)
+            .clickable(interaction, null, role = Role.Tab, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(horizontal = 16.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
@@ -421,9 +502,9 @@ fun MarkKind.solid(): Pair<Color, Color> = when (this) {
 fun MarkToggle(letter: String, on: Boolean, kind: MarkKind, onClick: () -> Unit, description: String, modifier: Modifier = Modifier) {
     val c = LocalTaleemColors.current
     val (onBg, onFg) = kind.solid()
-    val bg by animateColorAsState(if (on) onBg else c.selectorTrack, tween(160), label = "markBg")
-    val fg by animateColorAsState(if (on) onFg else MaterialTheme.colorScheme.onSurfaceVariant, tween(160), label = "markFg")
-    val pop = animateFloatAsState(if (on) 1f else 0.94f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMedium), label = "markPop")
+    val bg by animateColorAsState(if (on) onBg else c.selectorTrack, Motion.quick(), label = "markBg")
+    val fg by animateColorAsState(if (on) onFg else MaterialTheme.colorScheme.onSurfaceVariant, Motion.quick(), label = "markFg")
+    val pop = animateFloatAsState(if (on) 1f else 0.94f, Motion.bouncy(), label = "markPop")
     Box(
         modifier
             .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
@@ -444,9 +525,9 @@ fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Un
     val c = LocalTaleemColors.current
     BoxWithConstraints(modifier.fillMaxWidth().clip(CircleShape).background(c.selectorTrack).padding(3.dp)) {
         val w = maxWidth / options.size
-        val x = animateDpAsState(w * selected, spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessMediumLow), label = "thumb")
+        val x = animateDpAsState(w * selected, Motion.bouncy(), label = "thumb")
         Box(
-            Modifier.offset { IntOffset(x.value.roundToPx(), 0) }.width(w).height(42.dp)
+            Modifier.width(w).height(42.dp).graphicsLayer { translationX = x.value.toPx() }
                 .then(if (c.dark) Modifier else Modifier.shadow(2.dp, CircleShape, clip = false))
                 .clip(CircleShape)
                 .background(c.selectorThumb),
@@ -518,7 +599,7 @@ fun RoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit,
             .then(if (primary) Modifier else Modifier.softShadow(CircleShape))
             .clip(CircleShape)
             .background(if (primary) c.button else MaterialTheme.colorScheme.surface)
-            .clickable(interaction, androidx.compose.material3.ripple(), role = Role.Button, onClick = onClick)
+            .clickable(interaction, null, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) { Icon(icon, null, tint = if (primary) c.onButton else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp)) }
@@ -556,12 +637,12 @@ fun Avatar(name: String, size: Dp = 46.dp, modifier: Modifier = Modifier, select
 
 /** Dark card with one big amount. */
 @Composable
-fun DarkSummary(label: String, value: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
+fun DarkSummary(label: String, amount: Double, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
     DarkCard(modifier) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.heroMuted)
         // The amount comes first: on a narrow card or with large text the note goes under it.
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
-            MoneyText(value, style = MaterialTheme.typography.headlineMedium, color = Color.White)
+            MoneyTotal(amount, style = MaterialTheme.typography.headlineMedium, color = Color.White)
             trailing?.invoke()
         }
     }
@@ -640,7 +721,7 @@ fun TextInput(
             focused -> c.button
             else -> c.border
         },
-        tween(150), label = "inputBorder",
+        Motion.quick(), label = "inputBorder",
     )
     val shape = InputShape
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -686,7 +767,7 @@ fun SearchField(value: String, onValueChange: (String) -> Unit, placeholder: Str
     val c = LocalTaleemColors.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val border by animateColorAsState(if (focused) c.button else Color.Transparent, tween(150), label = "searchBorder")
+    val border by animateColorAsState(if (focused) c.button else Color.Transparent, Motion.quick(), label = "searchBorder")
     val shape = CircleShape
     androidx.compose.foundation.text.BasicTextField(
         value = value,

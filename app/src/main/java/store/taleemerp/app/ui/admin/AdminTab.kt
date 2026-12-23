@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import store.taleemerp.app.ui.motion.LocalGoBack
 import store.taleemerp.app.ui.teacher.TeacherTab
 import store.taleemerp.app.ui.teacher.TeacherViewModel
 import store.taleemerp.core.data.Resource
@@ -18,6 +19,9 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
     LaunchedEffect(toast) { toast?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show(); vm.money.toast.value = null } }
     val openUrl: (String) -> Unit = { url -> runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
     val notice by vm.notice.collectAsStateWithLifecycle()
+    // Back to the screen this one was opened from; with the side menu there is none, so to its usual place.
+    val goBack = LocalGoBack.current
+    val back = { place: String -> goBack?.invoke() ?: onOpenTab(place) }
     when (key) {
         "home" -> {
             val d by vm.dashboard.collectAsStateWithLifecycle()
@@ -35,39 +39,39 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
             val profile by vm.profile.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { if (vm.students.value.data == null) vm.search() }
             StudentsScreen(res, q, cls, classes, total, paging.more, { vm.search(q = it, debounce = true) }, { vm.search(classId = it) }, { vm.search() }, vm::moreStudents, vm::openStudent, onAdmit = if (canAdmit) ({ onOpenTab("admit") }) else null, paging = paging)
-            if (open != null) StudentProfileSheet(profile, schoolName) { vm.openStudent(null) }
+            StudentProfileSheet(profile.takeIf { open != null }, schoolName) { vm.openStudent(null) }
         }
         "staff-attendance" -> {
             val s by vm.staffDay.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.openStaffDay() }
-            StaffAttendanceScreen(s, vm::staffShift, vm::staffStatus, vm::staffAll, vm::saveStaffDay, { vm.openStaffDay() }, onBack = { onOpenTab("home") })
+            StaffAttendanceScreen(s, vm::staffShift, vm::staffStatus, vm::staffAll, vm::saveStaffDay, { vm.openStaffDay() }, onBack = { back("home") })
         }
         "collect" -> {
             val s by vm.money.collect.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.money.openCollect() }
-            CollectFeeScreen(s, vm.money, openUrl, onBack = { onOpenTab(if (has("fees")) "fees" else "home") })
+            CollectFeeScreen(s, vm.money, openUrl, onBack = { back(if (has("fees")) "fees" else "home") })
         }
         "receipts" -> {
             val s by vm.money.receipts.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.money.loadReceipts() }
-            ReceiptsScreen(s, vm.money, onBack = { onOpenTab(if (has("fees")) "fees" else "home") })
+            ReceiptsScreen(s, vm.money, onBack = { back(if (has("fees")) "fees" else "home") })
         }
         "expenses" -> {
             val s by vm.money.expenses.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.money.loadExpenses() }
-            ExpensesScreen(s, vm.money, onBack = { onOpenTab(if (has("fees")) "fees" else "home") })
+            ExpensesScreen(s, vm.money, onBack = { back(if (has("fees")) "fees" else "home") })
         }
         "admit" -> {
             val s by vm.admission.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.openAdmission() }
-            androidx.activity.compose.BackHandler { onOpenTab(if (canAdmit) "students" else "home") }
+            androidx.activity.compose.BackHandler(enabled = goBack == null) { onOpenTab(if (canAdmit) "students" else "home") }
             AdmissionScreen(
                 s, vm::editAdmission, vm::admissionClass, vm::admissionPhoto, vm::admissionCameraTarget, vm::admissionCamera,
                 onSubmit = { vm.admit() }, onAdmitAnyway = { vm.admit(confirmDuplicate = true) }, onDismissDuplicate = vm::dismissDuplicate,
                 onRetry = vm::openAdmission,
                 onOpenProfile = { id -> onOpenTab("students"); vm.openStudent(id) },
                 onAnother = vm::admitAnother,
-                onBack = { onOpenTab("students") },
+                onBack = { back("students") },
             )
         }
         "staff" -> {
@@ -92,7 +96,7 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
             val ed by vm.noticeEditor.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.loadNotices() }
             AdminNoticesScreen(n, notice, vm::loadNotices, vm::newNotice, vm::deleteNotice, vm::open)
-            ed?.let { NoticeEditorSheet(it, n.data, vm::updateNotice, vm::postNotice, vm::closeNotice) }
+            NoticeEditorSheet(ed, n.data, vm::updateNotice, vm::postNotice, vm::closeNotice)
         }
     }
 }
