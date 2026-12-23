@@ -1,6 +1,5 @@
 package store.taleemerp.app.ui.parent
 
-import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -62,6 +61,7 @@ import store.taleemerp.core.network.Period
 import store.taleemerp.core.network.PortalSummary
 import store.taleemerp.core.network.Totals
 import store.taleemerp.core.util.Formats
+import wholeWords
 
 /* ------------------------------------------------------------------ Home */
 
@@ -169,7 +169,7 @@ private fun HeroFigure(value: String, label: String, valueColor: androidx.compos
         modifier.fillMaxHeight().clip(MaterialTheme.shapes.small).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.09f)).padding(horizontal = 10.dp, vertical = 10.dp),
     ) {
         Text(value, style = MaterialTheme.typography.titleLarge, color = valueColor ?: androidx.compose.ui.graphics.Color.White)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted, modifier = Modifier.wholeWords())
     }
 }
 
@@ -240,7 +240,7 @@ fun DiaryScreen(res: Resource<List<DiaryItem>>, hasMore: Boolean, onRefresh: () 
 fun HomeworkCard(h: HomeworkItem, onOpen: (Attachment) -> Unit, hasDraft: Boolean = false, onHandIn: ((HomeworkItem) -> Unit)? = null, waiting: Boolean = false) {
     var open by rememberSaveable(h.id) { mutableStateOf(false) }
     val days = Formats.daysFromToday(h.dueOn)
-    InfoCard(Modifier.animateContentSize(), onClick = { open = !open }) {
+    InfoCard(onClick = { open = !open }, opens = true) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(h.title, style = MaterialTheme.typography.titleSmall, maxLines = if (open) 6 else 2, overflow = TextOverflow.Ellipsis)
@@ -263,7 +263,7 @@ fun HomeworkCard(h: HomeworkItem, onOpen: (Attachment) -> Unit, hasDraft: Boolea
                 Attachments(sub.attachments, onOpen)
             }
         } else if (!h.description.isNullOrBlank() || h.attachments.isNotEmpty()) {
-            Text("Tap for details" + if (h.attachments.isNotEmpty()) " · ${h.attachments.size} file(s)" else "", style = MaterialTheme.typography.labelSmall, color = LocalTaleemColors.current.link)
+            Text("Tap for details" + if (h.attachments.isNotEmpty()) " · ${h.attachments.size} file(s)" else "", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = LocalTaleemColors.current.link)
         }
         if (onHandIn != null) SubmissionBlock(h, hasDraft, onHandIn = { onHandIn(h) }, onOpen = onOpen, waiting = waiting)
     }
@@ -319,7 +319,7 @@ fun AttendanceScreen(res: Resource<AttendanceMonth>, month: String, onRefresh: (
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TotalsRow(t: Totals) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Chip("${Formats.percent(t.percent)} attendance", if ((t.percent ?: 100.0) >= 75) Tone.Good else Tone.Warn)
         Chip("${t.present} present", Tone.Good)
         Chip("${t.absent} absent", Tone.Bad)
@@ -332,12 +332,10 @@ private fun TotalsRow(t: Totals) {
 private fun CalendarGrid(a: AttendanceMonth) {
     val cells = Formats.monthGrid(a.month)
     val c = LocalTaleemColors.current
-    val err = MaterialTheme.colorScheme.error
-    val info = LocalTaleemColors.current.blue // leave: blue, so it never looks like present (green)
     InfoCard {
         Row(Modifier.fillMaxWidth()) {
             listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEach {
-                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
             }
         }
         cells.chunked(7).forEach { week ->
@@ -373,9 +371,9 @@ private fun Legend() {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         listOf("present" to "Present", "absent" to "Absent", "leave" to "Leave", "late" to "Late").forEach { (k, l) ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                val col = attendanceColor(k, LocalTaleemColors.current, MaterialTheme.colorScheme.error, LocalTaleemColors.current.blue)!!
+                val col = attendanceColor(k)!!
                 Box(Modifier.size(10.dp).clip(CircleShape).background(col))
-                Text(" $l", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(" $l", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -393,7 +391,7 @@ fun ResultsScreen(res: Resource<List<ExamResult>>, onRefresh: () -> Unit, header
 @Composable
 private fun ResultCard(r: ExamResult, startOpen: Boolean) {
     var open by rememberSaveable(r.examId) { mutableStateOf(startOpen) }
-    InfoCard(Modifier.animateContentSize(), onClick = { open = !open }) {
+    InfoCard(onClick = { open = !open }, opens = true) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(r.exam, style = MaterialTheme.typography.titleMedium)
@@ -424,7 +422,7 @@ private fun ResultCard(r: ExamResult, startOpen: Boolean) {
             r.obtained?.let { Text("Total ${fmtNum(it)} / ${fmtNum(r.total)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp)) }
             r.remarks?.let { Text("Remarks: $it", style = MaterialTheme.typography.bodySmall) }
         } else {
-            Text("Tap to see subject marks", style = MaterialTheme.typography.labelSmall, color = LocalTaleemColors.current.link)
+            Text("Tap to see subject marks", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = LocalTaleemColors.current.link)
         }
     }
 }
@@ -466,7 +464,7 @@ fun FeesScreen(res: Resource<FeesPage>, onRefresh: () -> Unit, header: @Composab
 @Composable
 private fun InvoiceCard(i: Invoice) {
     var open by rememberSaveable(i.id) { mutableStateOf(false) }
-    InfoCard(Modifier.animateContentSize(), onClick = { open = !open }) {
+    InfoCard(onClick = { open = !open }, opens = true) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(i.title ?: i.invoiceNo, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -500,11 +498,11 @@ private fun InvoiceCard(i: Invoice) {
 @Composable
 fun NoticeCard(n: NoticeItem, onOpen: (Attachment) -> Unit) {
     var open by rememberSaveable(n.id) { mutableStateOf(false) }
-    InfoCard(Modifier.animateContentSize(), onClick = { open = !open }) {
+    InfoCard(onClick = { open = !open }, opens = true) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(if (n.isPinned) TkIcons.Pin else TkIcons.Megaphone, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
             Text(n.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            Text(Formats.dayShort(n.publishOn), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(Formats.dayShort(n.publishOn), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         n.body?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis) }
         n.attachment?.let { Attachments(listOf(it), onOpen) }

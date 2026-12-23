@@ -61,6 +61,7 @@ import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.FilterChip
 import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.SearchField
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TkIcons
@@ -109,10 +110,7 @@ fun ChatListScreen(
                             Text("The school's owner and principal can read these chats.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
-                    OutlinedTextField(
-                        value = ui.query, onValueChange = onSearch, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        leadingIcon = { Icon(TkIcons.Search, null) }, placeholder = { Text("Search") },
-                    )
+                    SearchField(ui.query, onSearch, "Search")
                     if (ui.canMonitor) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             FilterChip(selected = !ui.all, onClick = { onAll(false) }, label = { Text("My chats") })
@@ -143,6 +141,7 @@ fun ChatListScreen(
         if (ui.canStart) {
             androidx.compose.material3.ExtendedFloatingActionButton(
                 onClick = onNew, icon = { Icon(TkIcons.Pen, null) }, text = { Text("Write") },
+                shape = CircleShape, containerColor = LocalTaleemColors.current.button, contentColor = Color.White,
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )
         }
@@ -161,7 +160,7 @@ private fun ThreadRow(t: ChatThread, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(t.title, style = MaterialTheme.typography.titleSmall, fontWeight = if (t.unread > 0) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text(remember(t.lastMessageAt) { ChatTime.short(t.lastMessageAt) }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(remember(t.lastMessageAt) { ChatTime.short(t.lastMessageAt) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text("About ${t.student.name.orEmpty()}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -184,7 +183,7 @@ fun ConversationScreen(ui: ConversationUi, onDraft: (String) -> Unit, onSend: ()
     val count = ui.messages.size + ui.pending.size
     LaunchedEffect(count) { if (count > 0) state.animateScrollToItem(count) }
     Column(Modifier.fillMaxSize().imePadding()) {
-        Surface(tonalElevation = 2.dp) {
+        Surface {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(TkIcons.Back, "Back to chats") }
                 Column(Modifier.weight(1f)) {
@@ -256,7 +255,7 @@ fun NewChatSheet(ui: NewChatUi, role: String, onSearch: (String) -> Unit, onStar
         LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 16.dp + below), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             item("title") { Text("New message", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold) }
             item("hint") { Text(if (role == "parent") "Choose your child's teacher." else "Find a student of your classes, then choose the parent.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            if (role != "parent") item("search") { OutlinedTextField(value = ui.query, onValueChange = onSearch, singleLine = true, placeholder = { Text("Student name") }, leadingIcon = { Icon(TkIcons.Search, null) }, modifier = Modifier.fillMaxWidth()) }
+            if (role != "parent") item("search") { SearchField(ui.query, onSearch, "Student name") }
             ui.error?.let { e -> item("error") { ErrorNote(e) } }
             when {
                 contacts == null -> item("loading") { store.taleemerp.core.designsystem.SkeletonList(rows = 5, summary = false) }

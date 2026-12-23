@@ -71,6 +71,7 @@ import store.taleemerp.core.designsystem.ChipRow
 import store.taleemerp.core.designsystem.DarkCard
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.EmptyState
+import store.taleemerp.core.designsystem.FieldLabel
 import store.taleemerp.core.designsystem.FilterChip
 import store.taleemerp.core.designsystem.GroupLabel
 import store.taleemerp.core.designsystem.LocalTaleemColors
@@ -491,7 +492,7 @@ private fun FindStudent(s: CollectState, c: FeeActions) {
             if (s.query.trim().length >= 2 && !s.searching && s.results.isEmpty()) Text("No student found for “${s.query.trim()}”.", style = MaterialTheme.typography.bodyMedium, color = col.subtle)
         }
         moneyRows(s.results, "student", { it.id }) { st ->
-            Row(Modifier.fillMaxWidth().clickable { c.pick(st.id) }.heightIn(min = Dimens.Row).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().clickable { c.pick(st.id) }.heightIn(min = Dimens.Row).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text(st.name, style = MaterialTheme.typography.titleMedium)
                     Text(listOfNotNull(st.className, st.admissionNo, st.fatherName?.let { "s/o $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = col.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -503,7 +504,7 @@ private fun FindStudent(s: CollectState, c: FeeActions) {
         if (s.query.isBlank() && recent.isNotEmpty()) {
             part("recent-title", FullWidthSpacing) { GroupLabel("You received today", Modifier.padding(start = 4.dp, top = 8.dp)) }
             moneyRows(recent, "recent", { it.receiptNo }) { r ->
-                Row(Modifier.fillMaxWidth().heightIn(min = Dimens.Row).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().heightIn(min = Dimens.Row).padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(r.student ?: "—", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
                         Text(listOfNotNull(r.receiptNo, r.at?.let { Formats.ago(Formats.isoMillis(it)) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = col.subtle)
@@ -663,10 +664,10 @@ private fun ReceiptRow(r: PaymentRow, canReverse: Boolean, c: FeeActions) {
     val amount = remember(r.amount) { Formats.money(r.amount) }
     val line = remember(r) { listOfNotNull(r.receiptNo, r.method, r.paidOn?.let { Formats.date(it) }).joinToString(" · ") }
     Column(Modifier.fillMaxWidth().heightIn(min = Dimens.Row).clickable { menu = !menu }.padding(horizontal = 16.dp, vertical = 11.dp), verticalArrangement = Arrangement.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(r.student?.name ?: "—", style = MaterialTheme.typography.titleMedium)
-                Text(line, style = MaterialTheme.typography.bodySmall, color = col.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(line, style = MaterialTheme.typography.bodySmall, color = col.subtle, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (reversed) Text("Reversed" + (r.reverseReason?.let { ": $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = col.danger)
             }
             Text(amount, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, textDecoration = if (reversed) TextDecoration.LineThrough else null), color = if (reversed) col.subtle else MaterialTheme.colorScheme.onSurface)
@@ -738,7 +739,7 @@ private fun ExpenseRowView(x: ExpenseRow, canApprove: Boolean, c: FeeActions) {
     val amount = remember(x.amount) { Formats.money(x.amount) }
     val line = remember(x) { listOfNotNull(x.payee, x.spentOn?.let { Formats.date(it) }, x.by).joinToString(" · ") }
     Column(Modifier.fillMaxWidth().heightIn(min = Dimens.Row).padding(horizontal = 16.dp, vertical = 11.dp), verticalArrangement = Arrangement.Center) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
                 Text(x.category ?: "Expense", style = MaterialTheme.typography.titleMedium)
                 Text(line, style = MaterialTheme.typography.bodySmall, color = col.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -773,7 +774,7 @@ private fun ExpenseForm(d: ExpenseDraft, page: ExpensesPage?, c: FeeActions) {
         ScreenHeader("Add expense", page?.approval?.let { if (it && page.can.approve.not()) "Goes for approval" else null }, onBack = c::cancelExpense, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             TCard(padding = PaddingValues(14.dp), spacing = 10.dp) {
-                Text("What was it for? *", style = MaterialTheme.typography.labelMedium, color = col.text2)
+                FieldLabel("What was it for? *")
                 val cats = page?.categories.orEmpty().filter { it.isActive }
                 ChipRow(cats.map { it.id }, d.categoryId, { id -> cats.first { it.id == id }.name }, { id -> c.editExpense { it.copy(categoryId = id, errors = it.errors - "category_id") } })
                 (d.errors["category_id"])?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
@@ -781,7 +782,7 @@ private fun ExpenseForm(d: ExpenseDraft, page: ExpensesPage?, c: FeeActions) {
                 DateButton("Spent on", d.spentOn) { v -> c.editExpense { it.copy(spentOn = v) } }
                 d.errors["spent_on"]?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 val methods = page?.methods.orEmpty().ifEmpty { mapOf("cash" to "Cash") }
-                Text("Paid by", style = MaterialTheme.typography.labelMedium, color = col.text2)
+                FieldLabel("Paid by")
                 WrapChips(methods.keys.toList(), d.method, { methods[it] ?: it }) { m -> c.editExpense { it.copy(method = m) } }
                 TextInput(d.payee, { v -> c.editExpense { it.copy(payee = v.take(120)) } }, "Paid to (optional)", placeholder = "Shop or person", error = d.errors["payee"])
                 TextInput(d.description, { v -> c.editExpense { it.copy(description = v.take(500)) } }, "Details (optional)", singleLine = false, error = d.errors["description"])

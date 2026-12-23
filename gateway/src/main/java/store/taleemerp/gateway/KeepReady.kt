@@ -160,7 +160,7 @@ internal fun KeepReadyCard(steps: List<ReadyStep>) {
                 )
             }
         }
-        LinearProgressIndicator(progress = { done / steps.size.toFloat() }, modifier = Modifier.heightIn(min = 6.dp), color = if (done == steps.size) colors.success else colors.warning)
+        LinearProgressIndicator(progress = { done / steps.size.toFloat() }, modifier = Modifier.heightIn(min = 6.dp), color = if (done == steps.size) colors.good else colors.attention, trackColor = colors.track, drawStopIndicator = {})
         if (open) {
             steps.forEach { step ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

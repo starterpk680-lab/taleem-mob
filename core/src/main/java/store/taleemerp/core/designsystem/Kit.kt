@@ -2,6 +2,7 @@ package store.taleemerp.core.designsystem
 
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -58,10 +59,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -75,6 +78,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
@@ -106,7 +111,10 @@ fun Modifier.pressable(interaction: MutableInteractionSource, enabled: Boolean =
     return this.graphicsLayer { scaleX = s.value; scaleY = s.value }
 }
 
-/** White card, radius 22, very soft shadow and no outline. Tappable cards shrink a little when pressed. */
+/**
+ * White card, radius 22, very soft shadow and no outline. Tappable cards shrink a little when pressed.
+ * [opens]: the card grows smoothly when more of its content is shown (inside, so its shadow is not cut).
+ */
 @Composable
 fun TCard(
     modifier: Modifier = Modifier,
@@ -115,6 +123,7 @@ fun TCard(
     color: Color = MaterialTheme.colorScheme.surface,
     shape: Shape = CardShape,
     spacing: Dp = 6.dp,
+    opens: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -124,6 +133,7 @@ fun TCard(
         .clip(shape)
         .background(color)
         .then(if (onClick != null) Modifier.clickable(interaction, androidx.compose.material3.ripple(), onClick = onClick) else Modifier)
+        .then(if (opens) Modifier.animateContentSize() else Modifier)
         .padding(padding)
     Column(m, verticalArrangement = Arrangement.spacedBy(spacing), content = content)
 }
@@ -262,6 +272,24 @@ fun GoldProgress(fraction: Float, modifier: Modifier = Modifier) {
     )
 }
 
+/**
+ * For a label in a narrow box. It wraps between words as usual, but when one word is wider than the
+ * box the text is drawn a little smaller instead of breaking that word in two ("Attendanc-e").
+ */
+fun Modifier.wholeWords(least: Float = 0.6f): Modifier = layout { measurable, constraints ->
+    val need = measurable.minIntrinsicWidth(constraints.maxHeight)
+    if (!constraints.hasBoundedWidth || need <= constraints.maxWidth) {
+        val p = measurable.measure(constraints)
+        layout(p.width, p.height) { p.placeRelative(0, 0) }
+    } else {
+        val scale = (constraints.maxWidth / need.toFloat()).coerceAtLeast(least)
+        val p = measurable.measure(constraints.copy(minWidth = 0, maxWidth = ceil(constraints.maxWidth / scale).toInt()))
+        layout(constraints.constrainWidth((p.width * scale).roundToInt()), constraints.constrainHeight((p.height * scale).roundToInt())) {
+            p.placeWithLayer(0, 0) { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f) }
+        }
+    }
+}
+
 /** Quick action: a white square with a two-colour icon, label below. */
 @Composable
 fun QuickTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, accent: Accent = Accent.Green) {
@@ -278,7 +306,7 @@ fun QuickTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: M
         Box(Modifier.size(58.dp).softShadow(shape).clip(shape).background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
             TwoToneIcon(icon, accent = accent, size = 26.dp)
         }
-        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, maxLines = 2)
+        Text(label, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.wholeWords())
     }
 }
 
@@ -296,7 +324,7 @@ fun StatCard(
 ) {
     TCard(modifier, onClick = onClick, spacing = 4.dp) {
         Row(verticalAlignment = Alignment.Top) {
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(top = 2.dp))
+            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(top = 2.dp, end = 6.dp).wholeWords())
             if (icon != null) IconTile(icon, accent = accent, size = 38.dp)
         }
         Text(value, style = MaterialTheme.typography.headlineSmall, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -540,6 +568,12 @@ fun EvenRow(modifier: Modifier = Modifier, spacing: Dp = 10.dp, content: @Compos
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(spacing), verticalAlignment = Alignment.Top, content = content)
 }
 
+/** Label above an input or a group of choices. */
+@Composable
+fun FieldLabel(text: String, modifier: Modifier = Modifier) {
+    Text(text, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier.padding(start = 4.dp))
+}
+
 /**
  * Text input: label above, 54 dp field, radius 16, a thin outline that turns green when
  * focused (animated) and red with a message on error.
@@ -574,8 +608,8 @@ fun TextInput(
     )
     val shape = InputShape
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(start = 4.dp))
+        if (label.isNotEmpty() || labelAction != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            FieldLabel(label, Modifier.weight(1f))
             labelAction?.invoke()
         }
         androidx.compose.foundation.text.BasicTextField(

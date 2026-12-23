@@ -96,7 +96,7 @@ fun UploadRow(f: ApiWriter.Upload, enabled: Boolean, onRemove: () -> Unit) {
         }
         Column(Modifier.weight(1f)) {
             Text(f.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-            Text(remember(f.file) { sizeLabel(f.file.length()) }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(remember(f.file) { sizeLabel(f.file.length()) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.semantics { contentDescription = "Remove ${f.name}" }) { Icon(TkIcons.Close, null) }
     }

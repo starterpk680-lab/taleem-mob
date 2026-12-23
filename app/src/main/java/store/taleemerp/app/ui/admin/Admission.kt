@@ -50,6 +50,7 @@ import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.EmptyState
+import store.taleemerp.core.designsystem.FieldLabel
 import store.taleemerp.core.designsystem.GroupLabel
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.PrimaryButton
@@ -205,7 +206,7 @@ private fun AdmissionFields(
             Section("Student") {
                 PhotoPicker(d.photo, required = form.settings.requirePhoto, error = e["photo"], onGallery, cameraTarget, onCamera)
                 TextInput(d.name, { v -> onChange { it.copy(name = v.take(120)) } }, "Full name *", error = e["name"], keyboardOptions = words)
-                Text("Gender *", style = MaterialTheme.typography.labelMedium, color = c.text2)
+                FieldLabel("Gender *")
                 val genders = listOf("male", "female")
                 SegmentedControl(listOf("Boy", "Girl"), genders.indexOf(d.gender).coerceAtLeast(0), { i -> onChange { it.copy(gender = genders[i]) } })
                 OptionalDate("Date of birth", d.dob, e["date_of_birth"]) { v -> onChange { it.copy(dob = v) } }
@@ -214,11 +215,11 @@ private fun AdmissionFields(
 
             // Class
             Section("Class") {
-                Text("Class *", style = MaterialTheme.typography.labelMedium, color = c.text2)
+                FieldLabel("Class *")
                 store.taleemerp.core.designsystem.ChipRow(form.classes.map { it.id }, d.classId, { id -> form.classes.first { it.id == id }.name }, onClass)
                 val cls = form.classes.firstOrNull { it.id == d.classId }
                 if (cls != null && cls.sections.size > 1) {
-                    Text("Section *", style = MaterialTheme.typography.labelMedium, color = c.text2)
+                    FieldLabel("Section *")
                     store.taleemerp.core.designsystem.ChipRow(cls.sections.map { it.id }, d.sectionId, { id -> cls.sections.first { it.id == id }.name }, { id -> onChange { it.copy(sectionId = id) } })
                 }
                 (e["section_id"] ?: e["session_id"])?.let { FieldError(it) }
@@ -333,7 +334,7 @@ private fun PhotoPicker(photo: ApiWriter.Upload?, required: Boolean, error: Stri
             else Icon(TkIcons.Camera, null, tint = c.subtle)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (required) "Photo *" else "Photo (optional)", style = MaterialTheme.typography.labelMedium, color = c.text2)
+            FieldLabel(if (required) "Photo *" else "Photo (optional)")
             // Stacked, so the buttons never squeeze on small phones or with large text.
             SoftButton(onClick = { cameraTarget()?.let { (f, u) -> cameraPath = f.absolutePath; camera.launch(u) } }, modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)) {
                 Icon(TkIcons.Camera, null, Modifier.size(16.dp)); Text("  Take photo", maxLines = 1)

@@ -21,7 +21,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -64,6 +63,7 @@ import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.FilterChip
 import store.taleemerp.core.designsystem.LargeTitle
+import store.taleemerp.core.designsystem.ScreenHeader
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TkIcons
@@ -115,7 +115,7 @@ private fun HomeworkItemCard(h: TeacherHomework, today: String, onClick: () -> U
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FlowRowChips(h: TeacherHomework) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         if (h.waiting > 0) Chip("${h.waiting} to check", Tone.Info)
         if (h.submissionType != "none") Chip("${h.handedIn} handed in", Tone.Muted)
         if (h.done > 0) Chip("${h.done} done", Tone.Good)
@@ -158,15 +158,11 @@ fun CheckScreen(
         Box(Modifier.weight(1f)) {
             LazyScreenFrame(res, onRefresh, header = {
                 NoticeStrip(notice)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) { Icon(TkIcons.Back, "Back") }
-                    Column(Modifier.weight(1f)) {
-                        Text(res.data?.homework?.title ?: "Homework", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                        res.data?.homework?.let { h ->
-                            Text(listOfNotNull(h.className?.let { c -> h.section?.let { "$c $it" } ?: c }, h.subject, "due " + dayLabel(h.dueOn, Formats.today())).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
+                ScreenHeader(
+                    res.data?.homework?.title ?: "Homework",
+                    res.data?.homework?.let { h -> listOfNotNull(h.className?.let { c -> h.section?.let { "$c $it" } ?: c }, h.subject, "due " + dayLabel(h.dueOn, Formats.today())).joinToString(" · ") },
+                    onBack,
+                )
             }) { data ->
                 part("about") {
                     data.homework.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
@@ -178,7 +174,7 @@ fun CheckScreen(
                 }
                 if (data.homework.submissionType != "none") part("counts") {
                     val c = data.counts
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Chip("Handed in ${c.total} of ${data.students.size}", Tone.Muted)
                         Chip("To check ${c.waiting}", if (c.waiting > 0) Tone.Info else Tone.Muted)
                         Chip("Returned ${c.returned}", Tone.Warn)
@@ -200,7 +196,7 @@ fun CheckScreen(
             }
         }
         if (edits.isNotEmpty()) {
-            Surface(tonalElevation = 3.dp, shadowElevation = 6.dp) {
+            Surface(shadowElevation = 6.dp) {
                 Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                     if (save.saving) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -264,7 +260,7 @@ fun ReviewForm(ui: ReviewUi, canCheck: Boolean, onFeedback: (String) -> Unit, on
         }
         Text(listOfNotNull("Version ${sub.version}", sub.by?.let { "sent by $it" }, Formats.isoMillis(sub.submittedAt)?.let { Formats.ago(it) }, if (sub.late) "after the due date" else null).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         sub.body?.takeIf { it.isNotBlank() }?.let {
-            Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) { Text(it, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium) }
+            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth()) { Text(it, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium) }
         }
         Attachments(sub.attachments, onOpen)
         if (sub.history.size > 1) {

@@ -53,6 +53,8 @@ object Tk {
     val RedText = Color(0xFFBE2B1E)
     val AmberText = Color(0xFF8F5200)
     val BlueText = Color(0xFF2450C8)
+    /** Only so that Material can tell an error box from a quiet one; the app draws errors on a white card. */
+    val RedSoft = Color(0xFFFFE4E1)
 
     val DarkBg = Color(0xFF0B1220)
     val DarkCard = Color(0xFF151F31)
@@ -73,6 +75,7 @@ object Tk {
     val DarkRedText = Color(0xFFFF9C90)
     val DarkAmberText = Color(0xFFFFC766)
     val DarkBlueText = Color(0xFF9DBBFF)
+    val DarkRedSoft = Color(0xFF43201D)
 
     // Status dots, the same in light and dark
     val Good = Color(0xFF16A877)
@@ -100,7 +103,7 @@ object Tk {
     val Cream = Color(0xFFFFF6DF)
 }
 
-private val Light = lightColorScheme(
+internal val Light = lightColorScheme(
     primary = Tk.Green,
     onPrimary = Color.White,
     primaryContainer = Tk.GreenSoft,
@@ -127,8 +130,9 @@ private val Light = lightColorScheme(
     outlineVariant = Tk.Hairline.copy(alpha = 0.7f),
     error = Tk.RedText,
     onError = Color.White,
-    errorContainer = Tk.Tile,
+    errorContainer = Tk.RedSoft,
     onErrorContainer = Tk.RedText,
+    surfaceTint = Tk.Card, // raised bars stay white instead of turning greenish
     inverseSurface = Tk.HeroStart,
     inverseOnSurface = Color.White,
     scrim = Color(0xFF060C16),
@@ -138,7 +142,7 @@ private val Light = lightColorScheme(
  * In dark mode [ColorScheme.primary] is the light green for text, links and icons. Filled buttons
  * use [TaleemColors.button], a darker green with white text.
  */
-private val Dark = darkColorScheme(
+internal val Dark = darkColorScheme(
     primary = Tk.DarkGreenText,
     onPrimary = Tk.DarkBg,
     primaryContainer = Tk.DarkGreenSoft,
@@ -165,10 +169,11 @@ private val Dark = darkColorScheme(
     outlineVariant = Tk.DarkHairline.copy(alpha = 0.7f),
     error = Tk.DarkRedText,
     onError = Tk.DarkBg,
-    errorContainer = Tk.DarkTile,
+    errorContainer = Tk.DarkRedSoft,
     onErrorContainer = Tk.DarkRedText,
+    surfaceTint = Tk.DarkCard,
     inverseSurface = Tk.DarkInk,
-    inverseOnSurface = Tk.DarkBg,
+    inverseOnSurface = Tk.DarkCard,
     scrim = Color(0xFF060C16),
 )
 
@@ -282,7 +287,7 @@ val AppTypography = Typography(
     bodySmall = s(13.5f, FontWeight.Normal, 18.5f), // small text
     labelLarge = s(16f, FontWeight.SemiBold, 21f), // buttons
     labelMedium = s(14f, FontWeight.SemiBold, 19f), // chips, links
-    labelSmall = s(12.5f, FontWeight.SemiBold, 16.5f), // counters
+    labelSmall = s(12.5f, FontWeight.Medium, 16.5f), // counters, times
 )
 
 /** Labels under the bottom tabs. */

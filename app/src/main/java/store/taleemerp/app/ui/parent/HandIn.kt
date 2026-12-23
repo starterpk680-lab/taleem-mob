@@ -95,7 +95,7 @@ fun submissionTone(status: String) = when (status) {
 @Composable
 private fun FeedbackNote(text: String, returned: Boolean) {
     val c = LocalTaleemColors.current
-    Surface(shape = MaterialTheme.shapes.small, color = c.tile, modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = MaterialTheme.shapes.small, color = c.tile, contentColor = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (returned) Box(Modifier.padding(top = 5.dp).size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.attention))
             Text("Teacher: $text", style = MaterialTheme.typography.bodySmall)
@@ -190,7 +190,7 @@ fun HandInSheet(
                 SoftButton(onClick = onPhotos, enabled = enabled) { Icon(TkIcons.Photo, null, Modifier.size(18.dp)); Text("  Photos") }
                 if (HandInRules.allowsPdf(type)) SoftButton(onClick = onPdf, enabled = enabled) { Icon(TkIcons.Document, null, Modifier.size(18.dp)); Text("  PDF") }
             }
-            Text("Up to 5. Photos are made smaller before sending to save data.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Up to 5. Photos are made smaller before sending to save data.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (ui.busy) LinearProgressIndicator(Modifier.fillMaxWidth().clip(CircleShape))
         ui.draft.files.forEach { f -> DraftFileRow(f, enabled = !ui.sending) { onRemove(f) } }
@@ -206,7 +206,7 @@ fun HandInSheet(
             Icon(TkIcons.Share, null, Modifier.size(18.dp))
             Text(if (ui.error != null && !ui.sending) "  Send again" else "  Send to teacher")
         }
-        Text("Your work is saved on this phone until it reaches the school.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Your work is saved on this phone until it reaches the school.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -219,7 +219,7 @@ private fun DraftFileRow(f: DraftFile, enabled: Boolean, onRemove: () -> Unit) {
         }
         Column(Modifier.weight(1f)) {
             Text(f.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-            Text(sizeLabel(f.size), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(sizeLabel(f.size), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.semantics { contentDescription = "Remove ${f.name}" }) { Icon(TkIcons.Close, null) }
     }

@@ -36,6 +36,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import java.util.Calendar
 import java.util.TimeZone
 import store.taleemerp.app.navigation.NavItem
+import store.taleemerp.core.designsystem.DarkCard
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.IconTile
 import store.taleemerp.core.designsystem.InitialsAvatar
@@ -132,17 +133,15 @@ fun HomeContent(me: Me?, ui: HomeUi, items: List<NavItem>, wide: Boolean, onRefr
 @Composable
 private fun Hero(m: Me) {
     val c = LocalTaleemColors.current
-    Surface(color = c.hero, contentColor = c.onHero, shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Icon(TkIcons.Spark, null, tint = c.gold, modifier = Modifier.size(16.dp))
-                Text(greeting(m.school.timezone), style = MaterialTheme.typography.labelLarge, color = c.gold)
-            }
-            Text(m.user.name, style = MaterialTheme.typography.headlineMedium, color = c.onHero, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                SchoolLogo(m.school.name, m.school.logoUrl, size = 28.dp)
-                Text("${m.user.roleLabel} · ${m.school.name}", style = MaterialTheme.typography.bodyMedium, color = c.onHero.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
+    DarkCard(spacing = 6.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(TkIcons.Spark, null, tint = c.gold, modifier = Modifier.size(16.dp))
+            Text(greeting(m.school.timezone), style = MaterialTheme.typography.labelLarge, color = c.gold)
+        }
+        Text(m.user.name, style = MaterialTheme.typography.headlineMedium, color = c.onHero, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SchoolLogo(m.school.name, m.school.logoUrl, size = 28.dp)
+            Text("${m.user.roleLabel} · ${m.school.name}", style = MaterialTheme.typography.bodyMedium, color = c.onHero.copy(alpha = 0.8f), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

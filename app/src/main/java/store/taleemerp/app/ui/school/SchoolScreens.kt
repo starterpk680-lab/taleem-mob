@@ -2,6 +2,7 @@ package store.taleemerp.app.ui.school
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -73,10 +74,13 @@ import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.MarkKind
 import store.taleemerp.core.designsystem.ResponsiveGrid
+import store.taleemerp.core.designsystem.ScreenHeader
+import store.taleemerp.core.designsystem.SearchField
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.solid
+import store.taleemerp.core.designsystem.wholeWords
 import store.taleemerp.core.network.AdminExamsPage
 import store.taleemerp.core.network.CertificatesPage
 import store.taleemerp.core.network.ChildLibrary
@@ -102,15 +106,7 @@ private fun range(from: String?, to: String?): String = when {
 }
 
 @Composable
-private fun BackRow(title: String, sub: String?, onBack: () -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(TkIcons.Back, "Back") }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            sub?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-    }
-}
+private fun BackRow(title: String, sub: String?, onBack: () -> Unit) = ScreenHeader(title, sub, onBack)
 
 /* ------------------------------------------------------------ Marks */
 
@@ -180,7 +176,7 @@ private fun MarkRow(s: MarksStudent, e: MarkEntry?, locked: Boolean, outOf: Stri
     Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
         listOfNotNull(s.rollNo?.let { "Roll $it" }, s.section?.let { "Section $it" }).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
-            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         // Wraps as whole pieces on narrow screens (never splits "Absent").
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
@@ -237,7 +233,7 @@ private fun PeriodMarkRow(s: PeriodStudent, mark: String?, statuses: List<String
             Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
             s.daily?.let { Chip("Day: ${label(it)}", if (it == "absent") Tone.Bad else Tone.Muted) }
         }
-        ResponsiveGrid(statuses.size, minItemWidth = 76.dp, maxPerRow = 4, spacing = 6.dp) { idx, m ->
+        ResponsiveGrid(statuses.size, minItemWidth = 68.dp, maxPerRow = 4, spacing = 6.dp) { idx, m ->
             val st = statuses[idx]
             val kind = when (st) { "present" -> MarkKind.Good; "absent" -> MarkKind.Bad; "late" -> MarkKind.Warn; else -> MarkKind.Info }
             val on = mark == st
@@ -246,7 +242,9 @@ private fun PeriodMarkRow(s: PeriodStudent, mark: String?, statuses: List<String
                 onClick = { if (canMark) onMark(st) }, enabled = canMark, shape = androidx.compose.foundation.shape.CircleShape, color = bg, contentColor = fg,
                 modifier = m.heightIn(min = 44.dp).semantics { contentDescription = "${s.name}: ${label(st)}"; role = Role.RadioButton; selected = on },
             ) {
-                Text(label(st), style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 10.dp))
+                Box(Modifier.padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
+                    Text(label(st), style = MaterialTheme.typography.labelMedium, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.wholeWords())
+                }
             }
         }
     }
@@ -261,7 +259,7 @@ fun LeaveScreen(res: Resource<LeavePage>, notice: String?, onRefresh: () -> Unit
     LazyScreenFrame(res, onRefresh, header = { NoticeStrip(notice) }) { d ->
         part("about") {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Leave", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                LargeTitle("Leave", modifier = Modifier.weight(1f))
                 if (d.can.apply && d.me != null) Button(onClick = onNew, modifier = Modifier.heightIn(min = 48.dp)) { Icon(TkIcons.Plus, null, Modifier.size(18.dp)); Text(" Apply") }
             }
             d.me?.balance?.takeIf { it.isNotEmpty() }?.let { bal ->
@@ -429,10 +427,10 @@ fun LibraryDeskScreen(res: Resource<LibraryPage>, search: String, notice: String
     LazyScreenFrame(res, onRefresh, header = {
         NoticeStrip(notice)
         LargeTitle("Library")
-        OutlinedTextField(search, onSearch, singleLine = true, leadingIcon = { Icon(TkIcons.Search, null) }, placeholder = { Text("Book title or author") }, modifier = Modifier.fillMaxWidth())
+        SearchField(search, onSearch, "Book title or author")
     }) { d ->
         part("stats") {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("${d.stats.out} issued", Tone.Info)
                 if (d.stats.overdue > 0) Chip("${d.stats.overdue} overdue", Tone.Bad)
                 Chip("${d.stats.titles} titles", Tone.Muted)
@@ -525,7 +523,7 @@ fun InventoryScreen(res: Resource<InventoryPage>, onRefresh: () -> Unit) {
                 Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(it.name, style = MaterialTheme.typography.bodyLarge)
-                        it.location?.let { l -> Text(l, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        it.location?.let { l -> Text(l, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     Text("${Formats.number(it.stock)} ${it.unit.orEmpty()}".trim(), style = MaterialTheme.typography.labelLarge, color = if (it.low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
                 }

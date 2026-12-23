@@ -247,7 +247,7 @@ private fun PeriodLine(p: TeacherPeriod) {
         Text(listOfNotNull(p.starts, p.ends).joinToString("–").ifBlank { p.period.orEmpty() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 88.dp))
         Column(Modifier.weight(1f)) {
             Text(listOfNotNull(p.className, p.subject).joinToString(" · ").ifBlank { "Period" }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-            p.room?.takeIf { it.isNotBlank() }?.let { Text("Room $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            p.room?.takeIf { it.isNotBlank() }?.let { Text("Room $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }

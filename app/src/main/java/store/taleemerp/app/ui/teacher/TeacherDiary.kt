@@ -84,7 +84,7 @@ fun TeacherDiaryScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(listOfNotNull(d.className?.let { c -> d.section?.let { "$c $it" } ?: c }, d.subject).joinToString(" · "), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(dayLabel(d.date, today) + (d.author?.let { " · $it" } ?: ""), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(dayLabel(d.date, today) + (d.author?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     when (d.status) {
                         "draft" -> Chip("Draft", Tone.Muted)

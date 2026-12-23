@@ -54,6 +54,7 @@ import store.taleemerp.core.designsystem.RoundPhoto
 import store.taleemerp.core.designsystem.Skeleton
 import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
+import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.Child
@@ -186,8 +187,8 @@ fun SectionTitle(text: String, action: (@Composable () -> Unit)? = null) {
 
 /** A white card as wide as the screen. */
 @Composable
-fun InfoCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
-    TCard(modifier.fillMaxWidth(), onClick = onClick, content = content)
+fun InfoCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, opens: Boolean = false, content: @Composable ColumnScope.() -> Unit) =
+    TCard(modifier.fillMaxWidth(), onClick = onClick, opens = opens, content = content)
 
 /** Status with a dot: Present, Overdue, Paid… */
 @Composable
@@ -212,11 +213,11 @@ fun attendanceTone(status: String?): Tone = when (status) {
     else -> Tone.Muted
 }
 
-fun attendanceColor(status: String?, c: store.taleemerp.core.designsystem.TaleemColors, error: Color, info: Color): Color? = when (status) {
-    "present" -> c.success
-    "late" -> c.warning
-    "leave" -> info
-    "absent" -> error
+fun attendanceColor(status: String?): Color? = when (status) {
+    "present" -> Tk.Good
+    "late" -> Tk.MarkGold
+    "leave" -> Tk.BlueText
+    "absent" -> Tk.MarkRed
     else -> null
 }
 

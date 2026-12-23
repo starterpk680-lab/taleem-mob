@@ -7,8 +7,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import store.taleemerp.core.designsystem.AppTypography
+import store.taleemerp.core.designsystem.Dark
 import store.taleemerp.core.designsystem.DarkExtra
 import store.taleemerp.core.designsystem.Inter
+import store.taleemerp.core.designsystem.Light
 import store.taleemerp.core.designsystem.LightExtra
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
@@ -46,6 +48,17 @@ class DesignTokensTest {
         readable("dark green button", d.onButton, d.button, least = 4.4f)
         readable("search text", Tk.Muted, l.selectorTrack); readable("dark search text", Tk.DarkMuted, d.selectorTrack)
         readable("absent", Color.White, Tk.MarkRed); readable("late", Tk.OnMarkGold, Tk.MarkGold); readable("leave", Color.White, Tk.BlueText)
+    }
+
+    /** Material finds the text colour by the box's colour. Two boxes of one colour with different text once made grey notes red. */
+    @Test fun a_box_colour_has_only_one_text_colour() {
+        listOf(Light, Dark).forEach { s ->
+            listOf(
+                s.primary to s.onPrimary, s.secondary to s.onSecondary, s.tertiary to s.onTertiary, s.background to s.onBackground, s.error to s.onError,
+                s.primaryContainer to s.onPrimaryContainer, s.secondaryContainer to s.onSecondaryContainer, s.errorContainer to s.onErrorContainer,
+                s.inverseSurface to s.inverseOnSurface, s.surface to s.onSurface, s.surfaceVariant to s.onSurfaceVariant,
+            ).groupBy({ it.first }, { it.second }).forEach { (box, texts) -> assertEquals("$box", 1, texts.toSet().size) }
+        }
     }
 
     private val icons = TkIcons::class.java.methods.filter { it.returnType == ImageVector::class.java && it.parameterCount == 0 }.associate { it.name.removePrefix("get") to it.invoke(TkIcons) as ImageVector }

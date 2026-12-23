@@ -16,13 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -30,7 +27,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -45,6 +41,7 @@ import store.taleemerp.core.data.SessionRepository
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.SchoolLogo
+import store.taleemerp.core.designsystem.SearchField
 import store.taleemerp.core.designsystem.Skeleton
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.School
@@ -106,19 +103,7 @@ fun FindSchoolContent(s: FindSchoolState, onQuery: (String) -> Unit, onPick: (Sc
             Spacer(Modifier.height(6.dp))
             Text("Find your school or academy to sign in.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(20.dp))
-            OutlinedTextField(
-                value = s.query,
-                onValueChange = onQuery,
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-                placeholder = { Text("School name or city") },
-                leadingIcon = { Icon(TkIcons.Search, null) },
-                trailingIcon = {
-                    if (s.query.isNotEmpty()) IconButton(onClick = { onQuery("") }) { Icon(TkIcons.Close, "Clear") }
-                },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                shape = MaterialTheme.shapes.medium,
-            )
+            SearchField(s.query, onQuery, "School name or city")
             Spacer(Modifier.height(16.dp))
             s.error?.let { ErrorNote(it); Spacer(Modifier.height(12.dp)) }
 

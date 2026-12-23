@@ -117,7 +117,7 @@ fun RegisterScreen(
             }) { sheet ->
                 val editable = sheet.canMark && !sheet.periodMode
                 val statuses = if (sheet.allowLate) ATTENDANCE_STATUSES else WITHOUT_LATE
-                val stacked = rowWidth < (130.dp * scale + 50.dp * statuses.size)
+                val stacked = rowWidth < (165.dp * scale + 50.dp * statuses.size)
                 part("status") {
                     when {
                         sheet.periodMode -> ErrorNote("This school takes attendance in each period. The day's register is filled in from the periods.")

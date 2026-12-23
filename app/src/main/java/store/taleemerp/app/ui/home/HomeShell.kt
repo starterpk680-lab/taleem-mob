@@ -111,7 +111,7 @@ import store.taleemerp.core.designsystem.TkIcons
 fun iconFor(key: String): ImageVector = when (key) {
     // Website pages ("web:<path>") get the icon of their area.
     "admit" -> TkIcons.AddPerson
-    "collect" -> TkIcons.Wallet
+    "collect" -> TkIcons.Cash // next to "Fees" in the tab bar, so not the same picture
     "staff-attendance" -> TkIcons.Attendance
     "receipts" -> TkIcons.Document
     "expenses" -> TkIcons.Cash

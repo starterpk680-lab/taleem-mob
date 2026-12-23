@@ -130,7 +130,7 @@ fun TeacherClassesTab(teacherVm: TeacherViewModel, vm: SchoolViewModel) {
                     Text(listOfNotNull(t.starts, t.ends).joinToString("–").ifBlank { t.period.orEmpty() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 88.dp))
                     Column(Modifier.weight(1f)) {
                         Text(listOfNotNull(t.className, t.subject).joinToString(" · ").ifBlank { "Period" }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        t.room?.takeIf { it.isNotBlank() }?.let { Text("Room $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        t.room?.takeIf { it.isNotBlank() }?.let { Text("Room $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     if (periodMode) Chip(if (t.taken) "Taken" else "Take", if (t.taken) Tone.Good else Tone.Warn)
                 }

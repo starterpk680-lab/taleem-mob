@@ -86,6 +86,7 @@ import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.wholeWords
 import store.taleemerp.core.network.AdminDashboard
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.ClassOption
@@ -150,9 +151,13 @@ fun AdminHomeScreen(
             if (size < 4 && d.can.staff) add(Triple(TkIcons.People, "Staff", "staff"))
         }
         if (actions.isNotEmpty()) {
-            EvenRow {
-                actions.take(4).forEach { (icon, label, tab) -> QuickTile(icon, label, { onOpen(tab) }, Modifier.weight(1f)) }
-                repeat(4 - actions.take(4).size) { Spacer(Modifier.weight(1f)) }
+            // Four in a row; two when the phone's text is very large, so the names stay whole.
+            val perRow = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.4f) 2 else 4
+            actions.take(4).chunked(perRow).forEach { row ->
+                EvenRow(spacing = 6.dp) {
+                    row.forEach { (icon, label, tab) -> QuickTile(icon, label, { onOpen(tab) }, Modifier.weight(1f)) }
+                    repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
 
@@ -208,7 +213,7 @@ fun AdminHomeScreen(
 fun Figure(value: String, label: String, color: Color, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(value, style = MaterialTheme.typography.headlineSmall, color = color)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.wholeWords())
     }
 }
 
@@ -396,7 +401,7 @@ fun FeesBoardScreen(
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text(r.student ?: "—", style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(listOfNotNull(r.receiptNo, r.method).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(listOfNotNull(r.receiptNo, r.method).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Text(remember(r.amount) { Formats.money(r.amount) }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             }
@@ -442,7 +447,7 @@ fun AdminNoticesScreen(res: Resource<NoticesBoard>, notice: String?, onRefresh: 
                         else -> if (n.pinned) Chip("Pinned", Tone.Good) else Unit
                     }
                 }
-                Text(listOfNotNull(n.audienceLabel, n.classes.takeIf { it.isNotEmpty() }?.joinToString(", "), dayLabel(n.publishOn, b.today), n.author).joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(listOfNotNull(n.audienceLabel, n.classes.takeIf { it.isNotEmpty() }?.joinToString(", "), dayLabel(n.publishOn, b.today), n.author).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(n.body, style = MaterialTheme.typography.bodyMedium, maxLines = 8, overflow = TextOverflow.Ellipsis)
                 Attachments(n.attachments, onOpen)
                 if (b.can.delete) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { TextButton(onClick = { confirm = n.id }) { Text("Remove", color = MaterialTheme.colorScheme.error) } }
@@ -489,7 +494,7 @@ fun NoticeEditorForm(ed: NoticeEditor, board: NoticesBoard?, onChange: ((NoticeD
             Text("Pin at the top", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Switch(checked = d.pinned, onCheckedChange = null)
         }
-        Text("It is posted today and everyone it is for gets a notification in the app. Attachments and scheduling are on the website.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("It is posted today and everyone it is for gets a notification in the app. Attachments and scheduling are on the website.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ed.save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         Button(onClick = onPost, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Post notice") }

@@ -22,8 +22,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -52,6 +50,7 @@ import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TkIcons
 
@@ -76,7 +75,7 @@ private fun Page(content: @Composable () -> Unit) {
 /** Round tinted icon used for the brand and for the big status. */
 @Composable
 private fun Badge(icon: ImageVector, tint: Color, size: Int = 48) {
-    Box(Modifier.size(size.dp).clip(CircleShape).background(tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size.dp).clip(CircleShape).background(LocalTaleemColors.current.tile), contentAlignment = Alignment.Center) {
         Icon(icon, null, Modifier.size((size * 0.55).dp), tint = tint)
     }
 }
@@ -98,17 +97,13 @@ private fun Section(title: String) {
 }
 
 @Composable
-internal fun SoftCard(container: Color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), content: @Composable () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = container), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
-    }
-}
+internal fun SoftCard(content: @Composable () -> Unit) = TCard(Modifier.fillMaxWidth(), spacing = 10.dp) { content() }
 
 @Composable
 private fun NumberedStep(n: Int, text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-            Text("$n", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+        Box(Modifier.size(24.dp).clip(CircleShape).background(LocalTaleemColors.current.button), contentAlignment = Alignment.Center) {
+            Text("$n", style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.Bold)
         }
         Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(top = 2.dp))
     }
@@ -391,15 +386,15 @@ private fun Notice(icon: ImageVector, tint: Color, title: String, body: String, 
 fun SmsPermissionCard(school: String, helpOpen: Boolean, startBlocked: Boolean, onAllow: () -> Unit, onAppInfo: () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val showHelp = open || helpOpen
-    SoftCard(container = MaterialTheme.colorScheme.errorContainer) {
+    SoftCard {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Icon(TkIcons.Chat, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.error)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Allow SMS permission", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onErrorContainer)
+                Text("Allow SMS permission", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
                 Text(
                     if (startBlocked) "This phone cannot send SMS without this permission. Allow it first, then tap Start sending."
                     else "This phone is connected to ${school.ifBlank { "your school" }}, but Android has not allowed it to send SMS yet. No SMS will be sent until you allow it.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
         }
@@ -408,13 +403,13 @@ fun SmsPermissionCard(school: String, helpOpen: Boolean, startBlocked: Boolean, 
             TextButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("“Allow” not showing or not working?") }
         } else {
             HorizontalDivider()
-            Text("If Allow is not visible or SMS stays off", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+            Text("If Allow is not visible or SMS stays off", style = MaterialTheme.typography.titleSmall)
             NumberedStep(1, "Tap Open app info below.")
             NumberedStep(2, "Tap the three dots ⋮ at the top-right corner and choose “Allow restricted settings”. Confirm with your phone's PIN or fingerprint if asked.")
             NumberedStep(3, "Go back to App info, tap Permissions → SMS → Allow.")
             NumberedStep(4, "Come back to this app. Sending starts by itself.")
             SoftButton(onClick = onAppInfo, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Open app info") }
-            Text("Common reasons SMS is off", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+            Text("Common reasons SMS is off", style = MaterialTheme.typography.titleSmall)
             listOf(
                 "Android 13 and newer block SMS for apps installed from a website until “Allow restricted settings” is on (steps above). The ⋮ menu appears only after you have tried to allow SMS once.",
                 "“Don't allow” was tapped twice, so Android stopped asking. Allow it from App info → Permissions → SMS.",
@@ -422,8 +417,8 @@ fun SmsPermissionCard(school: String, helpOpen: Boolean, startBlocked: Boolean, 
                 "On some phones (Xiaomi, Oppo, Vivo, Realme) also allow “Send SMS” in the phone's own Security / Permissions app.",
             ).forEach { reason ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("•", color = MaterialTheme.colorScheme.onErrorContainer)
-                    Text(reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.weight(1f))
+                    Text("•")
+                    Text(reason, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                 }
             }
         }
