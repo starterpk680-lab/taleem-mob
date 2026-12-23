@@ -17,8 +17,10 @@ class FormatsTest {
 
     @Test
     fun moneyAndPercent() {
-        assertEquals("Rs 3,750", Formats.money(3750.0))
-        assertEquals("Rs 1,250.5", Formats.money(1250.5))
+        // \u00A0 is a space that never breaks: an amount stays on one line.
+        assertEquals("Rs\u00A03,750", Formats.money(3750.0))
+        assertEquals("Rs\u00A01,250.5", Formats.money(1250.5))
+        assertEquals("Rs 3,750", Formats.plain(Formats.money(3750.0)))
         assertEquals("80.6%", Formats.percent(80.6))
         assertEquals("75%", Formats.percent(75.0))
         assertEquals("—", Formats.percent(null))

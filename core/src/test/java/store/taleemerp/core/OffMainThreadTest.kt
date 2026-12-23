@@ -76,8 +76,8 @@ class OffMainThreadTest {
             pool.submit(Callable {
                 val day = i % 28 + 1
                 assertEquals("$day Dec 2026", Formats.date("2026-12-%02d".format(day)))
-                assertEquals("Rs 1,250.5", Formats.money(1250.5))
-                assertEquals("Rs 48,500", Formats.money(48500.0))
+                assertEquals("Rs\u00A01,250.5", Formats.money(1250.5))
+                assertEquals("Rs\u00A048,500", Formats.money(48500.0))
                 assertEquals(1_796_896_800_000L, Formats.isoMillis("2026-12-10T10:00:00+00:00"))
                 assertEquals("December 2026", Formats.month("2026-12"))
             })

@@ -75,6 +75,7 @@ import store.taleemerp.core.designsystem.FieldLabel
 import store.taleemerp.core.designsystem.FilterChip
 import store.taleemerp.core.designsystem.GroupLabel
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.MoneyText
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.RowDivider
 import store.taleemerp.core.designsystem.ScreenHeader
@@ -86,6 +87,7 @@ import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TextInput
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.wholeWords
 import store.taleemerp.core.network.ApiError
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.CollectPage
@@ -497,7 +499,7 @@ private fun FindStudent(s: CollectState, c: FeeActions) {
                     Text(st.name, style = MaterialTheme.typography.titleMedium)
                     Text(listOfNotNull(st.className, st.admissionNo, st.fatherName?.let { "s/o $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = col.subtle, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                if (st.balance > 0) Text(Formats.money(st.balance), color = col.danger, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
+                if (st.balance > 0) MoneyText(Formats.money(st.balance), color = col.danger, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
                 else Text("Paid up", color = col.success, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))
             }
         }
@@ -509,7 +511,7 @@ private fun FindStudent(s: CollectState, c: FeeActions) {
                         Text(r.student ?: "—", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
                         Text(listOfNotNull(r.receiptNo, r.at?.let { Formats.ago(Formats.isoMillis(it)) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = col.subtle)
                     }
-                    Text(Formats.money(r.amount), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, textDecoration = if (r.status == "reversed") TextDecoration.LineThrough else null))
+                    MoneyText(Formats.money(r.amount), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, textDecoration = if (r.status == "reversed") TextDecoration.LineThrough else null))
                 }
             }
         }
@@ -536,6 +538,7 @@ private fun CollectForm(s: CollectState, p: CollectPage, c: FeeActions) {
                                 Text(inv.title ?: inv.invoiceNo ?: "Invoice", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
                                 Text(
                                     "Due " + Formats.money(inv.balance) + (inv.dueDate?.let { " · by " + Formats.date(it) } ?: ""),
+                                    Modifier.wholeWords(),
                                     style = MaterialTheme.typography.bodySmall, color = if (inv.overdue) col.danger else col.subtle,
                                 )
                             }
@@ -566,7 +569,7 @@ private fun CollectForm(s: CollectState, p: CollectPage, c: FeeActions) {
         }
         StickyBar {
             Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 10.dp)) {
-                if (s.discount > 0) Text("Discount " + Formats.money(s.discount), style = MaterialTheme.typography.bodySmall, color = col.subtle)
+                if (s.discount > 0) Text("Discount " + Formats.money(s.discount), Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall, color = col.subtle)
                 PrimaryButton(if (s.total > 0) "Receive " + Formats.money(s.total) else "Receive payment", c::receive, Modifier.fillMaxWidth(), loading = s.busy, enabled = !s.busy && (s.total > 0 || s.discount > 0))
             }
         }
@@ -581,7 +584,7 @@ private fun Received(r: CollectedReceipt, studentId: Long?, c: FeeActions, onOpe
         Box(Modifier.size(84.dp).clip(CircleShape).background(col.soft), contentAlignment = Alignment.Center) {
             Icon(TkIcons.Tick, null, tint = col.link, modifier = Modifier.size(46.dp))
         }
-        Text(Formats.money(r.amount), style = MaterialTheme.typography.headlineMedium)
+        MoneyText(Formats.money(r.amount), style = MaterialTheme.typography.headlineMedium)
         Text("received" + (r.student?.let { " for $it" } ?: ""), style = MaterialTheme.typography.bodyLarge, color = col.text2)
         TCard(Modifier.fillMaxWidth(), padding = PaddingValues(16.dp), spacing = 8.dp) {
             MoneyLine("Receipt", r.group)
@@ -617,7 +620,7 @@ private fun WrapChips(keys: List<String>, selected: String, label: (String) -> S
 private fun MoneyLine(label: String, value: String) {
     Row(Modifier.fillMaxWidth()) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = LocalTaleemColors.current.subtle, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+        MoneyText(value, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
     }
 }
 
@@ -639,8 +642,8 @@ fun ReceiptsScreen(s: ReceiptsState, c: FeeActions, onBack: () -> Unit) {
             s.page?.let { p -> part("total", FullWidthSpacing) {
                 DarkCard {
                     Text(if (s.range == 0) "Received today" else "Received this month", color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall)
-                    Text(Formats.money(p.totals.amount), color = Color.White, style = MaterialTheme.typography.headlineSmall)
-                    Text("${p.totals.count} ${if (p.totals.count == 1) "receipt" else "receipts"}" + (if (p.totals.discount > 0) " · discount ${Formats.money(p.totals.discount)}" else ""), color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall)
+                    MoneyText(Formats.money(p.totals.amount), color = Color.White, style = MaterialTheme.typography.headlineSmall)
+                    Text("${p.totals.count} ${if (p.totals.count == 1) "receipt" else "receipts"}" + (if (p.totals.discount > 0) " · discount ${Formats.money(p.totals.discount)}" else ""), Modifier.wholeWords(), color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall)
                 }
             } }
             part("state", FullWidthSpacing) {
@@ -671,7 +674,7 @@ private fun ReceiptRow(r: PaymentRow, canReverse: Boolean, c: FeeActions) {
                 Text(line, style = MaterialTheme.typography.bodySmall, color = col.subtle, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (reversed) Text("Reversed" + (r.reverseReason?.let { ": $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = col.danger)
             }
-            Text(amount, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, textDecoration = if (reversed) TextDecoration.LineThrough else null), color = if (reversed) col.subtle else MaterialTheme.colorScheme.onSurface)
+            MoneyText(amount, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold, textDecoration = if (reversed) TextDecoration.LineThrough else null), color = if (reversed) col.subtle else MaterialTheme.colorScheme.onSurface)
         }
         if (menu) Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SoftButton(onClick = { c.openReceipt(r.receiptGroup, r.pdfUrl) }) { Text("Open") }
@@ -716,9 +719,9 @@ fun ExpensesScreen(s: ExpensesState, c: FeeActions, onBack: () -> Unit) {
             s.page?.let { p -> part("total", FullWidthSpacing) {
                 DarkCard {
                     Text("Spent", color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall)
-                    Text(Formats.money(p.totals.approved), color = Color.White, style = MaterialTheme.typography.headlineSmall)
-                    if (p.totals.pending > 0) Text("${Formats.money(p.totals.pending)} waiting for approval", color = Tk.FillGold, style = MaterialTheme.typography.bodySmall)
-                    p.byCategory.take(3).forEach { t -> Text("${t.name}: ${Formats.money(t.total)}", color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall) }
+                    MoneyText(Formats.money(p.totals.approved), color = Color.White, style = MaterialTheme.typography.headlineSmall)
+                    if (p.totals.pending > 0) Text("${Formats.money(p.totals.pending)} waiting for approval", Modifier.wholeWords(), color = Tk.FillGold, style = MaterialTheme.typography.bodySmall)
+                    p.byCategory.take(3).forEach { t -> Text("${t.name}: ${Formats.money(t.total)}", Modifier.wholeWords(), color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall) }
                 }
             } }
             part("state", FullWidthSpacing) {
@@ -747,7 +750,7 @@ private fun ExpenseRowView(x: ExpenseRow, canApprove: Boolean, c: FeeActions) {
                 x.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = col.text2, maxLines = 2, overflow = TextOverflow.Ellipsis) }
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(amount, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
+                MoneyText(amount, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold))
                 when (x.status) {
                     "pending" -> Text("Waiting", color = col.warning, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))
                     "rejected" -> Text("Rejected", color = col.danger, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))

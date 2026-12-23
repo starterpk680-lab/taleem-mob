@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
 /*
@@ -70,7 +71,7 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     // heightIn: grows with large text instead of cutting it.
     Button(onClick, modifier.fillMaxWidth().heightIn(min = Dimens.Button), enabled = enabled && !loading) {
         if (loading) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
-        else Text(text, style = MaterialTheme.typography.labelLarge)
+        else Text(text, Modifier.wholeWords(), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 

@@ -73,6 +73,7 @@ import store.taleemerp.core.designsystem.HeroHeadline
 import store.taleemerp.core.designsystem.HeroInset
 import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.MoneyText
 import store.taleemerp.core.designsystem.Pill
 import store.taleemerp.core.designsystem.PillTone
 import store.taleemerp.core.designsystem.QuickTile
@@ -198,7 +199,7 @@ fun AdminHomeScreen(
             }
             if (f.expensesMonth != null || f.pendingExpenses > 0) {
                 InfoCard(onClick = if (d.can.fees && store.taleemerp.app.ui.home.canOpen("fees")) ({ onOpen("fees") }) else null) {
-                    f.expensesMonth?.let { Text("Expenses this month: ${Formats.money(it)}", style = MaterialTheme.typography.bodyMedium) }
+                    f.expensesMonth?.let { Text("Expenses this month: ${Formats.money(it)}", Modifier.wholeWords(), style = MaterialTheme.typography.bodyMedium) }
                     if (f.pendingExpenses > 0) Text("${f.pendingExpenses} expenses waiting for approval (website)", style = MaterialTheme.typography.bodySmall, color = c.warning)
                 }
             }
@@ -308,7 +309,7 @@ fun StudentProfileContent(res: Resource<StudentProfile>, schoolName: String?) {
         }
         p.attendance?.let { a -> Text("This month: ${a.present + a.late} of ${a.total} days present" + (a.percent?.let { " (${Formats.percent(it)})" } ?: ""), style = MaterialTheme.typography.bodyMedium) }
         p.fees?.let { f ->
-            Text(if (f.balance > 0) "Fees owed: ${Formats.money(f.balance)}" + (if (f.overdue > 0) " · ${Formats.money(f.overdue)} overdue" else "") else "Fees: paid up", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = if (f.overdue > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+            Text(if (f.balance > 0) "Fees owed: ${Formats.money(f.balance)}" + (if (f.overdue > 0) " · ${Formats.money(f.overdue)} overdue" else "") else "Fees: paid up", Modifier.wholeWords(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = if (f.overdue > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
         }
         p.result?.let { r -> Text("${r.exam}: ${Formats.percent(r.percentage)}" + (r.grade?.let { " · $it" } ?: "") + (r.position?.let { " · Position $it" } ?: ""), style = MaterialTheme.typography.bodyMedium) }
 
@@ -330,7 +331,7 @@ fun StudentProfileContent(res: Resource<StudentProfile>, schoolName: String?) {
                             Text(i.title ?: i.invoiceNo ?: "Invoice", style = MaterialTheme.typography.bodyMedium)
                             i.dueDate?.let { Text("Due " + Formats.date(it), style = MaterialTheme.typography.labelSmall, color = if (i.overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
-                        Text(Formats.money(i.balance), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                        MoneyText(Formats.money(i.balance), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                     }
                 }
             }
@@ -385,11 +386,20 @@ fun FeesBoardScreen(
             }
         }
         b.summary?.let { f -> part("summary") {
-            val tiles = listOf("Today" to f.today, "This month" to f.month, "Owed" to f.outstanding)
-            ResponsiveGrid(tiles.size, minItemWidth = 110.dp, maxPerRow = 3) { i, m ->
+            // The month's amount is the longest, so it gets the full width; a tablet has room for all three in a row.
+            val tile: @Composable (String, Double, Modifier) -> Unit = { label, amount, m ->
                 InfoCard(m) {
-                    Text(tiles[i].first, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(Formats.money(tiles[i].second), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, maxLines = 2)
+                    Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    MoneyText(Formats.money(amount), style = MaterialTheme.typography.titleLarge)
+                }
+            }
+            androidx.compose.foundation.layout.BoxWithConstraints {
+                val rest = listOf("Today" to f.today, "Owed" to f.outstanding)
+                if (maxWidth >= 480.dp) Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
+                    (listOf("This month" to f.month) + rest).forEach { (l, a) -> tile(l, a, Modifier.weight(1f)) }
+                } else Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
+                    tile("This month", f.month, Modifier)
+                    ResponsiveGrid(rest.size, minItemWidth = 130.dp, maxPerRow = 2, spacing = Dimens.Gap) { i, m -> tile(rest[i].first, rest[i].second, m) }
                 }
             }
         } }
@@ -403,7 +413,7 @@ fun FeesBoardScreen(
                     Text(r.student ?: "—", style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     Text(listOfNotNull(r.receiptNo, r.method).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(remember(r.amount) { Formats.money(r.amount) }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                MoneyText(remember(r.amount) { Formats.money(r.amount) }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
             }
         }
         part("overdue-title") {
@@ -418,10 +428,10 @@ fun FeesBoardScreen(
                         Text(o.name ?: "Student", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                         Text(listOfNotNull(o.className, o.guardian, o.oldestDue?.let { "since " + Formats.date(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text(owed, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
+                    MoneyText(owed, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
                 }
                 if (onCollectFor != null) TextButton(onClick = { onCollectFor(o.studentId) }) { Text("Collect fee") }
-                ContactButtons(o.phone, "Assalam-o-Alaikum${o.guardian?.let { " $it" } ?: ""}, a reminder from ${schoolName ?: "the school"}: the fee of ${o.name ?: "your child"} ($owed) is past the due date. Please pay at the school office. Thank you.")
+                ContactButtons(o.phone, "Assalam-o-Alaikum${o.guardian?.let { " $it" } ?: ""}, a reminder from ${schoolName ?: "the school"}: the fee of ${o.name ?: "your child"} (${Formats.plain(owed)}) is past the due date. Please pay at the school office. Thank you.")
             }
         }
     }

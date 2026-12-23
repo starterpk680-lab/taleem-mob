@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -136,7 +135,9 @@ fun ChatListScreen(
                     )
                 }
             }
-            items(ui.threads, key = { it.id }, contentType = { "thread" }) { t -> ThreadRow(t) { onOpen(t.id) } }
+            // A repeated id from the server must never stop the app (Compose refuses two rows with one key).
+            val threadKeys = uniqueKeys(ui.threads, "thread") { it.id }
+            items(ui.threads.size, { threadKeys[it] }, { "thread" }) { i -> val t = ui.threads[i]; ThreadRow(t) { onOpen(t.id) } }
         }
         if (ui.canStart) {
             androidx.compose.material3.ExtendedFloatingActionButton(
@@ -198,8 +199,11 @@ fun ConversationScreen(ui: ConversationUi, onDraft: (String) -> Unit, onSend: ()
         ) {
             if (ui.loading) item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
             if (ui.hasOlder) item { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { TextButton(onClick = onOlder) { Text("Show earlier messages") } } }
-            items(ui.messages, key = { it.id }, contentType = { "message" }) { m -> Bubble(m, t) }
-            items(ui.pending, key = { it.key }, contentType = { "message" }) { p -> Bubble(ChatMessage(-1, -1, mine = true, body = p.body), t, waiting = true) }
+            val messageKeys = uniqueKeys(ui.messages, "message") { it.id }
+            items(ui.messages.size, { messageKeys[it] }, { "message" }) { i -> Bubble(ui.messages[i], t) }
+            // Messages still on their way have names of their own, so they never clash with sent ones.
+            val waitingKeys = uniqueKeys(ui.pending, "waiting") { it.key }
+            items(ui.pending.size, { waitingKeys[it] }, { "message" }) { i -> val p = ui.pending[i]; Bubble(ChatMessage(-1, -1, mine = true, body = p.body), t, waiting = true) }
         }
         ui.error?.let { ErrorNote(it, Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) }
         when {

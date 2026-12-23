@@ -49,9 +49,11 @@ import store.taleemerp.core.designsystem.ScreenHeader
 import store.taleemerp.core.designsystem.StickyBar
 import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.titleScaled
 import store.taleemerp.core.network.Register
 import store.taleemerp.core.network.RegisterSheet
 import store.taleemerp.core.network.RosterStudent
+import store.taleemerp.core.designsystem.wholeWords
 
 /** Which register to take (when the teacher has more than one). */
 @Composable
@@ -133,27 +135,27 @@ fun RegisterScreen(
                 // Live counts.
                 part("counts") {
                     val counts = ATTENDANCE_STATUSES.associateWith { st -> marks.values.count { it == st } }
-                    TCard(padding = PaddingValues(vertical = 12.dp, horizontal = 8.dp)) {
+                    TCard(padding = PaddingValues(vertical = if (scale > 1.3f) 8.dp else 12.dp, horizontal = 8.dp)) {
                         val shown = buildList {
                             add(Triple("Present", counts["present"] ?: 0, c.success))
                             add(Triple("Absent", counts["absent"] ?: 0, c.danger))
                             if (sheet.allowLate) add(Triple("Late", counts["late"] ?: 0, c.warning))
                             if ((counts["leave"] ?: 0) > 0) add(Triple("Leave", counts["leave"] ?: 0, c.blue))
                         }
-                        store.taleemerp.core.designsystem.ResponsiveGrid(shown.size, minItemWidth = 72.dp, maxPerRow = 4, spacing = 4.dp) { i, m ->
-                            val (l, n, col) = shown[i]
-                            LiveCount(n, l, col, m)
+                        // Always one row, whatever the text size: the list below needs the room.
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            shown.forEach { (l, n, col) -> LiveCount(n, l, col, Modifier.weight(1f)) }
                         }
                     }
                 }
                 val left = sheet.students.count { it.id !in marks }
                 part("left") { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
-                    Text(if (left > 0) "$left of ${sheet.students.size} unmarked" else "All ${sheet.students.size} marked", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (left > 0) "$left of ${sheet.students.size} unmarked" else "All ${sheet.students.size} marked", style = MaterialTheme.typography.bodySmall.titleScaled(1.3f), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (editable && left > 0) {
                         Text(
                             "Mark all present",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelMedium.titleScaled(1.3f),
+                            color = c.link,
                             modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onRestPresent).padding(horizontal = 6.dp, vertical = 10.dp),
                         )
                     }
@@ -183,9 +185,9 @@ private fun LiveCount(n: Int, label: String, color: androidx.compose.ui.graphics
             val up = targetState > initialState
             (slideInVertically { h -> if (up) h else -h } + fadeIn()).togetherWith(slideOutVertically { h -> if (up) -h else h } + fadeOut())
         }, label = "count") { v ->
-            Text(v.toString(), style = MaterialTheme.typography.headlineSmall, color = color)
+            Text(v.toString(), style = MaterialTheme.typography.headlineSmall.titleScaled(1.3f), color = color)
         }
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.bodySmall.titleScaled(1.5f), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.wholeWords())
     }
 }
 

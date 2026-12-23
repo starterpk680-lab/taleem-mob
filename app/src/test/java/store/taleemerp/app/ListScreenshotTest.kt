@@ -74,6 +74,7 @@ class ListScreenshotTest {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() }
             }
         }
+        compose.assertAmountsWhole(name)
         compose.onRoot().captureRoboImage("screenshots/$name.png")
     }
 

@@ -80,6 +80,7 @@ class DesignSheetTest {
                 TaleemTheme(if (dark) ThemeMode.Dark else ThemeMode.Light) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() } }
             }
         }
+        compose.assertAmountsWhole(name)
         compose.onRoot().captureRoboImage("screenshots/$name.png")
     }
 

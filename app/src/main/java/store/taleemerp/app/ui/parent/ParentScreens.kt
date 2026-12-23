@@ -44,10 +44,12 @@ import store.taleemerp.core.designsystem.Accent
 import store.taleemerp.core.designsystem.IconTile
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.MarkKind
+import store.taleemerp.core.designsystem.MoneyText
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.solid
+import store.taleemerp.core.designsystem.wholeWords
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.AttendanceMonth
 import store.taleemerp.core.network.DiaryItem
@@ -61,7 +63,6 @@ import store.taleemerp.core.network.Period
 import store.taleemerp.core.network.PortalSummary
 import store.taleemerp.core.network.Totals
 import store.taleemerp.core.util.Formats
-import store.taleemerp.core.designsystem.wholeWords
 
 /* ------------------------------------------------------------------ Home */
 
@@ -117,7 +118,7 @@ fun ParentHome(res: Resource<PortalSummary>, wide: Boolean, onRefresh: () -> Uni
                     val accent = when { f.overdue > 0 -> Accent.Red; f.balance > 0 -> Accent.Gold; else -> Accent.Green }
                     IconTile(TkIcons.Cash, accent = accent)
                     Column(Modifier.weight(1f)) {
-                        Text(if (f.balance > 0) "${Formats.money(f.balance)} due" else "Fees paid up", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                        Text(if (f.balance > 0) "${Formats.money(f.balance)} due" else "Fees paid up", Modifier.wholeWords(), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
                         Text(
                             when {
                                 f.overdue > 0 -> "${Formats.money(f.overdue)} overdue"
@@ -125,6 +126,7 @@ fun ParentHome(res: Resource<PortalSummary>, wide: Boolean, onRefresh: () -> Uni
                                 f.lastPaid?.paidOn != null -> "Last paid ${Formats.date(f.lastPaid!!.paidOn!!)}"
                                 else -> "Vouchers and receipts"
                             },
+                            Modifier.wholeWords(),
                             style = MaterialTheme.typography.bodySmall, color = if (f.overdue > 0) c.danger else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -171,25 +173,6 @@ private fun HeroFigure(value: String, label: String, valueColor: androidx.compos
         Text(value, style = MaterialTheme.typography.titleLarge, color = valueColor ?: androidx.compose.ui.graphics.Color.White)
         Text(label, style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted, modifier = Modifier.wholeWords())
     }
-}
-
-@Composable
-private fun Stat(label: String, value: String, tone: Tone, modifier: Modifier, sub: String? = null, onClick: () -> Unit) {
-    InfoCard(modifier, onClick = onClick) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        // Numbers wrap rather than being cut ("Rs 12,5…" would be misleading).
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = toneColor(tone), maxLines = 2)
-        sub?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-    }
-}
-
-@Composable
-private fun toneColor(t: Tone) = when (t) {
-    Tone.Good -> LocalTaleemColors.current.success
-    Tone.Warn -> LocalTaleemColors.current.warning
-    Tone.Bad -> MaterialTheme.colorScheme.error
-    Tone.Info -> LocalTaleemColors.current.blue
-    Tone.Muted -> MaterialTheme.colorScheme.onSurface
 }
 
 @Composable
@@ -437,11 +420,11 @@ fun FeesScreen(res: Resource<FeesPage>, onRefresh: () -> Unit, header: @Composab
         val t = f.totals
         part("balance") { InfoCard {
             Text("Balance due", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(if (t.balance > 0) Formats.money(t.balance) else "Paid up", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
+            MoneyText(if (t.balance > 0) Formats.money(t.balance) else "Paid up", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
                 color = if (t.overdue > 0) MaterialTheme.colorScheme.error else if (t.balance > 0) LocalTaleemColors.current.warning else LocalTaleemColors.current.success)
-            if (t.overdue > 0) Text("${Formats.money(t.overdue)} is overdue", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            if (t.overdue > 0) Text("${Formats.money(t.overdue)} is overdue", Modifier.wholeWords(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
             if (t.balance > 0 && t.nextDue != null) Text("Next due date: ${Formats.date(t.nextDue)}", style = MaterialTheme.typography.bodySmall)
-            t.lastPaid?.let { Text("Last payment ${Formats.money(it.amount)} on ${Formats.date(it.paidOn)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            t.lastPaid?.let { Text("Last payment ${Formats.money(it.amount)} on ${Formats.date(it.paidOn)}", Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         } }
         part("vouchers-title") {
             SectionTitle("Fee vouchers")
@@ -455,7 +438,7 @@ fun FeesScreen(res: Resource<FeesPage>, onRefresh: () -> Unit, header: @Composab
                     Text(r.receiptNo, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                     Text(remember(r) { listOfNotNull(Formats.date(r.paidOn), r.method).joinToString(" · ") }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text(remember(r.amount) { Formats.money(r.amount) }, style = MaterialTheme.typography.titleSmall, color = LocalTaleemColors.current.success)
+                MoneyText(remember(r.amount) { Formats.money(r.amount) }, style = MaterialTheme.typography.titleSmall, color = LocalTaleemColors.current.success)
             }
         }
     }
@@ -471,7 +454,7 @@ private fun InvoiceCard(i: Invoice) {
                 Text("${i.invoiceNo}${i.dueDate?.let { " · due ${Formats.date(it)}" } ?: ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(Formats.money(i.total), style = MaterialTheme.typography.titleSmall)
+                MoneyText(Formats.money(i.total), style = MaterialTheme.typography.titleSmall)
                 when (i.status) {
                     "paid" -> Chip("Paid", Tone.Good)
                     "overdue" -> Chip("Overdue", Tone.Bad)
@@ -485,10 +468,10 @@ private fun InvoiceCard(i: Invoice) {
             i.items.forEach { line ->
                 Row(Modifier.fillMaxWidth()) {
                     Text(line.name, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                    Text(Formats.money(line.amount), style = MaterialTheme.typography.bodyMedium)
+                    MoneyText(Formats.money(line.amount), style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            if (i.paid > 0) Text("Paid ${Formats.money(i.paid)} · balance ${Formats.money(i.balance)}", style = MaterialTheme.typography.bodySmall)
+            if (i.paid > 0) Text("Paid ${Formats.money(i.paid)} · balance ${Formats.money(i.balance)}", Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall)
         }
     }
 }

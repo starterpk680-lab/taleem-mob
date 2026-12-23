@@ -598,7 +598,7 @@ private fun cell(o: JsonObject?, key: String, type: String): String {
     val p = o?.get(key) as? JsonPrimitive ?: return ""
     val raw = p.contentOrNull ?: return ""
     return when (type) {
-        "money" -> raw.toDoubleOrNull()?.let { "Rs " + String.format(Locale.ENGLISH, "%,.0f", it) } ?: raw
+        "money" -> raw.toDoubleOrNull()?.let { "Rs\u00A0" + String.format(Locale.ENGLISH, "%,.0f", it) } ?: raw
         "percent" -> raw.toDoubleOrNull()?.let { Formats.number(it) + "%" } ?: raw
         "number" -> raw.toDoubleOrNull()?.let { Formats.number(it) } ?: raw
         "date" -> Formats.date(raw).ifBlank { raw }
@@ -649,7 +649,7 @@ fun ReportScreen(res: Resource<ReportPage>, onBack: () -> Unit, onRefresh: () ->
 private fun ReportLine(t: ReportTable, cells: List<String>, style: androidx.compose.ui.text.TextStyle, weight: FontWeight) {
     Row {
         t.columns.forEachIndexed { i, c ->
-            Text(cells[i], style = style, fontWeight = weight, textAlign = if (c.type == "text" || c.type == "date") TextAlign.Start else TextAlign.End, modifier = Modifier.width(t.widths[i]).padding(6.dp))
+            Text(cells[i], style = style, fontWeight = weight, textAlign = if (c.type == "text" || c.type == "date") TextAlign.Start else TextAlign.End, modifier = Modifier.width(t.widths[i]).padding(6.dp).wholeWords(0.4f))
         }
     }
 }

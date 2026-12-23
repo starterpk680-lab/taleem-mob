@@ -31,6 +31,11 @@ import store.taleemerp.app.ui.admin.FeeActions
 import store.taleemerp.app.ui.admin.ReceiptsScreen
 import store.taleemerp.app.ui.admin.ReceiptsState
 import store.taleemerp.app.ui.admin.StudentsScreen
+import store.taleemerp.app.ui.chat.ChatListScreen
+import store.taleemerp.app.ui.chat.ChatListUi
+import store.taleemerp.app.ui.chat.ConversationScreen
+import store.taleemerp.app.ui.chat.ConversationUi
+import store.taleemerp.app.ui.chat.PendingMessage
 import store.taleemerp.app.ui.parent.Paging
 import store.taleemerp.app.ui.parent.uniqueKeys
 import store.taleemerp.app.ui.school.MarksEntryScreen
@@ -38,6 +43,9 @@ import store.taleemerp.app.ui.school.MarksUi
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.TaleemTheme
 import store.taleemerp.core.designsystem.ThemeMode
+import store.taleemerp.core.network.ChatMessage
+import store.taleemerp.core.network.ChatPerson
+import store.taleemerp.core.network.ChatThread
 import store.taleemerp.core.network.MarksExam
 import store.taleemerp.core.network.MarksPaper
 import store.taleemerp.core.network.MarksSheet
@@ -117,6 +125,27 @@ class BigListTest {
         assertEquals(2, uniqueKeys(listOf(1, 2), "x") { null }.toSet().size)
         show { Students(twins) }
         compose.onNodeWithText("Twin").assertIsDisplayed()
+    }
+
+    private val ahmed = ChatThread(1, ChatPerson(11, "Ahmed Raza"), ChatPerson(1, "Muhammad Raza"), ChatPerson(5, "Sana Malik"), with = "Sana Malik", canSend = true)
+
+    @Test
+    fun chats_with_the_same_id_never_stop_the_app() {
+        val threads = listOf(ahmed, ahmed.copy(id = 2, with = "Imran Qureshi"), ahmed.copy(with = "Hina Shah"))
+        show { ChatListScreen(ChatListUi(threads, loading = false), "parent", {}, {}, {}, {}, {}) }
+        listOf("Sana Malik", "Imran Qureshi", "Hina Shah").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+    }
+
+    @Test
+    fun messages_with_the_same_id_never_stop_the_app() {
+        val sent = listOf(ChatMessage(1, 1, mine = true, body = "First"), ChatMessage(2, 5, body = "Second"), ChatMessage(1, 1, mine = true, body = "First again"))
+        var ui by mutableStateOf(ConversationUi(1, ahmed, sent, loading = false, pending = listOf(PendingMessage("1", "On its way"), PendingMessage("1", "On its way too"))))
+        show { ConversationScreen(ui, {}, {}, {}, {}) }
+        listOf("First", "Second", "First again", "On its way", "On its way too").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
+
+        // The server sends the waiting message back twice as well, and an older page repeats a message.
+        ui = ui.copy(messages = listOf(ChatMessage(2, 5, body = "Older")) + sent + listOf(ChatMessage(3, 1, mine = true, body = "Arrived"), ChatMessage(3, 1, mine = true, body = "Arrived twice")), pending = emptyList())
+        listOf("Older", "Second", "First again", "Arrived", "Arrived twice").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
     }
 
     @Test

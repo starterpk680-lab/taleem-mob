@@ -64,18 +64,22 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.IntrinsicMeasurable
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.constrainHeight
@@ -276,8 +280,11 @@ fun GoldProgress(fraction: Float, modifier: Modifier = Modifier) {
  * For a label in a narrow box. It wraps between words as usual, but when one word is wider than the
  * box the text is drawn a little smaller instead of breaking that word in two ("Attendanc-e").
  */
-fun Modifier.wholeWords(least: Float = 0.6f): Modifier = layout { measurable, constraints ->
-    val need = measurable.minIntrinsicWidth(constraints.maxHeight)
+fun Modifier.wholeWords(least: Float = 0.6f): Modifier = shrinkBelow(least) { minIntrinsicWidth(it) }
+
+/** Draws the content smaller, at most down to [least], when it needs more width than there is. */
+private fun Modifier.shrinkBelow(least: Float, width: IntrinsicMeasurable.(height: Int) -> Int): Modifier = layout { measurable, constraints ->
+    val need = measurable.width(constraints.maxHeight)
     if (!constraints.hasBoundedWidth || need <= constraints.maxWidth) {
         val p = measurable.measure(constraints)
         layout(p.width, p.height) { p.placeRelative(0, 0) }
@@ -288,6 +295,15 @@ fun Modifier.wholeWords(least: Float = 0.6f): Modifier = layout { measurable, co
             p.placeWithLayer(0, 0) { scaleX = scale; scaleY = scale; transformOrigin = TransformOrigin(0f, 0f) }
         }
     }
+}
+
+/**
+ * An amount of money. It is never split over two lines and never cut ("Rs 1,23…" would mislead):
+ * when the box is too narrow the whole amount is drawn a little smaller.
+ */
+@Composable
+fun MoneyText(text: String, modifier: Modifier = Modifier, style: TextStyle = MaterialTheme.typography.titleMedium, color: Color = Color.Unspecified, fontWeight: FontWeight? = null) {
+    Text(text, modifier.shrinkBelow(0.4f) { maxIntrinsicWidth(it) }, color = color, style = style, fontWeight = fontWeight, maxLines = 1, softWrap = false)
 }
 
 /** Quick action: a white square with a two-colour icon, label below. */
@@ -327,7 +343,7 @@ fun StatCard(
             Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(top = 2.dp, end = 6.dp).wholeWords())
             if (icon != null) IconTile(icon, accent = accent, size = 38.dp)
         }
-        Text(value, style = MaterialTheme.typography.headlineSmall, color = valueColor, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        MoneyText(value, style = MaterialTheme.typography.headlineSmall, color = valueColor)
         if (caption != null) Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -446,19 +462,35 @@ fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Un
     }
 }
 
-/** White bar at the bottom with a thin line on top, above the system bar. */
+/**
+ * White bar at the bottom with a thin line on top, above the system bar. It is always on the screen,
+ * so with very large phone text it stays small and leaves the room to the list above it.
+ */
 @Composable
 fun StickyBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     val c = LocalTaleemColors.current
+    val large = LocalDensity.current.fontScale > BAR_TEXT
     Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
         Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(c.divider))
-        Row(
-            Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            content = content,
-        )
+        TextScaleAtMost(BAR_TEXT) {
+            Row(
+                Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = if (large) 8.dp else 12.dp, bottom = if (large) 8.dp else 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                content = content,
+            )
+        }
     }
+}
+
+/** How far text grows in title and bottom bars, which take room from the content. */
+private const val BAR_TEXT = 1.3f
+
+/** Text inside grows with the phone's setting, but not beyond [most] times its normal size. */
+@Composable
+fun TextScaleAtMost(most: Float, content: @Composable () -> Unit) {
+    val d = LocalDensity.current
+    if (d.fontScale <= most) content() else CompositionLocalProvider(LocalDensity provides Density(d.density, most), content = content)
 }
 
 /** Large title of a screen (34 sp bold), small subtitle, optional action. */
@@ -495,8 +527,8 @@ fun ScreenHeader(title: String, subtitle: String? = null, onBack: (() -> Unit)? 
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (onBack != null) RoundIconButton(TkIcons.Back, "Back", onBack)
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleLarge.titleScaled(BAR_TEXT), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall.titleScaled(1.5f), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         action?.invoke()
     }
@@ -525,7 +557,7 @@ fun DarkSummary(label: String, value: String, modifier: Modifier = Modifier, tra
     DarkCard(modifier) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.heroMuted)
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(value, style = MaterialTheme.typography.headlineMedium, color = Color.White, modifier = Modifier.weight(1f))
+            MoneyText(value, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, color = Color.White)
             trailing?.invoke()
         }
     }
