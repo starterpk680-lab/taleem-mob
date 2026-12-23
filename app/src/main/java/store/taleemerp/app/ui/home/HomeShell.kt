@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -387,7 +388,7 @@ fun ShellFrame(
                 OpenOver(opened, onBack = close, Modifier.weight(1f).fillMaxWidth(), underKey = tab, under = {
                     TabPages(tab, Modifier.fillMaxSize()) { key ->
                         if (key == MORE_KEY) {
-                            MoreMenu(more, selected, badges, userName, userRole, schoolName) { picked ->
+                            MoreMenu(more, "", badges, userName, userRole, schoolName) { picked ->
                                 // A website page opens over the menu, so the menu stays open under it.
                                 if (items.firstOrNull { it.key == picked }?.web != true) { openedFromMore = picked !in primaryKeys; moreOpen = false }
                                 onSelect(picked)
@@ -607,13 +608,14 @@ fun MoreMenu(items: List<NavItem>, selected: String, badges: Map<String, Int>, u
     var query by rememberSaveable { mutableStateOf("") }
     val c = LocalTaleemColors.current
     val list = items.filter { it.key != "profile" }
-    Column(
-        modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars)
-            .verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 14.dp),
+    val groups = menuGroups(list, query)
+    // Only the groups on the screen are built, so the menu is there right after the tap.
+    LazyColumn(
+        modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.statusBars),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // Profile card
-        DarkCard(onClick = { onSelect("profile") }) {
+        item("profile") { DarkCard(onClick = { onSelect("profile") }) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Box(Modifier.size(54.dp).clip(CircleShape).background(c.button), contentAlignment = Alignment.Center) {
                     Text(
@@ -631,22 +633,23 @@ fun MoreMenu(items: List<NavItem>, selected: String, badges: Map<String, Int>, u
                     Icon(TkIcons.Forward, null, tint = Color.White)
                 }
             }
-        }
-        if (list.size > 8) SearchField(query, { query = it }, "Search menu")
-        val groups = menuGroups(list, query)
-        if (groups.isEmpty()) {
+        } }
+        if (list.size > 8) item("search") { SearchField(query, { query = it }, "Search menu") }
+        if (groups.isEmpty()) item("nothing") {
             Text("Nothing matches “$query”.", color = c.subtle, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 24.dp))
         }
-        groups.forEach { (group, rows) ->
-            GroupLabel(group, Modifier.padding(start = 4.dp, top = 8.dp))
-            TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
-                rows.forEachIndexed { i, item ->
-                    if (i > 0) RowDivider(Modifier.padding(start = 74.dp))
-                    MenuRow(item, item.key == selected, badges[item.key] ?: 0) { onSelect(item.key) }
+        items(groups.size, { "group:${groups[it].first}" }, { "group" }) { g ->
+            val (group, rows) = groups[g]
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                GroupLabel(group, Modifier.padding(start = 4.dp, top = 8.dp))
+                TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
+                    rows.forEachIndexed { i, item ->
+                        if (i > 0) RowDivider(Modifier.padding(start = 74.dp))
+                        MenuRow(item, item.key == selected, badges[item.key] ?: 0) { onSelect(item.key) }
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(8.dp))
     }
 }
 

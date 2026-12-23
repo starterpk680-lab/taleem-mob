@@ -78,12 +78,10 @@ class BaselineProfileGenerator {
         see("Receipts", null)
 
         tab("More")
-        device.waitForIdle()
-        picture("more")
+        see("Search menu", "more")
         scrollDownTo("Library")
         see("Library", null).click()
-        device.waitForIdle()
-        picture("library")
+        see("Not in the test school", "library") // the made-up school has no library; its page opens all the same
         device.pressBack()
         see("Library", "back-on-more")
 
