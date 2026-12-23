@@ -37,6 +37,7 @@ class FakeSchool {
             path == "admin/fees" -> json(FEES)
             path == "admin/fees/collect/search" -> json("""{"students":[${(1..8).joinToString(",") { """{"id":$it,"name":"${name(it)}","admission_no":"${admission(it)}","class":"Class 5 A","balance":2500}""" }}]}""")
             path == "admin/fees/collect" -> json(collect(url.queryParameter("student")?.toIntOrNull()))
+            path == "admin/expenses" -> json("""{"items":{"data":[{"id":1,"spent_on":"2026-12-22","amount":4500,"category":"Electricity","payee":"K-Electric","status":"pending","by":"Test Clerk"}],"current_page":1,"last_page":1,"total":1},"totals":{"approved":0,"pending":4500},"approval":true,"can":{"create":true,"approve":true}}""")
             path == "notifications" -> json("""{"data":[],"unread":0}""")
             else -> MockResponse().setResponseCode(404).setBody("""{"message":"Not in the test school"}""")
         }

@@ -6,12 +6,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalAccessibilityManager
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -42,46 +43,65 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
-/** Something to tell the person: it worked ([ok]), or it did not. */
+/**
+ * Something to tell the person: it worked ([ok]), or it did not. Not a data class on purpose: "Saved"
+ * for a second save is a new message, also when the words are the same.
+ */
 @Immutable
-data class Told(val text: String, val ok: Boolean = true)
+class Told(val text: String, val ok: Boolean = true)
 
 /** The message capsule at the top of the app. One at a time: a new message takes the place of the old one. */
 @Stable
 class Messages {
     internal var current by mutableStateOf<Shown?>(null)
     private var last: Told? = null
-    private var lastAt = 0L
 
     fun show(told: Told?) {
         if (told == null || told.text.isBlank()) return
         // The same message comes from every screen that shows it; it is told once.
-        val now = System.nanoTime() / 1_000_000
-        if (told == last && now - lastAt < SAME_MESSAGE_MS) return
+        if (told === last) return
         last = told
-        lastAt = now
         current = Shown(told)
     }
 
     internal class Shown(val told: Told)
-
-    companion object { internal const val SAME_MESSAGE_MS = 5_500L }
 }
 
 /** Null where no capsule can be shown (a part drawn on its own). */
 val LocalMessages = staticCompositionLocalOf<Messages?> { null }
 
+/** Tells [told] in the capsule, wherever the screen below has been scrolled to. */
+@Composable
+fun Tell(told: Told?) {
+    val messages = LocalMessages.current
+    LaunchedEffect(told, messages) { messages?.show(told) }
+}
+
 /** Long enough to read: 2.2 seconds for "Saved", up to 7 for two lines. */
 internal fun readingTime(text: String): Long = (1_800L + 45L * text.length).coerceIn(2_200L, 7_000L)
 
-/** The app with its message capsule on top. */
+/**
+ * The app with its message capsule on top. A sheet or a box is a window of its own and lies over the
+ * app: while one is open the capsule is put [above] it.
+ */
 @Composable
-fun MessageHost(messages: Messages = remember { Messages() }, content: @Composable () -> Unit) {
+fun MessageHost(
+    messages: Messages = remember { Messages() },
+    above: @Composable (capsule: @Composable () -> Unit) -> Unit = { it() },
+    content: @Composable () -> Unit,
+) {
+    val window = LocalWindowInfo.current
+    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     CompositionLocalProvider(LocalMessages provides messages) {
         Box(Modifier.fillMaxSize()) {
             content()
             val shown = messages.current
-            if (shown != null) Capsule(shown, Modifier.align(Alignment.TopCenter)) { if (messages.current === shown) messages.current = null }
+            if (shown != null) {
+                val covered = remember(shown) { !window.isWindowFocused }
+                val gone = { if (messages.current === shown) messages.current = null }
+                if (covered) above { Capsule(shown, Modifier.padding(top = top), gone) }
+                else Capsule(shown, Modifier.align(Alignment.TopCenter).padding(top = top), gone)
+            }
         }
     }
 }
@@ -99,7 +119,7 @@ private fun Capsule(shown: Messages.Shown, modifier: Modifier, onGone: () -> Uni
     }
     MessageCapsule(
         shown.told,
-        modifier.windowInsetsPadding(WindowInsets.statusBars).padding(top = 8.dp, start = 16.dp, end = 16.dp)
+        modifier.padding(top = 8.dp, start = 16.dp, end = 16.dp)
             .graphicsLayer {
                 val left = 1f - there.value
                 translationY = -90.dp.toPx() * left

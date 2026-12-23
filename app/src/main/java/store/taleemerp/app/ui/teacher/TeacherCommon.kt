@@ -26,7 +26,6 @@ import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,14 +74,12 @@ fun <T> Picker(label: String, options: List<Pair<T, String>>, selected: T, enabl
 }
 
 /**
- * "Saved", "Sent" or what went wrong: shown in the message capsule at the top of the app. Where there
- * is no capsule (a screen drawn on its own) it is a line on the page.
+ * "Saved", "Sent" or what went wrong. In the app the message capsule tells it (`Tell` in the tabs);
+ * where there is no capsule (a screen drawn on its own) it is a line on the page.
  */
 @Composable
 fun NoticeStrip(notice: Told?) {
-    val messages = LocalMessages.current
-    if (messages != null) { LaunchedEffect(notice) { messages.show(notice) }; return }
-    if (notice == null || notice.text.isBlank()) return
+    if (LocalMessages.current != null || notice == null || notice.text.isBlank()) return
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { MessageCapsule(notice) }
 }
 

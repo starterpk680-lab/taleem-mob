@@ -25,6 +25,7 @@ import store.taleemerp.app.ui.parent.ScreenFrame
 import store.taleemerp.app.ui.parent.Tone
 import store.taleemerp.app.ui.teacher.TeacherViewModel
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.Tell
 import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.Told
@@ -36,6 +37,7 @@ val SCHOOL_KEYS = setOf("marks", "leave", "calendar", "library", "certificates",
 @Composable
 fun SchoolTab(vm: SchoolViewModel, key: String, family: Boolean, parentVm: ParentViewModel?) {
     val notice by vm.notice.collectAsStateWithLifecycle()
+    Tell(notice)
     when (key) {
         "marks" -> {
             val ui by vm.marks.collectAsStateWithLifecycle()
@@ -106,6 +108,7 @@ fun TeacherClassesTab(teacherVm: TeacherViewModel, vm: SchoolViewModel) {
     val home by teacherVm.home.collectAsStateWithLifecycle()
     val period by vm.period.collectAsStateWithLifecycle()
     val notice by vm.notice.collectAsStateWithLifecycle()
+    Tell(notice)
     LaunchedEffect(Unit) { teacherVm.loadHome() }
     val sheet by vm.periodSheet.collectAsStateWithLifecycle()
     OpenOver(period, onBack = { vm.openPeriod(null, null) }, Modifier.fillMaxSize(), name = "period", under = { TodaysPeriods(teacherVm, vm, home, notice) }) { p ->

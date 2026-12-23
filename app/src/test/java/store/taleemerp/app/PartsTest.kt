@@ -140,20 +140,45 @@ class PartsTest {
     @Test
     fun a_message_comes_once_and_goes_by_itself() {
         val messages = Messages()
-        show { MessageHost(messages) { Text("App") } }
+        var told by mutableStateOf<Told?>(null)
+        // Two screens tell the same thing (one of them lies under the other).
+        show { MessageHost(messages) { Column { Tell(told); Tell(told); Text("App") } } }
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         fun step(frames: Int) = repeat(frames) { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
-        fun tell(vararg told: Told) { compose.runOnUiThread { told.forEach(messages::show); Snapshot.sendApplyNotifications() }; step(45) }
-        tell(Told("Saved"), Told("Saved"))
+        fun tell(new: Told) { compose.runOnUiThread { told = new; Snapshot.sendApplyNotifications() }; step(45) }
+        val saved = Told("Saved")
+        tell(saved)
         compose.onNodeWithText("Saved").assertIsDisplayed()
         step(250)
         assertEquals(0, shown("Saved"))
-        // Another screen tells the same thing while it is still true: not again.
-        tell(Told("Saved"))
+        // A third screen opens while it is still true: not again.
+        compose.runOnUiThread { messages.show(saved) }
+        step(45)
         assertEquals(0, shown("Saved"))
+        // But a second save is told, with the same words.
+        tell(Told("Saved"))
+        compose.onNodeWithText("Saved").assertIsDisplayed()
         tell(Told("Sent"))
         compose.onNodeWithText("Sent").assertIsDisplayed()
+    }
+
+    @Test
+    fun a_message_gets_its_own_window_while_a_sheet_lies_over_the_app() {
+        val messages = Messages()
+        val covered = object : androidx.compose.ui.platform.WindowInfo { override val isWindowFocused = false }
+        show { CompositionLocalProvider(androidx.compose.ui.platform.LocalWindowInfo provides covered) { MessageHost(messages, above = { store.taleemerp.app.ui.motion.MessageWindow(it) }) { Text("App") } } }
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        fun step(frames: Int) = repeat(frames) { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
+        compose.runOnUiThread { messages.show(Told("No internet connection.", ok = false)); Snapshot.sendApplyNotifications() }
+        step(45)
+        compose.onNodeWithText("No internet connection.").assertIsDisplayed()
+        val app = compose.onNodeWithText("App").fetchSemanticsNode().root
+        assertTrue("in a window of its own", compose.onNodeWithText("No internet connection.").fetchSemanticsNode().root !== app)
+        step(300)
+        assertEquals(0, shown("No internet connection."))
+        assertEquals(1, compose.onAllNodes(androidx.compose.ui.test.isRoot()).fetchSemanticsNodes().size)
     }
 
     @Test

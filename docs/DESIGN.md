@@ -100,7 +100,7 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 | Status, action | `Pill`, `SmallAction` | A dot and plain text is a status; a solid dark button does something. |
 | Swipe | `SwipeRow` | The opened screen must offer the same actions. The screen reader gets them in its menu. |
 | Ask first | `ConfirmBox` | Log out, reverse, reject, delete. Red unless `danger = false`. |
-| "Saved", "Sent" | `LocalMessages.current.show(Told(…))`, `NoticeStrip` | One at a time, long enough to read, read aloud. `ok = false` when it went wrong. |
+| "Saved", "Sent" | `Tell(told)`, `LocalMessages.current.show(Told(…))` | Told where the data is collected, not in a list that may be scrolled away. One at a time, long enough to read, read aloud. `ok = false` when it went wrong. |
 | A school day | `Timeline` | Worked out on the phone from the lesson times, once a minute. |
 
 - **Blur** (`Backdrop`, `frosted`): only the top bar and the tab bar, never in a row. Android 12 and newer with enough memory; every other phone gets the same bar at 96% solid. No library.

@@ -8,6 +8,7 @@ import store.taleemerp.app.ui.motion.LocalGoBack
 import store.taleemerp.app.ui.teacher.TeacherTab
 import store.taleemerp.app.ui.teacher.TeacherViewModel
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.Tell
 import store.taleemerp.core.designsystem.LocalMessages
 
 /** Screens the owner/admin app shows itself (the rest open "coming to the app"). */
@@ -21,6 +22,7 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
     LaunchedEffect(told) { told?.let { messages?.show(it); vm.money.told.value = null } }
     val openUrl: (String) -> Unit = { url -> runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
     val notice by vm.notice.collectAsStateWithLifecycle()
+    Tell(notice)
     // Back to the screen this one was opened from; with the side menu there is none, so to its usual place.
     val goBack = LocalGoBack.current
     val back = { place: String -> goBack?.invoke() ?: onOpenTab(place) }

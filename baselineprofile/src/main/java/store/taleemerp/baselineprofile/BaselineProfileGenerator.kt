@@ -77,6 +77,19 @@ class BaselineProfileGenerator {
         device.pressBack()
         see("Receipts", null)
 
+        // A question before something is done, and a message above it: the made-up school refuses.
+        see("Expenses", null).click()
+        see("Reject", "expenses").click()
+        see("Reject this expense?", "box")
+        device.findObject(By.clazz("android.widget.EditText")).text = "Not ours"
+        device.waitForIdle()
+        device.findObjects(By.text("Reject")).maxBy { it.visibleBounds.bottom }.click()
+        see("Not in the test school", "message-above-box")
+        see("Cancel", null).click()
+        device.wait(Until.gone(By.text("Reject this expense?")), 5_000)
+        device.pressBack()
+        see("Receipts", null)
+
         tab("More")
         see("Search menu", "more")
         scrollDownTo("Library")

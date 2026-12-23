@@ -696,7 +696,7 @@ private fun ReceiptRow(r: PaymentRow, canReverse: Boolean, c: FeeActions) {
 @Composable
 private fun ReasonDialog(title: String, message: String, confirm: String, error: String?, busy: Boolean, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var reason by rememberSaveable { mutableStateOf("") }
-    ConfirmBox(title, message, confirm, onConfirm = { onConfirm(reason) }, onDismiss = onDismiss, busy = busy) {
+    ConfirmBox(title, message, confirm, onConfirm = { onConfirm(reason) }, onDismiss = onDismiss, busy = busy, enabled = reason.isNotBlank()) {
         TextInput(reason, { reason = it.take(255) }, "Reason *", error = error)
     }
 }

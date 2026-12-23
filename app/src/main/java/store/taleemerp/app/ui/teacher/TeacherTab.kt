@@ -10,6 +10,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import store.taleemerp.app.ui.motion.OpenOver
 import store.taleemerp.app.ui.parent.ScreenFrame
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.Tell
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.CheckData
 import store.taleemerp.core.network.RegisterSheet
@@ -22,6 +23,7 @@ val TEACHER_KEYS = setOf("home", "classes", "attendance", "diary", "homework")
 fun TeacherTab(vm: TeacherViewModel, key: String, name: String?, onOpenTab: (String) -> Unit) {
     val home by vm.home.collectAsStateWithLifecycle()
     val notice by vm.notice.collectAsStateWithLifecycle()
+    Tell(notice)
     val options by vm.options.collectAsStateWithLifecycle()
     val diaryEd by vm.diaryEditor.collectAsStateWithLifecycle()
     val hwEd by vm.homeworkEditor.collectAsStateWithLifecycle()
