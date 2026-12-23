@@ -101,7 +101,7 @@ class BaselineProfileGenerator {
         tap { device.findObjects(By.textStartsWith("Student ")).maxBy { it.visibleBounds.top } }
         see("Received from", "receipt")
         device.pressBack()
-        see("This month", null)
+        see("Receipts", "receipts-again") // the list stands where it was left
         device.pressBack()
         see("Expenses", null)
 
