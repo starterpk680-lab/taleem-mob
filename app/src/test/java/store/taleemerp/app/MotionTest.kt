@@ -373,22 +373,23 @@ class MotionTest {
     /* ------------------------------------------------------------ Payment */
 
     @Test
-    fun the_received_mark_grows_from_the_button() {
+    fun the_page_turns_green_from_the_slide_control_and_nobody_waits_for_it() {
+        var left = 0
         compose.mainClock.autoAdvance = false
         show {
-            CollectFeeScreen(CollectState(done = CollectedReceipt("RCP-000412", 4700.0, 0.0, 1, "Ahmed Raza", "2026-12-12", 0.0, "https://x/receipt.pdf"), doneStudentId = 1), object : FeeActions {}, {}, {})
+            CollectFeeScreen(CollectState(done = CollectedReceipt("RCP-000412", 4700.0, 0.0, 1, "Ahmed Raza", "2026-12-12", 0.0, "https://x/receipt.pdf"), doneStudentId = 1, doneMethod = "Cash"), object : FeeActions {}, {}, { left++ })
         }
-        step(3)
-        val mark = { compose.onNodeWithContentDescription("Payment received").getUnclippedBoundsInRoot() }
-        val low = mark()
-        assertTrue("starts near the bottom: $low", low.top > 300.dp)
-        compose.onNodeWithText("Share receipt").assertIsDisplayed() // nobody waits for the animation
-        step(33) // 0.36 s up, then the tick
-        compose.onRoot().captureRoboImage("screenshots/M04_payment_received.png")
+        step(4)
+        compose.onNodeWithText("Done").performClick()
+        assertEquals("the buttons work from the first moment", 1, left)
+        step(7)
+        compose.onRoot().captureRoboImage("screenshots/M04_payment_received.png") // the green is on its way
+        step(22)
+        compose.onRoot().captureRoboImage("screenshots/M05_payment_tick.png")
         finish()
-        assertTrue("ends at the top: ${mark()}", mark().top < 160.dp)
+        compose.onNodeWithText("Fee received").assertIsDisplayed()
         compose.onNodeWithText(Formats.money(4700.0)).assertIsDisplayed()
-        compose.onNodeWithText("Share receipt").assertIsDisplayed()
+        compose.onNodeWithText("See receipt").assertIsDisplayed()
     }
 }
 

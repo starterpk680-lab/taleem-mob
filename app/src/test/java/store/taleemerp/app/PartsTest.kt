@@ -211,7 +211,7 @@ class PartsTest {
     fun one_slide_asks_once_and_the_control_stays_locked_until_the_answer() {
         var asked = 0
         var sending by mutableStateOf(false)
-        show { SlideToConfirm("Slide to receive", { asked++; sending = true }, sending, reader = false) }
+        show { Column { SlideToConfirm("Slide to receive", { asked++; sending = true }, sending, reader = false) } }
         compose.onNodeWithContentDescription("Slide to receive").performClick()
         compose.waitForIdle()
         assertEquals("a tap only shows what to do", 0, asked)
@@ -232,7 +232,7 @@ class PartsTest {
     @Test
     fun a_slide_that_sends_nothing_comes_back() {
         var asked = 0
-        show { SlideToConfirm("Slide to receive", { asked++ }, sending = false, reader = false) } // the transaction ID is missing
+        show { Column { SlideToConfirm("Slide to receive", { asked++ }, sending = false, reader = false) } } // the transaction ID is missing
         repeat(2) { slide(1f); compose.waitForIdle() }
         assertEquals(2, asked)
     }
@@ -240,7 +240,7 @@ class PartsTest {
     @Test
     fun a_disabled_slide_does_nothing() {
         var asked = 0
-        show { SlideToConfirm("Slide to receive", { asked++ }, sending = false, enabled = false, reader = false) }
+        show { Column { SlideToConfirm("Slide to receive", { asked++ }, sending = false, enabled = false, reader = false) } }
         slide(1f)
         compose.waitForIdle()
         assertEquals(0, asked)
@@ -250,7 +250,7 @@ class PartsTest {
     fun with_a_screen_reader_it_is_an_ordinary_button() {
         var asked = 0
         var sending by mutableStateOf(false)
-        show { SlideToConfirm("Slide to receive", { asked++; sending = true }, sending, button = "Receive", reader = true) }
+        show { Column { SlideToConfirm("Slide to receive", { asked++; sending = true }, sending, button = "Receive", reader = true) } }
         compose.onNodeWithText("Receive").performClick()
         compose.waitForIdle()
         assertEquals(1, asked)
@@ -262,7 +262,7 @@ class PartsTest {
         val manager = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getSystemService(android.view.accessibility.AccessibilityManager::class.java)
         shadowOf(manager).setTouchExplorationEnabled(true)
         try {
-            show { SlideToConfirm("Slide to receive", {}, sending = false, button = "Receive") }
+            show { Column { SlideToConfirm("Slide to receive", {}, sending = false, button = "Receive") } }
             compose.onNodeWithText("Receive").assertIsDisplayed()
         } finally { shadowOf(manager).setTouchExplorationEnabled(false) }
     }

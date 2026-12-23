@@ -421,19 +421,21 @@ fun CountCard(icon: ImageVector, value: String, label: String, modifier: Modifie
  */
 @Composable
 fun DotFigures(figures: List<Triple<PillTone, String, String>>, modifier: Modifier = Modifier, live: Boolean = false) {
+    val large = LocalDensity.current.fontScale > 1.3f
     val one: @Composable (Triple<PillTone, String, String>, Modifier) -> Unit = { (tone, value, name), m ->
         Column(m.semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
             if (live) RollingNumber(value) else Text(value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                tone.dot()?.let { Box(Modifier.size(8.dp).clip(CircleShape).background(it)) }
-                Text(name, Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall.let { if (live) it.titleScaled(1.5f) else it }, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                // Four names in one row leave no room for dots when they are large.
+                if (!(live && large)) tone.dot()?.let { Box(Modifier.size(8.dp).clip(CircleShape).background(it)) }
+                Text(name, Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall.let { if (live) it.titleScaled(1.2f) else it }, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
     }
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
         figures.forEachIndexed { i, f ->
             if (i > 0) Box(Modifier.padding(vertical = 6.dp).width(Dimens.Hairline).fillMaxHeight().background(LocalTaleemColors.current.divider))
-            one(f, Modifier.weight(1f).padding(horizontal = 4.dp))
+            one(f, Modifier.weight(1f).padding(horizontal = 3.dp))
         }
     }
 }
