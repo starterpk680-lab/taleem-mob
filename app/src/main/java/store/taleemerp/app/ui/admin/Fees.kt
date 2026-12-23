@@ -662,7 +662,8 @@ private fun ReceiptRow(r: PaymentRow, canReverse: Boolean, c: FeeActions) {
     var menu by rememberSaveable { mutableStateOf(false) } // stays open when the row is scrolled away and back
     val reversed = r.status == "reversed"
     val amount = remember(r.amount) { Formats.money(r.amount) }
-    val line = remember(r) { listOfNotNull(r.receiptNo, r.method, r.paidOn?.let { Formats.date(it) }).joinToString(" · ") }
+    // No year: the list only ever shows today or this month.
+    val line = remember(r) { listOfNotNull(r.receiptNo, r.method, r.paidOn?.let { Formats.dayMonth(it) }).joinToString(" · ") }
     Column(Modifier.fillMaxWidth().heightIn(min = Dimens.Row).clickable { menu = !menu }.padding(horizontal = 16.dp, vertical = 11.dp), verticalArrangement = Arrangement.Center) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {

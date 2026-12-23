@@ -9,6 +9,7 @@ class FormatsTest {
     fun datesAndMonths() {
         assertEquals("10 Dec 2026", Formats.date("2026-12-10"))
         assertEquals("Thu, 10 Dec", Formats.dayShort("2026-12-10"))
+        assertEquals("10 Dec", Formats.dayMonth("2026-12-10"))
         assertEquals("December 2026", Formats.month("2026-12"))
         assertEquals("2027-01", Formats.shiftMonth("2026-12", 1))
         assertEquals("2026-11", Formats.shiftMonth("2026-12", -1))

@@ -31,6 +31,9 @@ object Formats {
     /** "2026-12-10" → "10 Dec 2026". */
     fun date(ymd: String?): String = ymd?.let { d -> parseDate(d)?.let { fmt("d MMM yyyy").format(it.time) } } ?: ""
 
+    /** "2026-12-10" → "10 Dec", where the year is clear. */
+    fun dayMonth(ymd: String): String = parseDate(ymd)?.let { fmt("d MMM").format(it.time) } ?: ymd
+
     /** "2026-12-10" → "Thu, 10 Dec". */
     fun dayShort(ymd: String): String = parseDate(ymd)?.let { fmt("EEE, d MMM").format(it.time) } ?: ymd
 
