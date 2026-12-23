@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.school
 
+import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,6 +53,7 @@ import store.taleemerp.core.designsystem.SchoolLogo
 import store.taleemerp.core.designsystem.Skeleton
 import store.taleemerp.core.network.School
 
+@Immutable
 data class FindSchoolState(
     val query: String = "",
     val loading: Boolean = false,

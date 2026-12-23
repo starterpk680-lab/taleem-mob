@@ -1,5 +1,6 @@
 package store.taleemerp.core.network
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -19,6 +20,7 @@ data class StaffDay(
 )
 
 /** GET /api/v1/admin/staff-attendance?date= */
+@Immutable
 @Serializable
 data class StaffAttendancePage(
     val date: String,
@@ -68,6 +70,7 @@ data class ResultSummary(
 data class ResultCan(val calculate: Boolean = false, val publish: Boolean = false, val print: Boolean = false, val remarks: Boolean = false)
 
 /** GET /api/v1/admin/exams/{exam}/results?class= */
+@Immutable
 @Serializable
 data class ExamResultsPage(
     val exam: ResultExam,

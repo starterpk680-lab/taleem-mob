@@ -34,7 +34,6 @@ import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.runtime.remember
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.style.TextAlign
@@ -48,7 +47,6 @@ import androidx.compose.ui.unit.sp
 import store.taleemerp.core.designsystem.GroupLabel
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.Tk
-import store.taleemerp.core.designsystem.pressable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -85,23 +83,16 @@ import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.Workspaces
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -142,8 +133,8 @@ import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Wallet
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.IntOffset
 
 fun iconFor(key: String): ImageVector = when (key) {
     // Website pages ("web:<path>") get the icon of their area.
@@ -244,8 +235,11 @@ fun HomeShell(
     val unread by (notifVm?.unread ?: MutableStateFlow(0)).collectAsStateWithLifecycle()
     val request by (openRequests ?: MutableStateFlow<OpenRequest?>(null)).collectAsStateWithLifecycle()
 
-    val items = me?.let { RoleNav.items(it.user.userType, it.user.isOwner, it.permissions, it.school.modules, chat = it.chat.enabled && chatVm != null) }
-        ?: listOf(NavItem("home", "Home", 1, ""), NavItem("profile", "Profile", 1, ""))
+    val items = remember(me, chatVm != null) {
+        me?.let { RoleNav.items(it.user.userType, it.user.isOwner, it.permissions, it.school.modules, chat = it.chat.enabled && chatVm != null) }
+            ?: listOf(NavItem("home", "Home", 1, ""), NavItem("profile", "Profile", 1, ""))
+    }
+    val openable = remember(items) { items.map { it.key }.toSet() }
     if (items.none { it.key == selected }) selected = "home"
     // Website pages open in the browser, already signed in; everything else is an app screen.
     val websiteBase = me?.school?.websiteUrl
@@ -328,7 +322,7 @@ fun HomeShell(
             }
         },
     ) { key, wide ->
-      androidx.compose.runtime.CompositionLocalProvider(LocalUnreadNotifications provides unread, LocalUserRole provides me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) }, LocalUserName provides me?.user?.name, LocalOpenable provides items.map { it.key }.toSet()) {
+      androidx.compose.runtime.CompositionLocalProvider(LocalUnreadNotifications provides unread, LocalUserRole provides me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) }, LocalUserName provides me?.user?.name, LocalOpenable provides openable) {
         val item = items.firstOrNull { it.key == key } ?: items.first()
         val family = me?.user?.userType == "parent" || me?.user?.userType == "student"
         val layout = me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } ?: store.taleemerp.app.navigation.Layout.Parent
@@ -552,14 +546,14 @@ fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, o
                 size
             }
             val labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = labelSize.sp)
-            val x by animateDpAsState(w * index, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "tabPill")
-            // Gliding pill behind the active icon.
-            Box(Modifier.offset(x = x + (w - pillWidth) / 2, y = 9.dp).size(width = pillWidth, height = 30.dp).clip(CircleShape).background(pill))
+            val x = animateDpAsState(w * index, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "tabPill")
+            // Gliding pill behind the active icon (moved while placing, so the bar is not rebuilt on every frame).
+            Box(Modifier.offset { IntOffset((x.value + (w - pillWidth) / 2).roundToPx(), 9.dp.roundToPx()) }.size(width = pillWidth, height = 30.dp).clip(CircleShape).background(pill))
             Row(Modifier.fillMaxSize()) {
                 tabs.forEach { t ->
                     val on = t.key == selected
                     val tint by animateColorAsState(if (on) active else inactive, tween(200), label = "tabTint")
-                    val bump by animateFloatAsState(if (on) 1.08f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), label = "tabBump")
+                    val bump = animateFloatAsState(if (on) 1.08f else 1f, spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium), label = "tabBump")
                     Column(
                         Modifier.weight(1f).fillMaxHeight()
                             .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Tab) { onSelect(t.key) }
@@ -569,7 +563,7 @@ fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, o
                     ) {
                         Box(Modifier.height(30.dp), contentAlignment = Alignment.Center) {
                             Box {
-                                Icon(t.icon, null, tint = tint, modifier = Modifier.size(22.dp).scale(bump))
+                                Icon(t.icon, null, tint = tint, modifier = Modifier.size(22.dp).graphicsLayer { scaleX = bump.value; scaleY = bump.value })
                                 if (t.badge > 0) {
                                     Box(
                                         Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-3).dp).size(9.dp).clip(CircleShape)

@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.teacher
 
+import androidx.compose.runtime.Immutable
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -29,14 +30,19 @@ import store.taleemerp.core.network.TeacherHomework
 import store.taleemerp.core.network.TeacherOptions
 import store.taleemerp.core.util.Formats
 import java.io.File
+import store.taleemerp.app.ui.parent.Paging
+import store.taleemerp.app.ui.parent.plusNew
 
 /** Something being saved: shows progress and errors; the key makes retries safe and changes when the content changes. */
 data class SaveState(val saving: Boolean = false, val error: String? = null, val key: String = SubmissionDrafts.newKey())
 
+@Immutable
 data class DiaryEditor(val draft: DiaryDraft, val photos: List<ApiWriter.Upload> = emptyList(), val busy: Boolean = false, val save: SaveState = SaveState())
 
+@Immutable
 data class HomeworkEditor(val draft: HomeworkDraft, val files: List<ApiWriter.Upload> = emptyList(), val busy: Boolean = false, val save: SaveState = SaveState())
 
+@Immutable
 data class ReviewUi(val student: CheckStudent, val feedback: String = "", val save: SaveState = SaveState())
 
 /** Statuses a register can hold, in the order buttons show them. */
@@ -159,33 +165,33 @@ class TeacherViewModel(
     /* ------------------------------------------------------------ Diary */
 
     val diary = MutableStateFlow(Resource<List<TeacherDiary>>())
-    val diaryMore = MutableStateFlow(false)
+    val diaryPaging = MutableStateFlow(Paging(more = false))
     private var diaryNext: Long? = null
     val diaryEditor = MutableStateFlow<DiaryEditor?>(null)
 
     fun loadDiary() {
         jobs["diary"]?.cancel()
+        jobs["diary-more"]?.cancel()
         jobs["diary"] = viewModelScope.launch {
             repo.diary().collect { r ->
                 diary.value = Resource(r.data?.data, r.loading, r.error, r.savedAt, r.fromCache)
-                r.data?.let { diaryNext = it.nextBeforeId; diaryMore.value = it.nextBeforeId != null }
+                r.data?.let { diaryNext = it.nextBeforeId; diaryPaging.value = Paging(more = it.nextBeforeId != null, loading = r.loading) }
             }
         }
     }
 
     fun moreDiary() {
         val before = diaryNext ?: return
-        diaryNext = null
-        diaryMore.value = false
-        viewModelScope.launch {
+        if (diaryPaging.value.loading) return
+        diaryPaging.value = Paging(more = true, loading = true)
+        jobs["diary-more"] = viewModelScope.launch {
             repo.diary(before).collect { r ->
                 if (r.loading) return@collect
-                r.data?.let { page ->
-                    val have = diary.value.data.orEmpty()
-                    diary.value = diary.value.copy(data = have + page.data.filter { n -> have.none { it.id == n.id } })
-                    diaryNext = page.nextBeforeId
-                    diaryMore.value = page.nextBeforeId != null
-                }
+                val page = r.data
+                if (page == null) { diaryPaging.value = Paging(more = true, failed = true); return@collect }
+                diary.value = diary.value.copy(data = diary.value.data.orEmpty().plusNew(page.data) { it.id })
+                diaryNext = page.nextBeforeId
+                diaryPaging.value = Paging(more = page.nextBeforeId != null)
             }
         }
     }
@@ -214,7 +220,7 @@ class TeacherViewModel(
     fun addDiaryCamera(f: File) = addTo(diaryEditor, listOf(suspend { files!!.cameraPhoto(f) }), 3, { it.photos }, { e, l -> e.copy(photos = l, busy = false) }, { e, b -> e.copy(busy = b) }) { e, err -> e.copy(busy = false, save = e.save.copy(error = err)) }
 
     fun removeDiaryPhoto(p: ApiWriter.Upload) {
-        p.file.delete()
+        store.taleemerp.app.Discard.file(p.file)
         diaryEditor.value = diaryEditor.value?.let { it.copy(photos = it.photos - p, save = SaveState()) }
     }
 
@@ -297,7 +303,7 @@ class TeacherViewModel(
     fun addHomeworkPdf(uri: Uri) = addTo(homeworkEditor, listOf(suspend { files!!.pdf(uri) }), 3, { it.files }, { e, l -> e.copy(files = l, busy = false) }, { e, b -> e.copy(busy = b) }) { e, err -> e.copy(busy = false, save = e.save.copy(error = err)) }
 
     fun removeHomeworkFile(f: ApiWriter.Upload) {
-        f.file.delete()
+        store.taleemerp.app.Discard.file(f.file)
         homeworkEditor.value = homeworkEditor.value?.let { it.copy(files = it.files - f, save = SaveState()) }
     }
 

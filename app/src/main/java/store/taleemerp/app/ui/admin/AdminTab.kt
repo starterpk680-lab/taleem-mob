@@ -30,11 +30,11 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
             val cls by vm.classFilter.collectAsStateWithLifecycle()
             val classes by vm.classes.collectAsStateWithLifecycle()
             val total by vm.studentsTotal.collectAsStateWithLifecycle()
-            val more by vm.studentsMore.collectAsStateWithLifecycle()
+            val paging by vm.studentsPaging.collectAsStateWithLifecycle()
             val open by vm.profileFor.collectAsStateWithLifecycle()
             val profile by vm.profile.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { if (vm.students.value.data == null) vm.search() }
-            StudentsScreen(res, q, cls, classes, total, more, { vm.search(q = it, debounce = true) }, { vm.search(classId = it) }, { vm.search() }, vm::moreStudents, vm::openStudent, onAdmit = if (canAdmit) ({ onOpenTab("admit") }) else null)
+            StudentsScreen(res, q, cls, classes, total, paging.more, { vm.search(q = it, debounce = true) }, { vm.search(classId = it) }, { vm.search() }, vm::moreStudents, vm::openStudent, onAdmit = if (canAdmit) ({ onOpenTab("admit") }) else null, paging = paging)
             if (open != null) StudentProfileSheet(profile, schoolName) { vm.openStudent(null) }
         }
         "staff-attendance" -> {

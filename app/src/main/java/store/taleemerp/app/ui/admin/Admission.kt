@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.admin
 
+import androidx.compose.runtime.Immutable
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -71,6 +72,7 @@ import java.io.File
 data class FeeLine(val headId: Long, val name: String, val monthly: Boolean, val charge: Boolean, val amount: String)
 
 /** What the person has typed so far. */
+@Immutable
 data class AdmissionDraft(
     val name: String = "",
     val gender: String = "male",
@@ -114,6 +116,7 @@ data class AdmissionDraft(
     }
 }
 
+@Immutable
 data class AdmissionState(
     val form: Resource<AdmissionForm> = Resource(),
     val draft: AdmissionDraft = AdmissionDraft(),
@@ -321,7 +324,7 @@ private fun PhotoPicker(photo: ApiWriter.Upload?, required: Boolean, error: Stri
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val path = cameraPath
         cameraPath = null
-        if (path != null) { if (ok) onCamera(File(path)) else File(path).delete() }
+        if (path != null) { if (ok) onCamera(File(path)) else store.taleemerp.app.Discard.file(File(path)) }
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> uri?.let(onGallery) }
     val c = LocalTaleemColors.current

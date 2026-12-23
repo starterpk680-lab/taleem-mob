@@ -1,7 +1,9 @@
 package store.taleemerp.core.data
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.MediaType
@@ -73,12 +75,16 @@ class SubmissionUploader(
             .post(ProgressBody(form.build(), onProgress))
             .build()
         val response = client.newCall(request).await()
-        response.use { res ->
-            val text = res.body?.string().orEmpty()
-            if (!res.isSuccessful) throw ApiError.fromHttp(res.code, text)
-            onProgress(1f)
-            return ApiClient.json.decodeFromString(SubmissionResponse.serializer(), text).submission
+        // The answer is read and parsed off the main thread; progress is still reported on the caller's.
+        val sent = withContext(Dispatchers.IO) {
+            response.use { res ->
+                val text = res.body?.string().orEmpty()
+                if (!res.isSuccessful) throw ApiError.fromHttp(res.code, text)
+                ApiClient.json.decodeFromString(SubmissionResponse.serializer(), text).submission
+            }
         }
+        onProgress(1f)
+        return sent
     }
 
     private suspend fun Call.await(): Response = suspendCancellableCoroutine { cont ->

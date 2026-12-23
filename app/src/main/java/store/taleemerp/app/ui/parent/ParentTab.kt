@@ -27,7 +27,10 @@ fun ParentTab(vm: ParentViewModel, key: String, wide: Boolean, onOpenTab: (Strin
 
     when (key) {
         "home" -> ParentHome(vm.summary.collectAsStateWithLifecycle().value, wide, refresh, onOpenTab, vm::open, header)
-        "diary" -> DiaryScreen(vm.diary.collectAsStateWithLifecycle().value, vm.diaryNext.collectAsStateWithLifecycle().value != null, refresh, vm::loadMoreDiary, vm::open, header)
+        "diary" -> {
+            val paging by vm.diaryPaging.collectAsStateWithLifecycle()
+            DiaryScreen(vm.diary.collectAsStateWithLifecycle().value, paging.more, refresh, vm::loadMoreDiary, vm::open, header, paging)
+        }
         "homework" -> {
             LaunchedEffect(Unit) { vm.refreshPending() }
             HomeworkScreen(vm.homework.collectAsStateWithLifecycle().value, refresh, vm::open, header, vm.pendingDrafts.collectAsStateWithLifecycle().value, vm::startHandIn, vm.waiting.collectAsStateWithLifecycle().value)

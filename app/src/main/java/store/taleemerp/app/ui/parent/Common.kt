@@ -41,11 +41,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.ErrorNote
@@ -54,6 +52,7 @@ import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.Skeleton
 import store.taleemerp.core.designsystem.Avatar
 import store.taleemerp.core.designsystem.Pill
+import store.taleemerp.core.designsystem.RoundPhoto
 import store.taleemerp.core.designsystem.PillTone
 import store.taleemerp.core.designsystem.TCard
 import androidx.compose.foundation.border
@@ -175,7 +174,7 @@ private fun ChildPill(c: Child, selected: Boolean, onClick: () -> Unit) {
 @Composable
 fun ChildAvatar(c: Child, size: Int) {
     if (c.photoUrl != null) {
-        AsyncImage(model = c.photoUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(size.dp).clip(CircleShape))
+        RoundPhoto(c.photoUrl!!, size.dp)
     } else {
         InitialsAvatar(c.name, size = size.dp)
     }

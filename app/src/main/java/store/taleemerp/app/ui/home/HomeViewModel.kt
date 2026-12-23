@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.home
 
+import androidx.compose.runtime.Immutable
 import store.taleemerp.app.ui.web.clearWebSession
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,6 +19,7 @@ import store.taleemerp.core.network.ApiError
 import store.taleemerp.core.network.Device
 import store.taleemerp.core.util.NetworkMonitor
 
+@Immutable
 data class HomeUi(
     val refreshing: Boolean = false,
     val error: String? = null,

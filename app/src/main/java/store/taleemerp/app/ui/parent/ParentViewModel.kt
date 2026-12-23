@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.parent
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -39,7 +40,6 @@ import store.taleemerp.core.network.DiaryItem
 import store.taleemerp.core.network.ExamResult
 import store.taleemerp.core.network.FeesPage
 import store.taleemerp.core.network.HomeworkPage
-import store.taleemerp.core.network.ListOf
 import store.taleemerp.core.network.NoticeItem
 import store.taleemerp.core.network.Period
 import store.taleemerp.core.network.PortalSummary
@@ -77,7 +77,8 @@ class ParentViewModel(
 
     val summary = MutableStateFlow(Resource<PortalSummary>())
     val diary = MutableStateFlow(Resource<List<DiaryItem>>())
-    val diaryNext = MutableStateFlow<String?>(null)
+    val diaryPaging = MutableStateFlow(Paging(more = false))
+    private var diaryNext: String? = null
     val homework = MutableStateFlow(Resource<HomeworkPage>())
     val attendance = MutableStateFlow(Resource<AttendanceMonth>())
     val month = MutableStateFlow(Formats.thisMonth())
@@ -90,10 +91,10 @@ class ParentViewModel(
     private val jobs = mutableMapOf<String, Job>()
     private var loadedFor = mutableMapOf<String, Long?>()
 
-    private fun <T, R> run(key: String, flow: Flow<Resource<T>>, target: MutableStateFlow<Resource<R>>, map: (T) -> R) {
+    private fun <T, R> run(key: String, flow: Flow<Resource<T>>, target: MutableStateFlow<Resource<R>>, after: (Resource<T>) -> Unit = {}, map: (T) -> R) {
         jobs[key]?.cancel()
         jobs[key] = viewModelScope.launch {
-            flow.collect { r -> target.value = Resource(r.data?.let(map), r.loading, r.error, r.savedAt, r.fromCache) }
+            flow.collect { r -> target.value = Resource(r.data?.let(map), r.loading, r.error, r.savedAt, r.fromCache); after(r) }
         }
     }
 
@@ -105,7 +106,10 @@ class ParentViewModel(
         if (screen != "notices" && child == null) return
         when (screen) {
             "home" -> run(screen, repo.summary(child!!), summary) { it }
-            "diary" -> run(screen, repo.diary(child!!), diary) { p -> diaryNext.value = p.nextBefore; p.data }
+            "diary" -> {
+                jobs["diary-more"]?.cancel() // older entries of another child must not land in this list
+                run(screen, repo.diary(child!!), diary, after = { r -> r.data?.let { diaryNext = it.nextBefore; diaryPaging.value = Paging(more = it.nextBefore != null, loading = r.loading) } }) { it.data }
+            }
             "homework" -> run(screen, repo.homework(child!!), homework) { it }
             "attendance" -> run(screen, repo.attendance(child!!, month.value), attendance) { it }
             "results" -> run(screen, repo.results(child!!), results) { it.data }
@@ -118,15 +122,18 @@ class ParentViewModel(
     /** Older diary entries (pages of 30). */
     fun loadMoreDiary() {
         val child = childId.value ?: return
-        val before = diaryNext.value ?: return
-        diaryNext.value = null
+        val before = diaryNext ?: return
+        if (diaryPaging.value.loading) return
+        diaryPaging.value = Paging(more = true, loading = true)
         jobs["diary-more"]?.cancel()
         jobs["diary-more"] = viewModelScope.launch {
             repo.diary(child, before).collect { r ->
-                r.data?.takeIf { !r.loading }?.let { page ->
-                    diary.value = diary.value.copy(data = diary.value.data.orEmpty() + page.data.filter { n -> diary.value.data.orEmpty().none { it.id == n.id } })
-                    diaryNext.value = page.nextBefore
-                }
+                if (r.loading) return@collect
+                val page = r.data
+                if (page == null) { diaryPaging.value = Paging(more = true, failed = true); return@collect }
+                diary.value = diary.value.copy(data = diary.value.data.orEmpty().plusNew(page.data) { it.id })
+                diaryNext = page.nextBefore
+                diaryPaging.value = Paging(more = page.nextBefore != null)
             }
         }
     }
@@ -309,6 +316,7 @@ class ParentViewModel(
 }
 
 /** State of the hand-in sheet. */
+@Immutable
 data class HandInUi(
     val homework: HomeworkItem,
     val draft: SubmissionDraft,

@@ -1,5 +1,6 @@
 package store.taleemerp.core.network
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -58,6 +59,7 @@ data class Period(
     val room: String? = null,
 )
 
+@Immutable
 @Serializable
 data class HomeworkItem(
     val id: Long,
@@ -84,6 +86,7 @@ data class HomeworkItem(
 }
 
 /** A hand-in as the teacher sees it: submitted, resubmitted, returned or completed. */
+@Immutable
 @Serializable
 data class Submission(
     val id: Long,
@@ -99,6 +102,7 @@ data class Submission(
 @Serializable
 data class SubmissionResponse(val submission: Submission)
 
+@Immutable
 @Serializable
 data class DiaryItem(
     val id: Long,
@@ -120,6 +124,7 @@ data class NoticeItem(
     val attachment: Attachment? = null,
 )
 
+@Immutable
 @Serializable
 data class PortalSummary(
     val child: SummaryChild,
@@ -133,9 +138,11 @@ data class PortalSummary(
     val notices: List<NoticeItem> = emptyList(),
 )
 
+@Immutable
 @Serializable
 data class DiaryPage(val data: List<DiaryItem> = emptyList(), @SerialName("next_before") val nextBefore: String? = null)
 
+@Immutable
 @Serializable
 data class HomeworkPage(val today: String, val upcoming: List<HomeworkItem> = emptyList(), val past: List<HomeworkItem> = emptyList())
 
@@ -145,6 +152,7 @@ data class DayMark(val status: String, val remark: String? = null)
 @Serializable
 data class MissedPeriod(val date: String, val period: String? = null, val subject: String? = null)
 
+@Immutable
 @Serializable
 data class AttendanceMonth(
     val month: String,
@@ -167,6 +175,7 @@ data class SubjectMark(
     val entered: Boolean = true,
 )
 
+@Immutable
 @Serializable
 data class ExamResult(
     @SerialName("exam_id") val examId: Long,
@@ -187,6 +196,7 @@ data class ExamResult(
 @Serializable
 data class InvoiceLine(val name: String, val amount: Double = 0.0)
 
+@Immutable
 @Serializable
 data class Invoice(
     val id: Long,
@@ -204,8 +214,10 @@ data class Invoice(
 @Serializable
 data class Receipt(val group: String, @SerialName("receipt_no") val receiptNo: String, @SerialName("paid_on") val paidOn: String? = null, val amount: Double = 0.0, val method: String? = null)
 
+@Immutable
 @Serializable
 data class FeesPage(val totals: FeeTotals = FeeTotals(), val invoices: List<Invoice> = emptyList(), val receipts: List<Receipt> = emptyList())
 
+@Immutable
 @Serializable
 data class ListOf<T>(val data: List<T> = emptyList())

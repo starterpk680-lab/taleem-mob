@@ -55,9 +55,9 @@ fun TeacherTab(vm: TeacherViewModel, key: String, name: String?, onOpenTab: (Str
         }
         "diary" -> {
             val list by vm.diary.collectAsStateWithLifecycle()
-            val more by vm.diaryMore.collectAsStateWithLifecycle()
+            val paging by vm.diaryPaging.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.loadDiary(); vm.loadOptions() }
-            TeacherDiaryScreen(list, more, home.data?.can?.diary ?: true, notice, vm::loadDiary, vm::moreDiary, vm::newDiary, vm::editDiary, vm::deleteDiary, vm::open)
+            TeacherDiaryScreen(list, paging.more, home.data?.can?.diary ?: true, notice, vm::loadDiary, vm::moreDiary, vm::newDiary, vm::editDiary, vm::deleteDiary, vm::open, paging)
         }
         "homework" -> {
             val list by vm.homework.collectAsStateWithLifecycle()

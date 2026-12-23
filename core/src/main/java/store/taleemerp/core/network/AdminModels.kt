@@ -1,5 +1,6 @@
 package store.taleemerp.core.network
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -24,6 +25,7 @@ data class AdminStats(
     val staff: Int? = null,
 )
 
+@Immutable
 @Serializable
 data class AttendanceToday(
     val sections: Int = 0,
@@ -71,6 +73,7 @@ data class StudentRow(
     val photo: String? = null,
 )
 
+@Immutable
 @Serializable
 data class StudentsPage(
     val data: List<StudentRow> = emptyList(),
@@ -94,6 +97,7 @@ data class OpenInvoice(
     val overdue: Boolean = false,
 )
 
+@Immutable
 @Serializable
 data class StudentProfile(
     val id: Long,
@@ -143,9 +147,11 @@ data class OverdueFamily(
     val phone: String? = null,
 )
 
+@Immutable
 @Serializable
 data class FeesBoard(val summary: FeesSummary? = null, val today: List<TodayReceipt> = emptyList(), val overdue: List<OverdueFamily> = emptyList())
 
+@Immutable
 @Serializable
 data class AdminNotice(
     val id: Long,
@@ -165,6 +171,7 @@ data class AdminNotice(
 @Serializable
 data class NoticeCan(val create: Boolean = false, val delete: Boolean = false)
 
+@Immutable
 @Serializable
 data class NoticesBoard(
     val data: List<AdminNotice> = emptyList(),
@@ -182,6 +189,7 @@ data class AdmissionSession(val id: Long, val name: String)
 @Serializable
 data class AdmissionSection(val id: Long, val name: String, val capacity: Int? = null)
 
+@Immutable
 @Serializable
 data class AdmissionClass(val id: Long, val name: String, val sections: List<AdmissionSection> = emptyList())
 
@@ -198,6 +206,7 @@ data class AdmissionSettings(
 data class AdmissionUsage(val used: Int = 0, val limit: Int? = null)
 
 /** The website's admission form options (GET /api/v1/admin/students/new). */
+@Immutable
 @Serializable
 data class AdmissionForm(
     val session: AdmissionSession? = null,

@@ -1,5 +1,6 @@
 package store.taleemerp.core.data
 
+import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,7 @@ data class OutboxFile(val path: String, val name: String, val mime: String)
  * phone and sent later with the same Idempotency-Key, so the school never
  * gets it twice, even if the first try did arrive.
  */
+@Immutable
 @Serializable
 data class OutboxItem(
     val id: String = UUID.randomUUID().toString(),
@@ -44,6 +46,7 @@ data class OutboxItem(
 )
 
 /** What a screen hands over when saving: the request exactly as it would be sent now. */
+@Immutable
 data class OutboxRequest(
     val method: String,
     val path: String,

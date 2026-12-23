@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.chat
 
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
@@ -7,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import store.taleemerp.app.ui.parent.plusNew
 import store.taleemerp.core.data.ChatRepository
 import store.taleemerp.core.data.OfflineSaver
 import store.taleemerp.core.data.SaveOutcome
@@ -16,6 +18,7 @@ import store.taleemerp.core.network.ChatContact
 import store.taleemerp.core.network.ChatMessage
 import store.taleemerp.core.network.ChatThread
 
+@Immutable
 data class ChatListUi(
     val threads: List<ChatThread> = emptyList(),
     val loading: Boolean = true,
@@ -32,6 +35,7 @@ data class ChatListUi(
 /** A message typed without signal: kept on the phone and sent by itself later. */
 data class PendingMessage(val key: String, val body: String)
 
+@Immutable
 data class ConversationUi(
     val id: Long,
     val thread: ChatThread? = null,
@@ -44,6 +48,7 @@ data class ConversationUi(
     val pending: List<PendingMessage> = emptyList(),
 )
 
+@Immutable
 data class NewChatUi(val query: String = "", val contacts: List<ChatContact>? = null, val error: String? = null, val busy: Boolean = false)
 
 class ChatViewModel(private val repo: ChatRepository, private val saver: OfflineSaver? = null) : ViewModel() {
@@ -125,7 +130,7 @@ class ChatViewModel(private val repo: ChatRepository, private val saver: Offline
                 repo.thread(id, after = last).onSuccess { p ->
                     if (p.messages.isNotEmpty()) {
                         conversation.value = conversation.value?.takeIf { it.id == id }?.let { cur ->
-                            cur.copy(messages = cur.messages + p.messages.filter { n -> cur.messages.none { it.id == n.id } }, thread = p.thread)
+                            cur.copy(messages = cur.messages.plusNew(p.messages) { it.id }, thread = p.thread)
                         }
                     }
                 }
@@ -144,7 +149,7 @@ class ChatViewModel(private val repo: ChatRepository, private val saver: Offline
         val first = c.messages.firstOrNull()?.id ?: return
         viewModelScope.launch {
             repo.thread(c.id, before = first).onSuccess { p ->
-                conversation.value = conversation.value?.takeIf { it.id == c.id }?.let { it.copy(messages = p.messages + it.messages, hasOlder = p.hasOlder) }
+                conversation.value = conversation.value?.takeIf { it.id == c.id }?.let { it.copy(messages = p.messages.plusNew(it.messages) { m -> m.id }, hasOlder = p.hasOlder) }
             }
         }
     }
@@ -166,7 +171,8 @@ class ChatViewModel(private val repo: ChatRepository, private val saver: Offline
                 ?: repo.send(req, key).fold({ SaveOutcome.Sent(it) }, { SaveOutcome.Failed(it) })
             conversation.value = conversation.value?.takeIf { it.id == c.id }?.let { cur ->
                 when (outcome) {
-                    is SaveOutcome.Sent -> cur.copy(sending = false, draft = "", messages = cur.messages + outcome.value.message)
+                    // The 5-second check may have brought this message already; the same row twice would stop the app.
+                    is SaveOutcome.Sent -> cur.copy(sending = false, draft = "", messages = cur.messages.plusNew(listOf(outcome.value.message)) { it.id })
                     SaveOutcome.Queued -> cur.copy(sending = false, draft = "", pending = cur.pending + PendingMessage(key, body))
                     is SaveOutcome.Failed -> cur.copy(sending = false, error = outcome.error.message)
                 }

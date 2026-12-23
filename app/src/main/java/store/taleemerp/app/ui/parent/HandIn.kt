@@ -130,7 +130,7 @@ fun HandInHost(vm: ParentViewModel) {
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val path = cameraPath
         cameraPath = null
-        if (path != null) { if (ok) vm.addCameraPhoto(File(path)) else File(path).delete() }
+        if (path != null) { if (ok) vm.addCameraPhoto(File(path)) else store.taleemerp.app.Discard.file(File(path)) }
     }
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(5)) { uris -> vm.addPhotos(uris) }
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? -> uri?.let(vm::addPdf) }

@@ -9,10 +9,20 @@ import java.util.TimeZone
 /**
  * Dates and money as people in Pakistan read them. Uses java.util/java.text
  * on purpose: java.time needs Android 8+, and the app supports Android 6.
+ *
+ * Making a formatter is slow on Android (it loads the phone's language data), so each one is made
+ * once per thread and used again. They are not safe to share between threads, hence [ThreadLocal].
  */
 object Formats {
     private val tz: TimeZone = TimeZone.getTimeZone("Asia/Karachi")
-    private fun fmt(p: String) = SimpleDateFormat(p, Locale.ENGLISH).apply { timeZone = tz }
+    private val dates = object : ThreadLocal<HashMap<String, SimpleDateFormat>>() {
+        override fun initialValue() = HashMap<String, SimpleDateFormat>()
+    }
+    private val amounts = object : ThreadLocal<NumberFormat>() {
+        override fun initialValue(): NumberFormat = NumberFormat.getNumberInstance(Locale("en", "PK")).apply { minimumFractionDigits = 0 }
+    }
+
+    private fun fmt(p: String): SimpleDateFormat = dates.get()!!.getOrPut(p) { SimpleDateFormat(p, Locale.ENGLISH).apply { timeZone = tz } }
 
     fun parseDate(ymd: String): Calendar? = runCatching {
         Calendar.getInstance(tz, Locale.ENGLISH).apply { time = fmt("yyyy-MM-dd").parse(ymd.take(10))!! }
@@ -73,10 +83,8 @@ object Formats {
 
     /** 3750.0 → "Rs 3,750"; keeps paisa only when present. */
     fun money(amount: Double): String {
-        val nf = NumberFormat.getNumberInstance(Locale("en", "PK")).apply {
-            maximumFractionDigits = if (amount % 1.0 == 0.0) 0 else 2
-            minimumFractionDigits = 0
-        }
+        val nf = amounts.get()!!
+        nf.maximumFractionDigits = if (amount % 1.0 == 0.0) 0 else 2
         return "Rs " + nf.format(amount)
     }
 
@@ -97,11 +105,15 @@ object Formats {
         else -> "Good evening"
     }
 
+    private val utc = object : ThreadLocal<SimpleDateFormat>() {
+        override fun initialValue() = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.ENGLISH).apply { timeZone = TimeZone.getTimeZone("UTC") }
+    }
+
     /** Server time like 2026-12-10T10:00:00+00:00 (or …Z) to milliseconds. Works on Android 6 (no java.time). */
     fun isoMillis(iso: String?): Long? {
         if (iso == null || iso.length < 19) return null
         return runCatching {
-            val base = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.ENGLISH).apply { timeZone = TimeZone.getTimeZone("UTC") }.parse(iso.substring(0, 19))!!.time
+            val base = utc.get()!!.parse(iso.substring(0, 19))!!.time
             val rest = iso.substring(19).substringAfter('.', iso.substring(19)).trimStart('0', '1', '2', '3', '4', '5', '6', '7', '8', '9')
             val offset = when {
                 rest.isEmpty() || rest == "Z" -> 0L

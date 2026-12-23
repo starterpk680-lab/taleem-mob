@@ -18,7 +18,7 @@ import java.io.File
  * permission is needed.
  */
 class HandInFiles(private val context: Context, private val drafts: SubmissionDrafts) {
-    private val cameraDir = File(context.cacheDir, "camera").apply { mkdirs() }
+    private val cameraDir by lazy { File(context.cacheDir, "camera").apply { mkdirs() } } // made on first use, not while the app starts
 
     /** Where the camera app should save the next photo, and the address to give it. */
     fun newCameraTarget(): Pair<File, Uri> {

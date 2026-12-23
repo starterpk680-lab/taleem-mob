@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.login
 
+import androidx.compose.runtime.Immutable
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
@@ -46,22 +47,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Badge
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -90,12 +86,12 @@ import store.taleemerp.core.data.SignInOutcome
 import store.taleemerp.core.network.SchoolChoice
 import androidx.compose.ui.text.withStyle
 import store.taleemerp.core.designsystem.ErrorNote
-import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.SchoolLogo
 import store.taleemerp.core.network.ApiError
 import store.taleemerp.core.network.School
 import store.taleemerp.core.util.LoginInput
 
+@Immutable
 data class LoginState(
     val login: String = "",
     val password: String = "",

@@ -68,10 +68,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
+import store.taleemerp.app.ui.parent.LazyScreenFrame
 import store.taleemerp.app.ui.parent.NothingHere
-import store.taleemerp.app.ui.parent.ScreenFrame
 import store.taleemerp.app.ui.parent.SectionTitle
 import store.taleemerp.app.ui.parent.Tone
+import store.taleemerp.app.ui.parent.cardRows
+import store.taleemerp.app.ui.parent.part
+import store.taleemerp.app.ui.parent.parts
 import store.taleemerp.app.ui.teacher.NoticeStrip
 import store.taleemerp.core.data.MarkEntry
 import store.taleemerp.core.data.Resource
@@ -87,7 +90,9 @@ import store.taleemerp.core.network.LeaveItem
 import store.taleemerp.core.network.LeavePage
 import store.taleemerp.core.network.LibraryPage
 import store.taleemerp.core.network.MarksSheet
+import store.taleemerp.core.network.MarksStudent
 import store.taleemerp.core.network.PeriodSheet
+import store.taleemerp.core.network.PeriodStudent
 import store.taleemerp.core.network.ReportPage
 import store.taleemerp.core.network.ReportsIndex
 import store.taleemerp.core.network.TeacherExams
@@ -117,14 +122,16 @@ private fun BackRow(title: String, sub: String?, onBack: () -> Unit) {
 
 @Composable
 fun TeacherMarksScreen(res: Resource<TeacherExams>, notice: String?, onRefresh: () -> Unit, onOpen: (Long, Long) -> Unit) {
-    ScreenFrame(res, onRefresh, header = { NoticeStrip(notice) }, empty = { it.exams.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, header = { NoticeStrip(notice) }, empty = { it.exams.isEmpty() }, emptyContent = {
         NothingHere(Icons.Outlined.WorkspacePremium, "No papers to mark", "Exam papers of the subjects you teach appear here.")
     }) { d ->
-        Text("Marks", style = MaterialTheme.typography.headlineSmall)
-        d.exams.forEach { e ->
-            SectionTitle(e.name) { if (e.published) Chip("Published", Tone.Muted) }
-            if (e.from != null) Text(range(e.from, e.to), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            e.papers.forEach { p ->
+        part("title") { Text("Marks", style = MaterialTheme.typography.headlineSmall) }
+        d.exams.forEachIndexed { x, e ->
+            part("exam:$x", contentType = "exam") {
+                SectionTitle(e.name) { if (e.published) Chip("Published", Tone.Muted) }
+                if (e.from != null) Text(range(e.from, e.to), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            parts(e.papers, "paper:$x", { it.id }, contentType = "paper") { p ->
                 InfoCard(onClick = { onOpen(e.id, p.id) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -143,51 +150,59 @@ fun TeacherMarksScreen(res: Resource<TeacherExams>, notice: String?, onRefresh: 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun MarksEntryScreen(res: Resource<MarksSheet>, ui: MarksUi, notice: String?, onBack: () -> Unit, onRefresh: () -> Unit, onMark: (Long, String) -> Unit, onAbsent: (Long, Boolean) -> Unit, onSave: () -> Unit) {
-    ScreenFrame(res, onRefresh, header = {
+    LazyScreenFrame(res, onRefresh, header = {
         BackRow(res.data?.let { listOfNotNull(it.paper.className, it.paper.subject).joinToString(" · ") } ?: "Marks", res.data?.exam?.name, onBack)
         NoticeStrip(notice)
     }) { d ->
         val locked = d.exam.published
-        Text(
+        part("about") { Text(
             if (locked) "Results are published, so marks are locked. Ask the office to unpublish to change them."
             else "Out of ${Formats.number(d.paper.totalMarks)}" + (d.paper.passMarks?.let { " · pass ${Formats.number(it)}" } ?: "") + ". Leave blank if not checked yet.",
             style = MaterialTheme.typography.bodyMedium, color = if (locked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        InfoCard {
-            d.students.forEachIndexed { i, s ->
-                if (i > 0) HorizontalDivider()
-                val e: MarkEntry? = ui.edits[s.id]
-                val absent = e?.absent ?: s.isAbsent
-                var text by rememberSaveable(s.id, ui.paper) { mutableStateOf(s.marks?.let { Formats.number(it) }.orEmpty()) }
-                // Name on its own line (never squeezed, even with large text); marks and Absent below.
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                    listOfNotNull(s.rollNo?.let { "Roll $it" }, s.section?.let { "Section $it" }).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
-                        Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    // Wraps as whole pieces on narrow screens (never splits "Absent").
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
-                            value = if (absent) "" else text,
-                            onValueChange = { v -> text = v; onMark(s.id, v) },
-                            enabled = !locked && !absent, singleLine = true, placeholder = { Text(if (absent) "A" else "–") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                            textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
-                            modifier = Modifier.widthIn(min = 88.dp, max = 120.dp).semantics { contentDescription = "Marks for ${s.name}" },
-                        )
-                        Text("/ ${Formats.number(d.paper.totalMarks)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, softWrap = false)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = absent, enabled = !locked, onCheckedChange = { onAbsent(s.id, it); if (!it) text = "" })
-                            Text("Absent", style = MaterialTheme.typography.labelLarge, softWrap = false, maxLines = 1)
-                        }
-                    }
-                }
+        ) }
+        val outOf = "/ ${Formats.number(d.paper.totalMarks)}"
+        if (d.students.isEmpty()) part("none") { InfoCard {} }
+        // The paper is part of the key, so what was typed for one paper never shows up in another.
+        cardRows(d.students, "mark:${ui.paper}", { it.id }, contentType = "mark") { s ->
+            MarkRow(s, ui.edits[s.id], locked, outOf, { onMark(s.id, it) }) { onAbsent(s.id, it) }
+        }
+        part("save") {
+            ui.save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            if (ui.save.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (!locked) Button(onClick = onSave, enabled = ui.edits.isNotEmpty() && !ui.save.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                Text(if (ui.edits.isEmpty()) "No changes" else "Save ${ui.edits.size} ${if (ui.edits.size == 1) "mark" else "marks"}")
             }
         }
-        ui.save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        if (ui.save.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (!locked) Button(onClick = onSave, enabled = ui.edits.isNotEmpty() && !ui.save.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-            Text(if (ui.edits.isEmpty()) "No changes" else "Save ${ui.edits.size} ${if (ui.edits.size == 1) "mark" else "marks"}")
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MarkRow(s: MarksStudent, e: MarkEntry?, locked: Boolean, outOf: String, onMark: (String) -> Unit, onAbsent: (Boolean) -> Unit) {
+    val absent = e?.absent ?: s.isAbsent
+    // Saved with the row, so a typed mark is still there after scrolling away and back.
+    var text by rememberSaveable { mutableStateOf(s.marks?.let { Formats.number(it) }.orEmpty()) }
+    // Name on its own line (never squeezed, even with large text); marks and Absent below.
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+        listOfNotNull(s.rollNo?.let { "Roll $it" }, s.section?.let { "Section $it" }).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
+            Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        // Wraps as whole pieces on narrow screens (never splits "Absent").
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            OutlinedTextField(
+                value = if (absent) "" else text,
+                onValueChange = { v -> text = v; onMark(v) },
+                enabled = !locked && !absent, singleLine = true, placeholder = { Text(if (absent) "A" else "–") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
+                modifier = Modifier.widthIn(min = 88.dp, max = 120.dp).semantics { contentDescription = "Marks for ${s.name}" },
+            )
+            Text(outOf, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, softWrap = false)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = absent, enabled = !locked, onCheckedChange = { onAbsent(it); if (!it) text = "" })
+                Text("Absent", style = MaterialTheme.typography.labelLarge, softWrap = false, maxLines = 1)
+            }
         }
     }
 }
@@ -195,46 +210,52 @@ fun MarksEntryScreen(res: Resource<MarksSheet>, ui: MarksUi, notice: String?, on
 /* ------------------------------------------------------------ Period attendance */
 
 private val STATUSES = listOf("present", "absent", "late", "leave")
+private val WITHOUT_LATE = STATUSES - "late"
 private fun label(s: String) = s.replaceFirstChar { it.uppercase() }
 
 @Composable
 fun PeriodRegisterScreen(res: Resource<PeriodSheet>, ui: PeriodUi, onBack: () -> Unit, onRefresh: () -> Unit, onMark: (Long, String) -> Unit, onRest: () -> Unit, onSave: () -> Unit) {
-    val c = LocalTaleemColors.current
-    ScreenFrame(res, onRefresh, header = {
+    LazyScreenFrame(res, onRefresh, header = {
         BackRow(res.data?.section?.label ?: "Period attendance", res.data?.period?.let { listOfNotNull(it.name, it.time, it.subject).joinToString(" · ") }, onBack)
     }) { d ->
-        val statuses = if (d.allowLate) STATUSES else STATUSES - "late"
-        d.sheet?.let { Text("Taken by ${it.by.orEmpty()} — you can correct it today.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (!d.canMark) Text("Only the teacher of this period can mark it.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-        if (d.canMark) OutlinedButton(onClick = onRest, modifier = Modifier.heightIn(min = 48.dp)) { Text("Everyone else present") }
-        InfoCard {
-            d.students.forEachIndexed { i, s ->
-                if (i > 0) HorizontalDivider()
-                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(s.rollNo?.toString() ?: "—", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 28.dp))
-                        Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-                        s.daily?.let { Chip("Day: ${label(it)}", if (it == "absent") Tone.Bad else Tone.Muted) }
-                    }
-                    ResponsiveGrid(statuses.size, minItemWidth = 76.dp, maxPerRow = 4, spacing = 6.dp) { idx, m ->
-                        val st = statuses[idx]
-                        val color = when (st) { "present" -> c.success; "absent" -> MaterialTheme.colorScheme.error; "late" -> c.warning; else -> MaterialTheme.colorScheme.tertiary }
-                        val on = ui.marks[s.id] == st
-                        Surface(
-                            onClick = { if (d.canMark) onMark(s.id, st) }, enabled = d.canMark, shape = MaterialTheme.shapes.small,
-                            color = if (on) color else color.copy(alpha = 0.08f), contentColor = if (on) MaterialTheme.colorScheme.surface else color,
-                            border = if (on) null else androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.35f)),
-                            modifier = m.heightIn(min = 44.dp).semantics { contentDescription = "${s.name}: ${label(st)}"; role = Role.RadioButton; selected = on },
-                        ) {
-                            Text(label(st), style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 10.dp))
-                        }
-                    }
-                }
+        val statuses = if (d.allowLate) STATUSES else WITHOUT_LATE
+        part("about") {
+            d.sheet?.let { Text("Taken by ${it.by.orEmpty()} — you can correct it today.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            if (!d.canMark) Text("Only the teacher of this period can mark it.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            if (d.canMark) OutlinedButton(onClick = onRest, modifier = Modifier.heightIn(min = 48.dp)) { Text("Everyone else present") }
+        }
+        if (d.students.isEmpty()) part("none") { InfoCard {} }
+        cardRows(d.students, "student", { it.id }) { s -> PeriodMarkRow(s, ui.marks[s.id], statuses, d.canMark) { onMark(s.id, it) } }
+        part("save") {
+            ui.save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            if (ui.save.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (d.canMark) Button(onClick = onSave, enabled = !ui.save.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Save attendance") }
+        }
+    }
+}
+
+@Composable
+private fun PeriodMarkRow(s: PeriodStudent, mark: String?, statuses: List<String>, canMark: Boolean, onMark: (String) -> Unit) {
+    val c = LocalTaleemColors.current
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(s.rollNo?.toString() ?: "—", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 28.dp))
+            Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            s.daily?.let { Chip("Day: ${label(it)}", if (it == "absent") Tone.Bad else Tone.Muted) }
+        }
+        ResponsiveGrid(statuses.size, minItemWidth = 76.dp, maxPerRow = 4, spacing = 6.dp) { idx, m ->
+            val st = statuses[idx]
+            val color = when (st) { "present" -> c.success; "absent" -> MaterialTheme.colorScheme.error; "late" -> c.warning; else -> MaterialTheme.colorScheme.tertiary }
+            val on = mark == st
+            Surface(
+                onClick = { if (canMark) onMark(st) }, enabled = canMark, shape = MaterialTheme.shapes.small,
+                color = if (on) color else color.copy(alpha = 0.08f), contentColor = if (on) MaterialTheme.colorScheme.surface else color,
+                border = if (on) null else androidx.compose.foundation.BorderStroke(1.dp, color.copy(alpha = 0.35f)),
+                modifier = m.heightIn(min = 44.dp).semantics { contentDescription = "${s.name}: ${label(st)}"; role = Role.RadioButton; selected = on },
+            ) {
+                Text(label(st), style = MaterialTheme.typography.labelLarge, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 10.dp))
             }
         }
-        ui.save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        if (ui.save.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        if (d.canMark) Button(onClick = onSave, enabled = !ui.save.busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Save attendance") }
     }
 }
 
@@ -244,32 +265,34 @@ private fun leaveTone(s: String) = when (s) { "approved" -> Tone.Good; "rejected
 
 @Composable
 fun LeaveScreen(res: Resource<LeavePage>, notice: String?, onRefresh: () -> Unit, onNew: () -> Unit, onDecide: (Long, Boolean, String?) -> Unit, onCancel: (Long) -> Unit) {
-    ScreenFrame(res, onRefresh, header = { NoticeStrip(notice) }) { d ->
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Leave", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
-            if (d.can.apply && d.me != null) Button(onClick = onNew, modifier = Modifier.heightIn(min = 48.dp)) { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)); Text(" Apply") }
-        }
-        d.me?.balance?.takeIf { it.isNotEmpty() }?.let { bal ->
-            SectionTitle("Your balance this year")
-            InfoCard {
-                bal.forEach { b ->
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text(b.type, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                        Text(if (b.allowed > 0) "${Formats.number(b.remaining)} of ${Formats.number(b.allowed)} left" else "${Formats.number(b.used)} used", style = MaterialTheme.typography.labelLarge)
+    LazyScreenFrame(res, onRefresh, header = { NoticeStrip(notice) }) { d ->
+        part("about") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Leave", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                if (d.can.apply && d.me != null) Button(onClick = onNew, modifier = Modifier.heightIn(min = 48.dp)) { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)); Text(" Apply") }
+            }
+            d.me?.balance?.takeIf { it.isNotEmpty() }?.let { bal ->
+                SectionTitle("Your balance this year")
+                InfoCard {
+                    bal.forEach { b ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(b.type, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                            Text(if (b.allowed > 0) "${Formats.number(b.remaining)} of ${Formats.number(b.allowed)} left" else "${Formats.number(b.used)} used", style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                 }
             }
+            if (d.can.approve && d.pendingCount > 0) Chip("${d.pendingCount} waiting for your decision", Tone.Warn)
+            if (d.items.isEmpty()) NothingHere(Icons.Outlined.EventBusy, "No leave this year", if (d.can.apply) "Tap Apply to ask for leave." else "Leave applications appear here.")
         }
-        if (d.can.approve && d.pendingCount > 0) Chip("${d.pendingCount} waiting for your decision", Tone.Warn)
-        if (d.items.isEmpty()) NothingHere(Icons.Outlined.EventBusy, "No leave this year", if (d.can.apply) "Tap Apply to ask for leave." else "Leave applications appear here.")
-        d.items.forEach { l -> LeaveCard(l, d.can.approve, onDecide, onCancel) }
+        parts(d.items, "leave", { it.id }) { l -> LeaveCard(l, d.can.approve, onDecide, onCancel) }
     }
 }
 
 @Composable
 private fun LeaveCard(l: LeaveItem, approver: Boolean, onDecide: (Long, Boolean, String?) -> Unit, onCancel: (Long) -> Unit) {
-    var rejecting by rememberSaveable(l.id) { mutableStateOf(false) }
-    var note by rememberSaveable(l.id) { mutableStateOf("") }
+    var rejecting by rememberSaveable { mutableStateOf(false) }
+    var note by rememberSaveable { mutableStateOf("") }
     InfoCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -352,7 +375,7 @@ private fun eventTone(type: String) = when (type) { "holiday" -> Tone.Good; "ptm
 
 @Composable
 fun CalendarScreen(res: Resource<EventsPage>, month: String, onRefresh: () -> Unit, onShift: (Int) -> Unit) {
-    ScreenFrame(res, onRefresh, header = {
+    LazyScreenFrame(res, onRefresh, header = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { onShift(-1) }) { Icon(Icons.Outlined.ChevronLeft, "Previous month") }
             Text(Formats.month(month), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
@@ -361,7 +384,7 @@ fun CalendarScreen(res: Resource<EventsPage>, month: String, onRefresh: () -> Un
     }, empty = { it.events.isEmpty() }, emptyContent = {
         NothingHere(Icons.Outlined.CalendarMonth, "Nothing this month", "Holidays, events and meetings appear here.")
     }) { d ->
-        d.events.forEach { e ->
+        parts(d.events, "event", { it.id }) { e ->
             InfoCard {
                 Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.widthIn(min = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -384,11 +407,11 @@ fun CalendarScreen(res: Resource<EventsPage>, month: String, onRefresh: () -> Un
 
 @Composable
 fun ChildLibraryScreen(res: Resource<ChildLibrary>, header: @Composable () -> Unit, onRefresh: () -> Unit) {
-    ScreenFrame(res, onRefresh, header = { header() }, empty = { it.data.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, header = { header() }, empty = { it.data.isEmpty() }, emptyContent = {
         NothingHere(Icons.AutoMirrored.Outlined.MenuBook, "No library books", "Books borrowed from the school library appear here with their return date.")
     }) { d ->
-        Text("Library", style = MaterialTheme.typography.headlineSmall)
-        d.data.forEach { b ->
+        part("title") { Text("Library", style = MaterialTheme.typography.headlineSmall) }
+        parts(d.data, "book", { it.id }) { b ->
             InfoCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -410,34 +433,34 @@ fun ChildLibraryScreen(res: Resource<ChildLibrary>, header: @Composable () -> Un
 
 @Composable
 fun LibraryDeskScreen(res: Resource<LibraryPage>, search: String, notice: String?, onSearch: (String) -> Unit, onRefresh: () -> Unit, onIssue: (store.taleemerp.core.network.LibraryBookRow) -> Unit, onReturn: (Long) -> Unit) {
-    ScreenFrame(res, onRefresh, header = {
+    LazyScreenFrame(res, onRefresh, header = {
         NoticeStrip(notice)
         Text("Library", style = MaterialTheme.typography.headlineSmall)
         OutlinedTextField(search, onSearch, singleLine = true, leadingIcon = { Icon(Icons.Outlined.Search, null) }, placeholder = { Text("Book title or author") }, modifier = Modifier.fillMaxWidth())
     }) { d ->
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip("${d.stats.out} issued", Tone.Info)
-            if (d.stats.overdue > 0) Chip("${d.stats.overdue} overdue", Tone.Bad)
-            Chip("${d.stats.titles} titles", Tone.Muted)
-        }
-        if (d.issues.isNotEmpty()) {
-            SectionTitle("Books out now")
-            InfoCard {
-                d.issues.forEachIndexed { i, x ->
-                    if (i > 0) HorizontalDivider()
-                    Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(x.book.orEmpty(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                            Text("${x.borrower.orEmpty()} · due ${Formats.date(x.dueOn)}" + if (x.fine > 0) " · fine Rs ${Formats.number(x.fine)}" else "", style = MaterialTheme.typography.bodySmall, color = if (x.overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        if (d.can.issue) TextButton(onClick = { onReturn(x.id) }) { Text("Returned") }
-                    }
-                }
+        part("stats") {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("${d.stats.out} issued", Tone.Info)
+                if (d.stats.overdue > 0) Chip("${d.stats.overdue} overdue", Tone.Bad)
+                Chip("${d.stats.titles} titles", Tone.Muted)
             }
         }
-        SectionTitle("Books")
-        if (d.books.data.isEmpty()) Text("No books found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        d.books.data.forEach { b ->
+        if (d.issues.isNotEmpty()) part("out-title") { SectionTitle("Books out now") }
+        cardRows(d.issues, "out", { it.id }) { x ->
+            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(x.book.orEmpty(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    val line = remember(x) { "${x.borrower.orEmpty()} · due ${Formats.date(x.dueOn)}" + if (x.fine > 0) " · fine Rs ${Formats.number(x.fine)}" else "" }
+                    Text(line, style = MaterialTheme.typography.bodySmall, color = if (x.overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (d.can.issue) TextButton(onClick = { onReturn(x.id) }) { Text("Returned") }
+            }
+        }
+        part("books-title") {
+            SectionTitle("Books")
+            if (d.books.data.isEmpty()) Text("No books found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        parts(d.books.data, "book", { it.id }) { b ->
             InfoCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -477,12 +500,14 @@ fun IssueSheet(ui: IssueUi, onQuery: (String) -> Unit, onPick: (store.taleemerp.
 
 @Composable
 fun CertificatesScreen(res: Resource<CertificatesPage>, onRefresh: () -> Unit) {
-    ScreenFrame(res, onRefresh, empty = { it.issued.data.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, empty = { it.issued.data.isEmpty() }, emptyContent = {
         NothingHere(Icons.Outlined.WorkspacePremium, "No certificates yet", "Certificates issued on the website appear here.")
     }) { d ->
-        Text("Certificates", style = MaterialTheme.typography.headlineSmall)
-        Text("Issuing and printing stay on the website.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        d.issued.data.forEach { c ->
+        part("title") {
+            Text("Certificates", style = MaterialTheme.typography.headlineSmall)
+            Text("Issuing and printing stay on the website.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        parts(d.issued.data, "certificate", { it.id }) { c ->
             InfoCard {
                 Text(c.title.orEmpty(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(listOfNotNull(c.student, c.serialNo?.let { "No. $it" }, c.issuedOn?.let { Formats.date(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -493,23 +518,23 @@ fun CertificatesScreen(res: Resource<CertificatesPage>, onRefresh: () -> Unit) {
 
 @Composable
 fun InventoryScreen(res: Resource<InventoryPage>, onRefresh: () -> Unit) {
-    ScreenFrame(res, onRefresh, empty = { it.items.isEmpty() }, emptyContent = {
+    val groups = remember(res.data) { res.data?.items.orEmpty().groupBy { it.category ?: "Other" }.toList() }
+    LazyScreenFrame(res, onRefresh, empty = { it.items.isEmpty() }, emptyContent = {
         NothingHere(Icons.Outlined.Inventory2, "No items", "Stock items added on the website appear here.")
     }) { d ->
-        Text("Inventory", style = MaterialTheme.typography.headlineSmall)
-        if (d.lowCount > 0) Chip("${d.lowCount} running low", Tone.Warn)
-        d.items.groupBy { it.category ?: "Other" }.forEach { (cat, items) ->
-            SectionTitle(cat)
-            InfoCard {
-                items.forEachIndexed { i, it ->
-                    if (i > 0) HorizontalDivider()
-                    Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(it.name, style = MaterialTheme.typography.bodyLarge)
-                            it.location?.let { l -> Text(l, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        }
-                        Text("${Formats.number(it.stock)} ${it.unit.orEmpty()}".trim(), style = MaterialTheme.typography.labelLarge, color = if (it.low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+        part("title") {
+            Text("Inventory", style = MaterialTheme.typography.headlineSmall)
+            if (d.lowCount > 0) Chip("${d.lowCount} running low", Tone.Warn)
+        }
+        groups.forEach { (cat, items) ->
+            part("group:$cat", contentType = "group") { SectionTitle(cat) }
+            cardRows(items, "item:$cat", { it.id }, contentType = "item") {
+                Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(it.name, style = MaterialTheme.typography.bodyLarge)
+                        it.location?.let { l -> Text(l, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
+                    Text("${Formats.number(it.stock)} ${it.unit.orEmpty()}".trim(), style = MaterialTheme.typography.labelLarge, color = if (it.low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
@@ -518,11 +543,11 @@ fun InventoryScreen(res: Resource<InventoryPage>, onRefresh: () -> Unit) {
 
 @Composable
 fun ClassesScreen(res: Resource<ClassesPage>, onRefresh: () -> Unit) {
-    ScreenFrame(res, onRefresh, empty = { it.classes.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, empty = { it.classes.isEmpty() }, emptyContent = {
         NothingHere(Icons.AutoMirrored.Outlined.MenuBook, "No classes", "Classes and sections set up on the website appear here.")
     }) { d ->
-        Text("Classes", style = MaterialTheme.typography.headlineSmall)
-        d.classes.forEach { c ->
+        part("title") { Text("Classes", style = MaterialTheme.typography.headlineSmall) }
+        parts(d.classes, "class", { it.id }) { c ->
             InfoCard {
                 Text(c.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 c.sections.forEach { s ->
@@ -535,12 +560,14 @@ fun ClassesScreen(res: Resource<ClassesPage>, onRefresh: () -> Unit) {
 
 @Composable
 fun AdminExamsScreen(res: Resource<AdminExamsPage>, onRefresh: () -> Unit, onOpen: ((Long) -> Unit)? = null) {
-    ScreenFrame(res, onRefresh, empty = { it.exams.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, empty = { it.exams.isEmpty() }, emptyContent = {
         NothingHere(Icons.Outlined.WorkspacePremium, "No exams this session", "Exams created on the website appear here.")
     }) { d ->
-        Text("Exams", style = MaterialTheme.typography.headlineSmall)
-        if (onOpen != null) Text("Tap an exam to work out and publish its results.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        d.exams.forEach { e ->
+        part("title") {
+            Text("Exams", style = MaterialTheme.typography.headlineSmall)
+            if (onOpen != null) Text("Tap an exam to work out and publish its results.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        parts(d.exams, "exam", { it.id }) { e ->
             InfoCard(onClick = onOpen?.let { { it(e.id) } }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -557,14 +584,16 @@ fun AdminExamsScreen(res: Resource<AdminExamsPage>, onRefresh: () -> Unit, onOpe
 
 @Composable
 fun ReportsScreen(res: Resource<ReportsIndex>, onRefresh: () -> Unit, onOpen: (String) -> Unit) {
-    ScreenFrame(res, onRefresh, empty = { it.groups.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, empty = { it.groups.isEmpty() }, emptyContent = {
         NothingHere(Icons.Outlined.BarChart, "No reports", "Reports you are allowed to see appear here.")
     }) { d ->
-        Text("Reports", style = MaterialTheme.typography.headlineSmall)
-        Text("Download PDF or Excel from the website.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        d.groups.forEach { g ->
-            SectionTitle(g.label)
-            g.reports.forEach { r ->
+        part("title") {
+            Text("Reports", style = MaterialTheme.typography.headlineSmall)
+            Text("Download PDF or Excel from the website.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        d.groups.forEachIndexed { x, g ->
+            part("group:$x", contentType = "group") { SectionTitle(g.label) }
+            parts(g.reports, "report:$x", { it.key }, contentType = "report") { r ->
                 InfoCard(onClick = { onOpen(r.key) }) {
                     Text(r.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                     r.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
@@ -586,32 +615,50 @@ private fun cell(o: JsonObject?, key: String, type: String): String {
     }
 }
 
-/** Any report as a scrollable table (wide reports scroll sideways). */
+/** A report ready to draw: the text of every cell and how wide each column is. */
+@androidx.compose.runtime.Immutable
+class ReportTable(val columns: List<store.taleemerp.core.network.ReportColumn>, val widths: List<androidx.compose.ui.unit.Dp>, val rows: List<List<String>>, val hasTotals: Boolean)
+
+/** Works out the whole table. A long report has thousands of cells, so the view model does this off the main thread. */
+fun reportTable(d: ReportPage): ReportTable {
+    val cols = d.result.columns
+    val rows = (d.result.rows + listOfNotNull(d.result.totals)).map { r -> cols.map { c -> cell(r, c.key, c.type) } }
+    // Each column as wide as its longest value (within limits), so short columns do not push numbers off screen.
+    val widths = cols.mapIndexed { i, c -> (maxOf(c.label.length, rows.maxOfOrNull { it[i].length } ?: 0) * 9 + 20).coerceIn(56, 200).dp }
+    return ReportTable(cols, widths, rows, d.result.totals != null)
+}
+
+/** Any report as a scrollable table (wide reports scroll sideways). Only the rows on screen are built. */
 @Composable
-fun ReportScreen(res: Resource<ReportPage>, onBack: () -> Unit, onRefresh: () -> Unit) {
-    ScreenFrame(res, onRefresh, header = { BackRow(res.data?.report?.title ?: "Report", res.data?.report?.description, onBack) }, empty = { it.result.rows.isEmpty() }, emptyContent = {
+fun ReportScreen(res: Resource<ReportPage>, onBack: () -> Unit, onRefresh: () -> Unit, prepared: ReportTable? = null) {
+    val page = res.data
+    val table = prepared ?: remember(page) { page?.let(::reportTable) }
+    val sideways = rememberScrollState()
+    LazyScreenFrame(res, onRefresh, header = { BackRow(res.data?.report?.title ?: "Report", res.data?.report?.description, onBack) }, empty = { it.result.rows.isEmpty() }, emptyContent = {
         NothingHere(Icons.Outlined.BarChart, "Nothing to show", "There is no data for this report yet.")
     }) { d ->
-        val cols = d.result.columns
-        InfoCard {
-            Column(Modifier.horizontalScroll(rememberScrollState())) {
-                // Each column as wide as its longest value (within limits), so short columns do not push numbers off screen.
-                val all = d.result.rows + listOfNotNull(d.result.totals)
-                val widths = cols.associate { c -> c.key to ((listOf(c.label.length) + all.map { cell(it, c.key, c.type).length }).max() * 9 + 20).coerceIn(56, 200).dp }
-                val width = { c: store.taleemerp.core.network.ReportColumn -> widths.getValue(c.key) }
-                val align = { c: store.taleemerp.core.network.ReportColumn -> if (c.type == "text" || c.type == "date") TextAlign.Start else TextAlign.End }
-                Row { cols.forEach { c -> Text(c.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, textAlign = align(c), modifier = Modifier.width(width(c)).padding(6.dp)) } }
-                HorizontalDivider()
-                (d.result.rows + listOfNotNull(d.result.totals)).forEachIndexed { i, r ->
-                    val total = d.result.totals != null && i == d.result.rows.size
-                    Row {
-                        cols.forEach { c ->
-                            Text(cell(r, c.key, c.type), style = MaterialTheme.typography.bodyMedium, fontWeight = if (total) FontWeight.Bold else FontWeight.Normal, textAlign = align(c), modifier = Modifier.width(width(c)).padding(6.dp))
-                        }
+        if (table != null) {
+            // Row 0 is the headings; all rows share one sideways position, so the table moves as one.
+            cardRows(List(table.rows.size + 1) { it }, "row", { it }, between = 0.dp, divider = {}) { i ->
+                Column(Modifier.horizontalScroll(sideways)) {
+                    if (i == 0) {
+                        ReportLine(table, table.columns.map { it.label }, MaterialTheme.typography.labelLarge, FontWeight.SemiBold)
+                        HorizontalDivider()
+                    } else {
+                        ReportLine(table, table.rows[i - 1], MaterialTheme.typography.bodyMedium, if (table.hasTotals && i == table.rows.size) FontWeight.Bold else FontWeight.Normal)
                     }
                 }
             }
         }
-        d.result.note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        d.result.note?.let { note -> part("note") { Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+    }
+}
+
+@Composable
+private fun ReportLine(t: ReportTable, cells: List<String>, style: androidx.compose.ui.text.TextStyle, weight: FontWeight) {
+    Row {
+        t.columns.forEachIndexed { i, c ->
+            Text(cells[i], style = style, fontWeight = weight, textAlign = if (c.type == "text" || c.type == "date") TextAlign.Start else TextAlign.End, modifier = Modifier.width(t.widths[i]).padding(6.dp))
+        }
     }
 }
