@@ -45,6 +45,7 @@ class BaselineProfileGenerator {
         scrollDown(12)
         picture("students-scrolled")
         scrollUpTo("Student 2")
+        Thread.sleep(1_500) // a tap on a list that still moves only stops it
         see("Student 2", null).click()
         see("Father 2", null)
         see("Family", "student")
