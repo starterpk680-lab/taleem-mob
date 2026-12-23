@@ -92,13 +92,16 @@ class BaselineProfileGenerator {
         device.pressBack()
         see("Receipts", null)
 
-        tab("More")
+        see("Quick actions", null, description = true).click()
+        see("All tools", "plus").click()
         see("Search menu", "more")
         scrollDownTo("Library")
         see("Library", null).click()
         see("Not in the test school", "library") // the made-up school has no library; its page opens all the same
         device.pressBack()
         see("Library", "back-on-more")
+        device.pressBack()
+        see("Collect fee", null)
 
         tab("Home")
         see("Overview", "home-again")
@@ -114,9 +117,9 @@ class BaselineProfileGenerator {
     }
 
     /** Waits for a text on the screen; stops with a picture of the screen when it does not come. */
-    private fun MacrobenchmarkScope.see(text: String, shot: String?, contains: Boolean = false): UiObject2 {
+    private fun MacrobenchmarkScope.see(text: String, shot: String?, contains: Boolean = false, description: Boolean = false): UiObject2 {
         forgetOldScreen()
-        val found = device.wait(Until.findObject(if (contains) By.textContains(text) else By.text(text)), 15_000)
+        val found = device.wait(Until.findObject(if (description) By.desc(text) else if (contains) By.textContains(text) else By.text(text)), 15_000)
         if (found == null) {
             picture("missing-$text")
             error("\"$text\" did not appear")

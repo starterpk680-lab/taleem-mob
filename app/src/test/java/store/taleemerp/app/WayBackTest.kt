@@ -1,0 +1,102 @@
+package store.taleemerp.app
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import store.taleemerp.app.ui.admin.AdminNoticesScreen
+import store.taleemerp.app.ui.admin.FeesBoardScreen
+import store.taleemerp.app.ui.admin.StaffScreen
+import store.taleemerp.app.ui.chat.ChatListScreen
+import store.taleemerp.app.ui.chat.ChatListUi
+import store.taleemerp.app.ui.home.AllTools
+import store.taleemerp.app.ui.motion.OpenOver
+import store.taleemerp.app.ui.notifications.NotificationsContent
+import store.taleemerp.app.ui.school.AdminExamsScreen
+import store.taleemerp.app.ui.school.CalendarScreen
+import store.taleemerp.app.ui.school.CertificatesScreen
+import store.taleemerp.app.ui.school.ChildLibraryScreen
+import store.taleemerp.app.ui.school.ClassesScreen
+import store.taleemerp.app.ui.school.InventoryScreen
+import store.taleemerp.app.ui.school.LeaveScreen
+import store.taleemerp.app.ui.school.LibraryDeskScreen
+import store.taleemerp.app.ui.school.ReportsScreen
+import store.taleemerp.app.ui.school.TeacherMarksScreen
+import store.taleemerp.app.ui.teacher.RegisterPicker
+import store.taleemerp.app.ui.teacher.RegisterScreen
+import store.taleemerp.app.ui.teacher.SaveState
+import store.taleemerp.app.ui.teacher.TeacherDiaryScreen
+import store.taleemerp.app.ui.teacher.TeacherHomeworkScreen
+import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.TaleemTheme
+import store.taleemerp.core.designsystem.ThemeMode
+
+/**
+ * The tab bar leaves while a screen lies over the tabs. So each of these screens must show one button
+ * to go back, also while it has nothing to show because there is no internet.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w360dp-h740dp-xhdpi")
+class WayBackTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private fun <T> offline() = Resource<T>(error = "No internet connection.")
+
+    private val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
+        "all tools" to { AllTools(emptyList(), emptyMap(), "Ayesha Khan", "Owner", "Al-Noor") {} },
+        "notices" to { AdminNoticesScreen(offline(), null, {}, {}, {}, {}) },
+        "staff" to { StaffScreen(offline()) {} },
+        "fees" to { FeesBoardScreen(offline(), "Al-Noor", {}) },
+        "chats" to { ChatListScreen(ChatListUi(error = "No internet connection."), "staff", {}, {}, {}, {}, {}) },
+        "notifications" to { NotificationsContent(offline(), false, null, {}, {}, {}, {}) },
+        "exams" to { AdminExamsScreen(offline(), {}) },
+        "calendar" to { CalendarScreen(offline(), "2026-12", {}, {}) },
+        "certificates" to { CertificatesScreen(offline()) {} },
+        "child's library" to { ChildLibraryScreen(offline(), {}) {} },
+        "classes" to { ClassesScreen(offline()) {} },
+        "inventory" to { InventoryScreen(offline()) {} },
+        "leave" to { LeaveScreen(offline(), null, {}, {}, { _, _, _ -> }, {}) },
+        "library" to { LibraryDeskScreen(offline(), "", null, {}, {}, {}, {}) },
+        "reports" to { ReportsScreen(offline(), {}) {} },
+        "marks" to { TeacherMarksScreen(offline(), null, {}) { _, _ -> } },
+        "registers" to { RegisterPicker(offline(), {}) {} },
+        "the only register" to { RegisterScreen(offline(), emptyMap(), "", SaveState(), null, false, {}, {}, { _, _ -> }, {}, {}, {}) },
+        "diary" to { TeacherDiaryScreen(offline(), false, true, null, {}, {}, {}, {}, {}, {}) },
+        "homework" to { TeacherHomeworkScreen(offline(), true, null, {}, {}) {} },
+    )
+
+    @Test
+    fun every_screen_over_the_tabs_can_be_left_with_a_button() {
+        var at by mutableIntStateOf(0)
+        var back = 0
+        compose.setContent {
+            TaleemTheme(ThemeMode.Light) {
+                Surface { OpenOver(screens[at], { back++ }, Modifier.fillMaxSize(), under = { Text("Tab") }) { (_, screen) -> screen() } }
+            }
+        }
+        screens.forEachIndexed { i, (name, _) ->
+            at = i
+            compose.waitForIdle()
+            assertEquals("$name: buttons to go back", 1, compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().size)
+            compose.onNodeWithContentDescription("Back").performClick()
+            assertEquals(name, i + 1, back)
+        }
+    }
+}

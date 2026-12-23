@@ -4,11 +4,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.LocalMessages
 import store.taleemerp.core.designsystem.Told
 
 /** The screens parents and students use, all for the selected child. */
 val PARENT_KEYS = setOf("home", "diary", "homework", "attendance", "results", "fees", "notices", "timetable")
+
+private val PARENT_TITLES = mapOf("diary" to "Diary", "homework" to "Homework", "attendance" to "Attendance", "results" to "Results", "fees" to "Fees", "notices" to "Notices", "timetable" to "Timetable")
 
 @Composable
 fun ParentTab(vm: ParentViewModel, key: String, wide: Boolean, onOpenTab: (String) -> Unit) {
@@ -22,7 +25,10 @@ fun ParentTab(vm: ParentViewModel, key: String, wide: Boolean, onOpenTab: (Strin
         openError?.let { messages?.show(Told(it, ok = false)); vm.openError.value = null }
     }
 
-    val header: @Composable () -> Unit = { ChildSwitcher(children, childId) { vm.selectChild(it) } }
+    val header: @Composable () -> Unit = {
+        PARENT_TITLES[key]?.let { LargeTitle(it) }
+        if (key != "notices") ChildSwitcher(children, childId) { vm.selectChild(it) }
+    }
     val refresh = { vm.load(key, force = true) }
 
     when (key) {
@@ -39,7 +45,7 @@ fun ParentTab(vm: ParentViewModel, key: String, wide: Boolean, onOpenTab: (Strin
         "attendance" -> AttendanceScreen(vm.attendance.collectAsStateWithLifecycle().value, vm.month.collectAsStateWithLifecycle().value, refresh, vm::shiftMonth, header)
         "results" -> ResultsScreen(vm.results.collectAsStateWithLifecycle().value, refresh, header)
         "fees" -> FeesScreen(vm.fees.collectAsStateWithLifecycle().value, refresh, header)
-        "notices" -> NoticesScreen(vm.notices.collectAsStateWithLifecycle().value, refresh, vm::open)
+        "notices" -> NoticesScreen(vm.notices.collectAsStateWithLifecycle().value, refresh, vm::open, header)
         "timetable" -> TimetableScreen(vm.timetable.collectAsStateWithLifecycle().value, refresh, header)
     }
 }

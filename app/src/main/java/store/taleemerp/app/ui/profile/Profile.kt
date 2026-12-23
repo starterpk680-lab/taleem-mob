@@ -1,5 +1,7 @@
 package store.taleemerp.app.ui.profile
 
+import store.taleemerp.core.designsystem.LargeTitle
+import store.taleemerp.core.designsystem.LocalPageBottom
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,7 +61,8 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
     LaunchedEffect(Unit) { vm.loadDevices() }
 
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(16.dp).padding(bottom = LocalPageBottom.current), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            LargeTitle("Profile")
             me?.let { m ->
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
                     Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {

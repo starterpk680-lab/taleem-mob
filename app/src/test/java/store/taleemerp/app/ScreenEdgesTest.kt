@@ -1,5 +1,15 @@
 package store.taleemerp.app
 
+import androidx.compose.material3.Text
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.onAllNodesWithText
+import org.junit.Assert.assertEquals
+import store.taleemerp.app.ui.parent.parts
+import store.taleemerp.app.ui.parent.LazyScreenFrame
+import store.taleemerp.app.ui.motion.OpenOver
 import android.view.View
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -113,8 +123,9 @@ class ScreenEdgesTest {
         compose.onRoot().captureRoboImage("screenshots/$name.png")
         val screen = compose.onRoot().getUnclippedBoundsInRoot()
         val gap = tab("Home").top - button("Save attendance").bottom
-        assertTrue("$gap between Save and the tabs", gap in 8.dp..18.dp)
-        assertTrue("the tabs stand on the phone's buttons", screen.bottom - tab("Home").bottom in bottom - 1.dp..bottom + 1.dp)
+        assertTrue("$gap between Save and the tabs", gap in 8.dp..24.dp)
+        // The capsule floats 12 dp above them; a tab starts 5 dp inside it.
+        assertTrue("the tabs float above the phone's buttons", screen.bottom - tab("Home").bottom - bottom in 16.dp..18.dp)
         assertTrue("the title is below the status bar", compose.onNodeWithText("Take attendance").getUnclippedBoundsInRoot().top >= 30.dp)
     }
 
@@ -127,17 +138,31 @@ class ScreenEdgesTest {
     @Test @Config(qualifiers = "w320dp-h640dp-xhdpi")
     fun save_is_right_above_the_tabs_on_a_small_phone() = saveIsRightAboveTheTabs("E03_edges_small_phone", 48.dp)
 
+    /** A screen over the tabs: the bar is gone, its end stands above the phone's buttons, or the keyboard. */
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
     fun a_message_is_written_right_above_the_keyboard() {
-        show { Shell("home") { ConversationScreen(chat, {}, {}, {}, {}) } }
+        show { Shell("home") { OpenOver("chat", {}, Modifier.fillMaxSize(), under = {}) { ConversationScreen(chat, {}, {}, {}, {}) } } }
         phoneCovers(top = 30.dp, bottom = 48.dp)
-        val closed = tab("Home").top - compose.onNodeWithContentDescription("Send").getUnclippedBoundsInRoot().bottom
-        assertTrue("$closed between the message box and the tabs", closed in 0.dp..18.dp)
+        fun send() = compose.onNodeWithContentDescription("Send").getUnclippedBoundsInRoot().bottom
+        assertTrue("${752.dp - send()} between the message box and the phone's buttons", 752.dp - send() in 0.dp..18.dp)
+        assertEquals("the tab bar has left", 0, compose.onAllNodesWithText("Attendance").fetchSemanticsNodes().size)
 
         phoneCovers(top = 30.dp, bottom = 48.dp, keyboard = 300.dp)
         compose.onRoot().captureRoboImage("screenshots/E04_edges_keyboard.png")
-        val open = (800.dp - 300.dp) - compose.onNodeWithContentDescription("Send").getUnclippedBoundsInRoot().bottom
-        assertTrue("$open between the message box and the keyboard", open in 0.dp..18.dp)
+        assertTrue("${500.dp - send()} between the message box and the keyboard", 500.dp - send() in 0.dp..18.dp)
+    }
+
+    /** The last line of a list can be scrolled out from under the floating bar, on every kind of phone. */
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun the_end_of_a_list_comes_out_from_under_the_bar() {
+        show { Shell("home") { LazyScreenFrame(Resource((1..60).toList()), {}) { l -> parts(l, "row", { it }) { Text("Row $it") } } } }
+        phoneCovers(top = 30.dp, bottom = 48.dp)
+        compose.onNode(hasScrollToIndexAction()).performScrollToIndex(59)
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        val last = button("Row 60").bottom
+        assertTrue("it ends at $last, the bar starts at ${tab("Home").top}", last < tab("Home").top - 5.dp)
+        compose.onRoot().captureRoboImage("screenshots/E07_end_of_a_list.png")
     }
 
     /** Sideways: camera hole on the left, the three buttons on the right. */

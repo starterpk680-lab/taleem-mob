@@ -21,6 +21,14 @@ import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TkIcons
 
+/** True when [UpdateCard] has something to show. */
+val UpdateState.showsCard: Boolean
+    get() = when (this) {
+        is UpdateState.Available, is UpdateState.Downloading, is UpdateState.Ready, is UpdateState.NeedsPermission -> true
+        is UpdateState.Failed -> release != null
+        else -> false
+    }
+
 /** Small card shown while an update is available, downloading or ready. Nothing is shown otherwise. */
 @Composable
 fun UpdateCard(state: UpdateState, onDownload: (Release) -> Unit, onInstall: () -> Unit, onAllow: () -> Unit, onDismiss: () -> Unit, modifier: Modifier = Modifier) {

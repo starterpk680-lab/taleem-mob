@@ -112,6 +112,30 @@ class RoleNavTest {
         assertTrue(RoleNav.items("staff", false, listOf("chat.use", "attendance.mark"), emptyList(), chat = true).any { it.key == "messages" && it.webPath == "chat" })
     }
 
+    /** The tabs of the approved design; without chat the place goes to attendance. */
+    @Test
+    fun chat_is_a_tab_for_everybody_who_has_it() {
+        fun tabs(type: String, owner: Boolean, perms: List<String>, chat: Boolean) = RoleNav.items(type, owner, perms, allModules, chat = chat).take(4).map { it.key }
+        val teacher = listOf("attendance.mark", "homework.create", "marks.enter", "diary.create", "timetable.view", "chat.use")
+        assertEquals(listOf("home", "students", "fees", "messages"), tabs("staff", true, emptyList(), true))
+        assertEquals(listOf("home", "classes", "homework", "messages"), tabs("staff", false, teacher, true))
+        assertEquals(listOf("home", "homework", "fees", "messages"), tabs("parent", false, emptyList(), true))
+        assertEquals(listOf("home", "attendance", "homework", "fees"), tabs("parent", false, emptyList(), false))
+        assertEquals("Chats", RoleNav.items("staff", true, emptyList(), allModules, chat = true).first { it.key == "messages" }.tabLabel)
+    }
+
+    /** The + offers only what this person may do and has a screen for; families and students have none. */
+    @Test
+    fun the_plus_follows_the_permissions() {
+        fun plus(type: String, owner: Boolean, perms: List<String>, modules: List<String> = allModules) = RoleNav.quickActions(type, owner, perms, RoleNav.items(type, owner, perms, modules, chat = true)).map { it.key }
+        assertEquals(listOf("collect", "attendance", "admit", "notices"), plus("staff", true, emptyList()))
+        assertEquals("no fees or attendance in the plan", listOf("admit"), plus("staff", true, emptyList(), emptyList()))
+        assertEquals(listOf("collect"), plus("staff", false, listOf("fees.view", "fees.collect", "expenses.view")))
+        assertEquals("may look, not mark", listOf("marks", "diary"), plus("staff", false, listOf("attendance.view", "marks.enter", "diary.create", "notices.view")))
+        assertTrue(plus("parent", false, listOf("notices.create")).isEmpty())
+        assertTrue(plus("student", false, emptyList()).isEmpty())
+    }
+
     /** Every role, every menu item that has an app screen: it must open that screen, never the fallback page. */
     @Test
     fun everyMenuItemOfEveryRoleOpensARealScreen() {

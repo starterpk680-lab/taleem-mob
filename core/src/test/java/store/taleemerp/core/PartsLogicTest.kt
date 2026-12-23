@@ -40,9 +40,11 @@ class PartsLogicTest {
     }
 
     @Test fun only_newer_phones_with_enough_memory_blur() {
-        assertTrue(canBlur(31, lowMemory = false, hardwareDrawn = true))
-        assertFalse("Android 11", canBlur(30, lowMemory = false, hardwareDrawn = true))
-        assertFalse("little memory", canBlur(34, lowMemory = true, hardwareDrawn = true))
-        assertFalse(canBlur(34, lowMemory = false, hardwareDrawn = false))
+        val (small, big) = 3_900_000_000L to 5_600_000_000L // as phones with 4 and 6 GB report it
+        assertTrue(canBlur(32, lowMemory = false, big, hardwareDrawn = true))
+        assertFalse("a cheap phone scrolls better without", canBlur(34, lowMemory = false, small, hardwareDrawn = true))
+        assertFalse("Android 12.0 does not renew the blur", canBlur(31, lowMemory = false, big, hardwareDrawn = true))
+        assertFalse("little memory", canBlur(34, lowMemory = true, big, hardwareDrawn = true))
+        assertFalse(canBlur(34, lowMemory = false, big, hardwareDrawn = false))
     }
 }

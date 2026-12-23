@@ -1,5 +1,7 @@
 package store.taleemerp.app.ui.teacher
 
+import store.taleemerp.core.designsystem.LocalGoBack
+import store.taleemerp.core.designsystem.AbovePageBottom
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -60,10 +62,9 @@ import store.taleemerp.core.designsystem.wholeWords
 /** Which register to take (when the teacher has more than one). */
 @Composable
 fun RegisterPicker(res: Resource<store.taleemerp.core.network.TeacherHome>, onRefresh: () -> Unit, onPick: (Long) -> Unit) {
-    ScreenFrame(res, onRefresh, empty = { it.registers.isEmpty() || !it.can.attendance }, emptyContent = {
+    ScreenFrame(res, onRefresh, header = { LargeTitle("Attendance") }, empty = { it.registers.isEmpty() || !it.can.attendance }, emptyContent = {
         NothingHere(TkIcons.Attendance, "No registers for you", "Ask the office to make you class teacher (or subject teacher) of a section.")
     }) { h ->
-        LargeTitle("Attendance")
         if (h.attendanceMode == "period") Text("Your school takes attendance in each period; the day's register fills in from the periods. Period attendance is on the website for now.", style = MaterialTheme.typography.bodyMedium)
         h.registers.forEach { r -> RegisterCard(r) { onPick(r.sectionId) } }
     }
@@ -103,76 +104,78 @@ fun RegisterScreen(
     onSave: () -> Unit,
 ) {
     val c = LocalTaleemColors.current
-    Column(Modifier.fillMaxSize()) {
-        BoxWithConstraints(Modifier.weight(1f)) {
-            // Measured once for the whole list (it used to be measured again inside every row):
-            // toggles take ~44dp each; when a row is too narrow for them they go under the name.
-            val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-            val rowWidth = minOf(maxWidth - 32.dp, 728.dp) - 24.dp
-            LazyScreenFrame(res, onRefresh, header = {
-                NoticeStrip(notice)
-                ScreenHeader(
-                    title = "Take attendance",
-                    subtitle = res.data?.let { listOfNotNull(it.section?.label, store.taleemerp.core.util.Formats.dayShort(it.date)).joinToString(" · ") },
-                    onBack = if (showBack) onBack else null,
-                )
-            }, empty = { it.students.isEmpty() }, emptyContent = {
-                NothingHere(TkIcons.Attendance, "No students", "There are no active students in this section.")
-            }) { sheet ->
-                val editable = sheet.canMark && !sheet.periodMode
-                val statuses = if (sheet.allowLate) ATTENDANCE_STATUSES else WITHOUT_LATE
-                val stacked = rowWidth < (165.dp * scale + 50.dp * statuses.size)
-                part("status") {
-                    when {
-                        sheet.periodMode -> ErrorNote("This school takes attendance in each period. The day's register is filled in from the periods.")
-                        !sheet.workingDay -> ErrorNote("Today is not a school working day (Settings → School day).")
-                    }
-                    sheet.sheet?.takeIf { it.locked }?.let {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(TkIcons.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                            Text(if (sheet.canMark) "Submitted. You can still correct it with a reason." else "Submitted and locked. Ask the principal to correct it.", style = MaterialTheme.typography.bodySmall)
+    AbovePageBottom {
+        Column(Modifier.fillMaxSize()) {
+            BoxWithConstraints(Modifier.weight(1f)) {
+                // Measured once for the whole list (it used to be measured again inside every row):
+                // toggles take ~44dp each; when a row is too narrow for them they go under the name.
+                val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+                val rowWidth = minOf(maxWidth - 32.dp, 728.dp) - 24.dp
+                LazyScreenFrame(res, onRefresh, header = {
+                    NoticeStrip(notice)
+                    ScreenHeader(
+                        title = "Take attendance",
+                        subtitle = res.data?.let { listOfNotNull(it.section?.label, store.taleemerp.core.util.Formats.dayShort(it.date)).joinToString(" · ") },
+                        onBack = if (showBack) onBack else LocalGoBack.current, // the only register: back to where it was opened from
+                    )
+                }, empty = { it.students.isEmpty() }, emptyContent = {
+                    NothingHere(TkIcons.Attendance, "No students", "There are no active students in this section.")
+                }) { sheet ->
+                    val editable = sheet.canMark && !sheet.periodMode
+                    val statuses = if (sheet.allowLate) ATTENDANCE_STATUSES else WITHOUT_LATE
+                    val stacked = rowWidth < (165.dp * scale + 50.dp * statuses.size)
+                    part("status") {
+                        when {
+                            sheet.periodMode -> ErrorNote("This school takes attendance in each period. The day's register is filled in from the periods.")
+                            !sheet.workingDay -> ErrorNote("Today is not a school working day (Settings → School day).")
+                        }
+                        sheet.sheet?.takeIf { it.locked }?.let {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(TkIcons.Lock, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                                Text(if (sheet.canMark) "Submitted. You can still correct it with a reason." else "Submitted and locked. Ask the principal to correct it.", style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
-                }
-                // Live counts.
-                part("counts") {
-                    val counts = ATTENDANCE_STATUSES.associateWith { st -> marks.values.count { it == st } }
-                    TCard(padding = PaddingValues(vertical = if (scale > 1.3f) 8.dp else 12.dp, horizontal = 8.dp)) {
-                        val shown = buildList {
-                            add(Triple("Present", counts["present"] ?: 0, c.success))
-                            add(Triple("Absent", counts["absent"] ?: 0, c.danger))
-                            if (sheet.allowLate) add(Triple("Late", counts["late"] ?: 0, c.warning))
-                            if ((counts["leave"] ?: 0) > 0) add(Triple("Leave", counts["leave"] ?: 0, c.blue))
-                        }
-                        // Always one row, whatever the text size: the list below needs the room.
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            shown.forEach { (l, n, col) -> LiveCount(n, l, col, Modifier.weight(1f)) }
+                    // Live counts.
+                    part("counts") {
+                        val counts = ATTENDANCE_STATUSES.associateWith { st -> marks.values.count { it == st } }
+                        TCard(padding = PaddingValues(vertical = if (scale > 1.3f) 8.dp else 12.dp, horizontal = 8.dp)) {
+                            val shown = buildList {
+                                add(Triple("Present", counts["present"] ?: 0, c.success))
+                                add(Triple("Absent", counts["absent"] ?: 0, c.danger))
+                                if (sheet.allowLate) add(Triple("Late", counts["late"] ?: 0, c.warning))
+                                if ((counts["leave"] ?: 0) > 0) add(Triple("Leave", counts["leave"] ?: 0, c.blue))
+                            }
+                            // Always one row, whatever the text size: the list below needs the room.
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                shown.forEach { (l, n, col) -> LiveCount(n, l, col, Modifier.weight(1f)) }
+                            }
                         }
                     }
-                }
-                val left = sheet.students.count { it.id !in marks }
-                part("left") { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
-                    Text(if (left > 0) "$left of ${sheet.students.size} unmarked" else "All ${sheet.students.size} marked", style = MaterialTheme.typography.bodySmall.titleScaled(1.3f), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (editable && left > 0) {
-                        Text(
-                            "Mark all present",
-                            style = MaterialTheme.typography.labelMedium.titleScaled(1.3f),
-                            color = c.link,
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onRestPresent).padding(horizontal = 6.dp, vertical = 10.dp),
-                        )
+                    val left = sheet.students.count { it.id !in marks }
+                    part("left") { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
+                        Text(if (left > 0) "$left of ${sheet.students.size} unmarked" else "All ${sheet.students.size} marked", style = MaterialTheme.typography.bodySmall.titleScaled(1.3f), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (editable && left > 0) {
+                            Text(
+                                "Mark all present",
+                                style = MaterialTheme.typography.labelMedium.titleScaled(1.3f),
+                                color = c.link,
+                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onRestPresent).padding(horizontal = 6.dp, vertical = 10.dp),
+                            )
+                        }
+                    } }
+                    parts(sheet.students, "student", { it.id }) { s -> StudentMarkRow(s, marks[s.id], statuses, editable, stacked) { onMark(s.id, it) } }
+                    if (sheet.needsReason && editable) part("reason") {
+                        OutlinedTextField(reason, onReason, label = { Text("Reason for the change") }, modifier = Modifier.fillMaxWidth())
                     }
-                } }
-                parts(sheet.students, "student", { it.id }) { s -> StudentMarkRow(s, marks[s.id], statuses, editable, stacked) { onMark(s.id, it) } }
-                if (sheet.needsReason && editable) part("reason") {
-                    OutlinedTextField(reason, onReason, label = { Text("Reason for the change") }, modifier = Modifier.fillMaxWidth())
                 }
             }
-        }
-        res.data?.takeIf { it.canMark && !it.periodMode && it.students.isNotEmpty() }?.let { sheet ->
-            StickyBar {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                    PrimaryButton(if (sheet.sheet == null) "Save attendance" else "Save changes", onClick = onSave, loading = save.saving)
+            res.data?.takeIf { it.canMark && !it.periodMode && it.students.isNotEmpty() }?.let { sheet ->
+                StickyBar {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                        PrimaryButton(if (sheet.sheet == null) "Save attendance" else "Save changes", onClick = onSave, loading = save.saving)
+                    }
                 }
             }
         }

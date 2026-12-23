@@ -602,12 +602,18 @@ fun TextScaleAtMost(most: Float, content: @Composable () -> Unit) {
 /** Large title of a screen (34 sp bold), small subtitle, optional action. */
 @Composable
 fun LargeTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
+    val back = LocalGoBack.current
+    val words: @Composable (Modifier) -> Unit = { m ->
+        Column(m) {
             Text(title, style = MaterialTheme.typography.headlineLarge.titleScaled(), color = MaterialTheme.colorScheme.onSurface)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        action?.invoke()
+    }
+    if (back == null) Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { words(Modifier.weight(1f)); action?.invoke() }
+    else Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Opened over another screen: the way back is above the title, the button on the other side.
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { RoundIconButton(TkIcons.Back, "Back", back); action?.invoke() }
+        words(Modifier)
     }
 }
 
@@ -629,7 +635,7 @@ fun RoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit,
 
 /** Back button, title, subtitle and an optional right-hand action. */
 @Composable
-fun ScreenHeader(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+fun ScreenHeader(title: String, subtitle: String? = null, onBack: (() -> Unit)? = LocalGoBack.current, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (onBack != null) RoundIconButton(TkIcons.Back, "Back", onBack)
         Column(Modifier.weight(1f)) {

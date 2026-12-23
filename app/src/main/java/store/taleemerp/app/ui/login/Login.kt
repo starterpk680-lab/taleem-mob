@@ -23,11 +23,9 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -53,6 +51,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -62,6 +61,16 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import store.taleemerp.core.designsystem.BarButton
+import store.taleemerp.core.designsystem.heroGradient
+import store.taleemerp.core.designsystem.SheetShape
+import store.taleemerp.core.designsystem.WhiteStatusIcons
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.layout.layout
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -75,7 +84,6 @@ import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.ErrorNote
-import store.taleemerp.core.designsystem.Hero
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.Motion
 import store.taleemerp.core.designsystem.SchoolLogo
@@ -161,13 +169,22 @@ class LoginViewModel(private val session: SessionRepository, school: School? = n
 }
 
 @Composable
-fun LoginScreen(vm: LoginViewModel, onSignedIn: (Boolean) -> Unit) {
+fun LoginScreen(vm: LoginViewModel, onBack: (() -> Unit)? = null, onSignedIn: (Boolean) -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
-    LoginContent(s, s.school, vm::onLogin, vm::onPassword, { vm.submit(onSignedIn) }, vm::anySchool, onChoose = { vm.choose(it, onSignedIn) }, onDismissChoices = vm::dismissChoices)
+    LoginContent(s, s.school, vm::onLogin, vm::onPassword, { vm.submit(onSignedIn) }, vm::anySchool, onChoose = { vm.choose(it, onSignedIn) }, onDismissChoices = vm::dismissChoices, onBack = onBack)
+}
+
+private val SheetOver = 28.dp
+
+/** Moved up over what stands above it, without leaving a gap behind. */
+private fun Modifier.liesOver(by: Dp) = layout { measurable, constraints ->
+    val p = measurable.measure(constraints)
+    val up = by.roundToPx()
+    layout(p.width, p.height - up) { p.place(0, -up) }
 }
 
 /**
- * Sign-in (design handoff 2a): dark hero with the school, then a Phone / Email
+ * Sign-in: a dark header with the school, over it a rounded sheet with a Phone / Email
  * switch with a sliding thumb. Phone takes the number after a fixed +92; the other
  * tab takes email, CNIC or username — the server accepts all of them.
  */
@@ -181,6 +198,7 @@ fun LoginContent(
     onAnySchool: () -> Unit,
     onChoose: (SchoolChoice) -> Unit = {},
     onDismissChoices: () -> Unit = {},
+    onBack: (() -> Unit)? = null,
 ) {
     var show by remember { mutableStateOf(false) }
     var forgot by remember { mutableStateOf(false) }
@@ -189,129 +207,142 @@ fun LoginContent(
     val focus = LocalFocusManager.current
     val context = LocalContext.current
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 520.dp).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            Hero(
-                Modifier.fillMaxWidth(),
-                padding = PaddingValues(start = 24.dp, end = 24.dp, bottom = 30.dp),
-                shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
-            ) {
-                Spacer(Modifier.windowInsetsTopHeight(WindowInsets.statusBars).height(12.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 18.dp)) {
-                    if (school != null && school.name.isNotBlank()) {
-                        SchoolLogo(school.name, school.logoUrl, size = 44.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(school.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(listOfNotNull("School sign-in", school.city).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
-                        }
-                        Text(
-                            "Any school",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = LocalTaleemColors.current.heroIcon,
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAnySchool).padding(horizontal = 8.dp, vertical = 12.dp),
-                        )
-                    } else {
-                        SchoolLogo("TaleemERP", null, size = 44.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                androidx.compose.ui.text.buildAnnotatedString {
-                                    append("Taleem")
-                                    withStyle(androidx.compose.ui.text.SpanStyle(color = LocalTaleemColors.current.heroIcon)) { append("ERP") }
-                                },
-                                style = MaterialTheme.typography.titleLarge, color = Color.White,
+    val page = MaterialTheme.colorScheme.background
+    WhiteStatusIcons()
+    Box(Modifier.fillMaxSize().background(page).imePadding()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            LoginHeader(school, onAnySchool, onBack)
+            Box(Modifier.liesOver(SheetOver).fillMaxWidth().clip(SheetShape).background(page), contentAlignment = Alignment.TopCenter) {
+                Column(
+                    Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)).widthIn(max = 520.dp).fillMaxWidth().padding(horizontal = 20.dp, vertical = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Selector(listOf("Phone", "Email or ID"), tab, { if (it != tab) { tab = it; onLogin("") } })
+                    AnimatedContent(tab, transitionSpec = { (fadeIn(Motion.quick()) togetherWith fadeOut(Motion.quick())).using(null) }, label = "loginField") { t ->
+                        if (t == 0) {
+                            TextInput(
+                                value = s.login.filter { it.isDigit() }.trimStart('0'),
+                                onValueChange = { onLogin(LoginInput.fromPhone(it)) },
+                                label = "Mobile number",
+                                prefix = "+92",
+                                placeholder = "300 1234567",
+                                error = s.loginError,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
+                                keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
                             )
-                            Text("School management", style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
+                        } else {
+                            TextInput(
+                                value = s.login,
+                                onValueChange = onLogin,
+                                label = LoginInput.hint(s.login).let { if (LoginInput.kind(s.login) == LoginInput.Kind.Empty) "Email, CNIC or username" else it },
+                                placeholder = "name@school.pk",
+                                error = s.loginError,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next, autoCorrectEnabled = false),
+                                keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
+                            )
                         }
                     }
-                }
-                Text("Welcome back", style = MaterialTheme.typography.headlineLarge.titleScaled(), color = Color.White, modifier = Modifier.padding(top = 18.dp))
-                Text(
-                    if (school != null) "Sign in with the account your school gave you." else "Sign in with the account your school gave you. We open your school and the right dashboard for you.",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal), color = Tk.HeroMuted,
-                )
-            }
-
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Selector(listOf("Phone", "Email or ID"), tab, { if (it != tab) { tab = it; onLogin("") } })
-                AnimatedContent(tab, transitionSpec = { (fadeIn(Motion.quick()) togetherWith fadeOut(Motion.quick())).using(null) }, label = "loginField") { t ->
-                    if (t == 0) {
-                        TextInput(
-                            value = s.login.filter { it.isDigit() }.trimStart('0'),
-                            onValueChange = { onLogin(LoginInput.fromPhone(it)) },
-                            label = "Mobile number",
-                            prefix = "+92",
-                            placeholder = "300 1234567",
-                            error = s.loginError,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
-                            keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
-                        )
-                    } else {
-                        TextInput(
-                            value = s.login,
-                            onValueChange = onLogin,
-                            label = LoginInput.hint(s.login).let { if (LoginInput.kind(s.login) == LoginInput.Kind.Empty) "Email, CNIC or username" else it },
-                            placeholder = "name@school.pk",
-                            error = s.loginError,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next, autoCorrectEnabled = false),
-                            keyboardActions = KeyboardActions(onNext = { passwordFocus.requestFocus() }),
-                        )
+                    TextInput(
+                        value = s.password,
+                        onValueChange = onPassword,
+                        label = "Password",
+                        labelAction = {
+                            Text(
+                                "Forgot?",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = LocalTaleemColors.current.link,
+                                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { forgot = true }.padding(horizontal = 4.dp, vertical = 4.dp),
+                            )
+                        },
+                        error = s.passwordError,
+                        trailing = {
+                            IconButton(onClick = { show = !show }) {
+                                Icon(if (show) TkIcons.EyeOff else TkIcons.Eye, if (show) "Hide password" else "Show password", tint = LocalTaleemColors.current.subtle)
+                            }
+                        },
+                        visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); onSubmit() }),
+                        fieldModifier = Modifier.focusRequester(passwordFocus),
+                    )
+                    s.error?.let { ErrorNote(it) }
+                    Button(
+                        onClick = { focus.clearFocus(); onSubmit() },
+                        enabled = !s.loading,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button),
+                    ) {
+                        if (s.loading) {
+                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
+                        } else {
+                            Text("Log in", style = MaterialTheme.typography.labelLarge)
+                            Spacer(Modifier.width(8.dp))
+                            Icon(TkIcons.Arrow, null, Modifier.size(18.dp))
+                        }
                     }
-                }
-                TextInput(
-                    value = s.password,
-                    onValueChange = onPassword,
-                    label = "Password",
-                    labelAction = {
+                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                        Text("New school? ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
-                            "Forgot?",
+                            "Register your institution",
                             style = MaterialTheme.typography.labelMedium,
                             color = LocalTaleemColors.current.link,
-                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { forgot = true }.padding(horizontal = 4.dp, vertical = 4.dp),
+                            modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable {
+                                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(store.taleemerp.app.Site.base + "/register")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                            }.padding(vertical = 10.dp, horizontal = 2.dp),
                         )
-                    },
-                    error = s.passwordError,
-                    trailing = {
-                        IconButton(onClick = { show = !show }) {
-                            Icon(if (show) TkIcons.EyeOff else TkIcons.Eye, if (show) "Hide password" else "Show password", tint = LocalTaleemColors.current.subtle)
-                        }
-                    },
-                    visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focus.clearFocus(); onSubmit() }),
-                    fieldModifier = Modifier.focusRequester(passwordFocus),
-                )
-                s.error?.let { ErrorNote(it) }
-                Button(
-                    onClick = { focus.clearFocus(); onSubmit() },
-                    enabled = !s.loading,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button),
-                ) {
-                    if (s.loading) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
-                    } else {
-                        Text("Log in", style = MaterialTheme.typography.labelLarge)
-                        Spacer(Modifier.width(8.dp))
-                        Icon(TkIcons.Arrow, null, Modifier.size(18.dp))
                     }
+                    Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
                 }
-                Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    Text("New school? ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(
-                        "Register your institution",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = LocalTaleemColors.current.link,
-                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(store.taleemerp.app.Site.base + "/register")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
-                        }.padding(vertical = 10.dp, horizontal = 2.dp),
-                    )
-                }
-                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
             }
         }
     }
     ChooseSchoolSheet(s.choices.takeIf { it.isNotEmpty() }, onChoose, onDismissChoices)
     if (forgot) {
         ConfirmBox("Forgot your password?", "Ask your school office to reset it. They can set a new password for you from the TaleemERP website in a minute.", "OK", onConfirm = { forgot = false }, onDismiss = { forgot = false }, danger = false, cancel = null)
+    }
+}
+
+/** The dark header goes up behind the clock; the sheet with the fields lies over its end. */
+@Composable
+private fun LoginHeader(school: School?, onAnySchool: () -> Unit, onBack: (() -> Unit)?) = Box(Modifier.fillMaxWidth().heroGradient(), contentAlignment = Alignment.TopCenter) {
+    Column(
+        Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+            .widthIn(max = 520.dp).fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = SheetOver + 26.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        if (onBack != null) BarButton(TkIcons.Back, "Back", onBack, dark = true)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 10.dp)) {
+            if (school != null && school.name.isNotBlank()) {
+                SchoolLogo(school.name, school.logoUrl, size = 44.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(school.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(listOfNotNull("School sign-in", school.city).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
+                }
+                Text(
+                    "Any school",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = LocalTaleemColors.current.heroIcon,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onAnySchool).padding(horizontal = 8.dp, vertical = 12.dp),
+                )
+            } else {
+                SchoolLogo("TaleemERP", null, size = 44.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        androidx.compose.ui.text.buildAnnotatedString {
+                            append("Taleem")
+                            withStyle(androidx.compose.ui.text.SpanStyle(color = LocalTaleemColors.current.heroIcon)) { append("ERP") }
+                        },
+                        style = MaterialTheme.typography.titleLarge, color = Color.White,
+                    )
+                    Text("School management", style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
+                }
+            }
+        }
+        Text("Welcome back", style = MaterialTheme.typography.headlineLarge.titleScaled(), color = Color.White, modifier = Modifier.padding(top = 18.dp))
+        Text(
+            // Short with very large text, so the fields are not pushed off the screen.
+            if (school != null || LocalDensity.current.fontScale > 1.4f) "Sign in with the account your school gave you." else "Sign in with the account your school gave you. We open your school and the right dashboard for you.",
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal), color = Tk.HeroMuted,
+        )
     }
 }
 

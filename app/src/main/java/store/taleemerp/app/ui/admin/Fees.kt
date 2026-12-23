@@ -1,5 +1,7 @@
 package store.taleemerp.app.ui.admin
 
+import store.taleemerp.core.designsystem.AbovePageBottom
+import store.taleemerp.core.designsystem.LocalPageBottom
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -463,14 +465,14 @@ fun CollectFeeScreen(
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         ScreenHeader("Collect fee", s.page?.guardian?.name?.let { "Family of $it" }, onBack = onBack, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
         when {
-            s.done != null -> Received(s.done, s.doneStudentId, c, onOpenUrl, onBack)
+            s.done != null -> AbovePageBottom { Received(s.done, s.doneStudentId, c, onOpenUrl, onBack) }
             s.studentId == null -> FindStudent(s, c)
             s.page == null && s.loading -> store.taleemerp.core.designsystem.SkeletonForm(sections = 2)
             s.page == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                 EmptyState(TkIcons.Cash, "Couldn't open this student's fees", s.loadError ?: "Check the internet connection.", Modifier.padding(top = 40.dp),
                     action = { PrimaryButton("Try again", { s.studentId?.let(c::pick) }, Modifier.padding(horizontal = 24.dp)) })
             }
-            else -> CollectForm(s, s.page, c)
+            else -> AbovePageBottom { CollectForm(s, s.page, c) }
         }
     }
 }
@@ -482,7 +484,7 @@ private fun pagingOf(p: WebPage<*>?, loading: Boolean, error: String?) = Paging(
 /** The scrolling part of the money screens (under their own title bar): only the rows on screen are built. */
 @Composable
 private fun MoneyList(state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit) {
-    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(horizontal = 16.dp), content = content)
+    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = LocalPageBottom.current), content = content)
 }
 
 /** A white card of rows with a line between them that starts after the left edge. */

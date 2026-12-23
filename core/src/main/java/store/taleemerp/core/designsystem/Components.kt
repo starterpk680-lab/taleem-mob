@@ -181,11 +181,13 @@ fun ResponsiveGrid(
     minItemWidth: androidx.compose.ui.unit.Dp = 150.dp,
     maxPerRow: Int = 4,
     spacing: androidx.compose.ui.unit.Dp = 12.dp,
+    /** A few items stay as narrow as in a full row, instead of sharing its width. */
+    sameWidth: Boolean = false,
     item: @Composable (index: Int, modifier: Modifier) -> Unit,
 ) {
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
         val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val perRow = ((maxWidth + spacing) / (minItemWidth * scale + spacing)).toInt().coerceIn(1, maxPerRow.coerceAtMost(count.coerceAtLeast(1)))
+        val perRow = ((maxWidth + spacing) / (minItemWidth * scale + spacing)).toInt().coerceIn(1, if (sameWidth) maxPerRow else maxPerRow.coerceAtMost(count.coerceAtLeast(1)))
         androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing)) {
             (0 until count).chunked(perRow).forEach { row ->
                 androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(spacing)) {
