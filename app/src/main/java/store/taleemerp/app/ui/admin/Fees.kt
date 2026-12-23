@@ -568,7 +568,7 @@ private fun CollectForm(s: CollectState, p: CollectPage, c: FeeActions) {
             Spacer(Modifier.height(8.dp))
         }
         StickyBar {
-            Column(Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 10.dp)) {
+            Column(Modifier.weight(1f)) {
                 if (s.discount > 0) Text("Discount " + Formats.money(s.discount), Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall, color = col.subtle)
                 PrimaryButton(if (s.total > 0) "Receive " + Formats.money(s.total) else "Receive payment", c::receive, Modifier.fillMaxWidth(), loading = s.busy, enabled = !s.busy && (s.total > 0 || s.discount > 0))
             }
@@ -805,6 +805,6 @@ private fun ExpenseForm(d: ExpenseDraft, page: ExpensesPage?, c: FeeActions) {
             d.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
             Spacer(Modifier.height(8.dp))
         }
-        StickyBar { PrimaryButton("Save expense", c::saveExpense, Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 10.dp), loading = d.busy, enabled = !d.busy) }
+        StickyBar { PrimaryButton("Save expense", c::saveExpense, Modifier.weight(1f), loading = d.busy, enabled = !d.busy) }
     }
 }

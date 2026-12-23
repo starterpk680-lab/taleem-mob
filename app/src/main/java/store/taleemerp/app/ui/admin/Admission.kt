@@ -266,7 +266,7 @@ private fun AdmissionFields(
             Spacer(Modifier.height(8.dp))
         }
         store.taleemerp.core.designsystem.StickyBar {
-            PrimaryButton("Admit student", onSubmit, Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 10.dp), loading = s.busy, enabled = !s.busy)
+            PrimaryButton("Admit student", onSubmit, Modifier.weight(1f), loading = s.busy, enabled = !s.busy)
         }
     }
 }

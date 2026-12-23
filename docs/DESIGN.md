@@ -56,6 +56,7 @@ One style: 1.8 dp rounded lines with one filled part. Two ways to draw them:
 - Large titles grow only up to 120% with very large phone text (`titleScaled`), so a word never breaks in two. Everything else grows as the person asked.
 - Labels in narrow tiles use `Modifier.wholeWords()`: a word that is too wide is drawn a little smaller instead of being broken in two.
 - **Money never wraps and is never cut.** `Formats.money` puts a space that never breaks after "Rs", and an amount on its own is drawn with `MoneyText`: when the box is too narrow, the whole amount becomes a little smaller. A sentence with an amount in it uses `Modifier.wholeWords()`. Text that leaves the app (WhatsApp) goes through `Formats.plain`. Every screenshot test checks this (`assertAmountsWhole`), and `MoneyTest` checks five widths and four text sizes.
+- **Space for the phone's own buttons, the camera hole and the keyboard is left once.** `ShellFrame` tells the screen inside it what the tab bar already covers (`consumeWindowInsets`), so `StickyBar`, `imePadding` and `navigationBarsPadding` work the same inside and outside the shell. A bar at the bottom adds no padding of its own around its button. `ScreenEdgesTest` checks three buttons, gestures, the keyboard, a phone turned sideways and a tablet.
 - What is always on the screen stays small: text in `StickyBar` grows only up to 130%, so with very large phone text the list above it still has room. The register's totals are always one row.
 
 ## Shape and size
