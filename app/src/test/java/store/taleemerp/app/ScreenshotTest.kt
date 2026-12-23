@@ -507,15 +507,31 @@ class ScreenshotTest {
         }
     }
 
-    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun admin_student_profile() = shot("33_student_profile") {
-        store.taleemerp.app.ui.admin.StudentProfileContent(Resource(store.taleemerp.core.network.StudentProfile(
-            1, "Ahmed Raza", "ADM-0012", "Muhammad Raza", className = "Class 3 A", rollNo = 1,
-            guardians = listOf(store.taleemerp.core.network.GuardianContact("Muhammad Raza", "father", "0300-1112201", primary = true), store.taleemerp.core.network.GuardianContact("Sadia Raza", "mother", "0321-5551234")),
-            attendance = Totals(present = 18, absent = 1, late = 1, total = 20, percent = 95.0),
-            fees = FeeTotals(balance = 7500.0, overdue = 2500.0),
-            openInvoices = listOf(store.taleemerp.core.network.OpenInvoice("INV-1101", "November fee", "2026-11-10", 2500.0, true), store.taleemerp.core.network.OpenInvoice("INV-1180", "December fee", "2026-12-10", 5000.0, false)),
-        )), "Al-Noor Public School")
+    private val ahmed = store.taleemerp.core.network.StudentProfile(
+        1, "Ahmed Raza", "ADM-0012", "Muhammad Raza", className = "Class 3 A", rollNo = 1,
+        guardians = listOf(store.taleemerp.core.network.GuardianContact("Muhammad Raza", "father", "0300-1112201", primary = true), store.taleemerp.core.network.GuardianContact("Sadia Raza", "mother", "0321-5551234")),
+        attendance = Totals(present = 18, absent = 1, late = 1, total = 20, percent = 95.0),
+        fees = FeeTotals(balance = 7500.0, overdue = 2500.0),
+        openInvoices = listOf(store.taleemerp.core.network.OpenInvoice("INV-1101", "November fee", "2026-11-10", 2500.0, true), store.taleemerp.core.network.OpenInvoice("INV-1180", "December fee", "2026-12-10", 5000.0, false)),
+        result = store.taleemerp.core.network.LatestResult("First term", 81.0, "A", "pass", 3),
+    )
+
+    @Composable
+    private fun StudentPicture() = adminFrame("students") { Pushed { store.taleemerp.app.ui.admin.StudentScreen(Resource(ahmed), "Al-Noor Public School", {}) {} } }
+
+    @Test @Config(qualifiers = "w411dp-h1100dp-xxhdpi")
+    fun admin_student_profile() = shot("33_student_profile") { StudentPicture() }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun admin_student_profile_dark() = shot("33b_student_profile_dark", dark = true) { StudentPicture() }
+
+    @Test @Config(qualifiers = "w320dp-h1500dp-xhdpi")
+    fun admin_student_profile_large_text() = shot("33c_student_profile_text_200", fontScale = 2f) { StudentPicture() }
+
+    /** A school without fees, exams and attendance in its plan: only what was sent. */
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun admin_student_with_little_data() = shot("33d_student_with_little_data") {
+        adminFrame("students") { Pushed { store.taleemerp.app.ui.admin.StudentScreen(Resource(store.taleemerp.core.network.StudentProfile(2, "Hamza Ali", "ADM-0044")), "Al-Noor Public School", {}) {} } }
     }
 
     @Composable

@@ -46,8 +46,9 @@ class BaselineProfileGenerator {
         picture("students-scrolled")
         scrollUpTo("Student 2")
         see("Student 2", null).click()
-        see("ADM-0002", "student", contains = true)
-        dragSheetDown()
+        see("Father 2", null)
+        see("Family", "student")
+        device.pressBack()
         device.wait(Until.gone(By.textContains("First term")), 3_000)
         device.waitForIdle()
 
@@ -166,13 +167,6 @@ class BaselineProfileGenerator {
         val x = device.displayWidth / 2
         device.swipe(arrayOf(Point(x, (h * from).toInt()), Point(x, (h * to).toInt())), 12)
         device.waitForIdle(1_000)
-    }
-
-    /** Closes a sheet the way people do: from its handle to the bottom. */
-    private fun MacrobenchmarkScope.dragSheetDown() {
-        val top = device.findObject(By.textContains("ADM-0002")).visibleBounds.top
-        device.swipe(device.displayWidth / 2, top - 60, device.displayWidth / 2, device.displayHeight - 20, 14)
-        device.waitForIdle()
     }
 
     /** One picture of each screen, kept with the results, to see what the test really did. */

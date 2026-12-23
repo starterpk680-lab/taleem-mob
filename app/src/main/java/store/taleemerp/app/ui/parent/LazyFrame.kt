@@ -1,5 +1,11 @@
 package store.taleemerp.app.ui.parent
 
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.foundation.layout.RowScope
+import store.taleemerp.core.designsystem.topBarRoom
+import store.taleemerp.core.designsystem.LargeTitlePage
+import store.taleemerp.core.designsystem.HeroPage
 import store.taleemerp.core.designsystem.LocalPageBottom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -76,18 +82,81 @@ fun <T> LazyScreenFrame(
             // Every part brings the gap above it, so the first one makes up the rest of the 16dp.
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp - FrameSpacing.gap, bottom = 16.dp + LocalPageBottom.current),
             horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            if (header != null) part("frame:header") { header() }
-            val error = resource.error
-            when {
-                data == null && error != null -> part("frame:error") { ErrorNote(error) }
-                data == null -> part("frame:loading") { repeat(4) { Skeleton(Modifier.fillMaxWidth().height(if (it == 0) 120.dp else 76.dp)) } }
-                else -> {
-                    if (error != null) part("frame:saved") { SavedNote(resource.savedAt) }
-                    if (empty(data)) part("frame:empty") { emptyContent() } else content(data)
-                }
-            }
+        ) { frame(resource, data, header, empty, emptyContent, content) }
+    }
+}
+
+/** What every list screen shows around its content: header, the note about a saved copy, grey blocks, error, or that there is nothing. */
+private fun <T> LazyListScope.frame(
+    resource: Resource<T>,
+    data: T?,
+    header: (@Composable ColumnScope.() -> Unit)?,
+    empty: (T) -> Boolean,
+    emptyContent: @Composable () -> Unit,
+    content: LazyListScope.(T) -> Unit,
+) {
+    if (header != null) part("frame:header") { header() }
+    val error = resource.error
+    when {
+        data == null && error != null -> part("frame:error") { ErrorNote(error) }
+        data == null -> part("frame:loading") { repeat(4) { Skeleton(Modifier.fillMaxWidth().height(if (it == 0) 120.dp else 76.dp)) } }
+        else -> {
+            if (error != null) part("frame:saved") { SavedNote(resource.savedAt) }
+            if (empty(data)) part("frame:empty") { emptyContent() } else content(data)
         }
+    }
+}
+
+/** Pull down to refresh, on a page whose top bar lies over the list: the circle comes out from under the bar. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RefreshUnderBar(resource: Resource<*>, onRefresh: () -> Unit, content: @Composable () -> Unit) {
+    val state = rememberPullToRefreshState()
+    val refreshing = resource.loading && resource.data != null
+    PullToRefreshBox(
+        refreshing, onRefresh, Modifier.fillMaxSize(), state,
+        indicator = { PullToRefreshDefaults.Indicator(state, refreshing, Modifier.align(Alignment.TopCenter).padding(top = topBarRoom())) },
+    ) { content() }
+}
+
+/** [LazyScreenFrame] with the large title that becomes small in the top bar. It draws behind the phone's status bar itself. */
+@Composable
+fun <T> TitleFrame(
+    title: String,
+    resource: Resource<T>,
+    onRefresh: () -> Unit,
+    subtitle: String? = null,
+    action: (@Composable () -> Unit)? = null,
+    header: (@Composable ColumnScope.() -> Unit)? = null,
+    empty: (T) -> Boolean = { false },
+    emptyContent: @Composable () -> Unit = {},
+    state: LazyListState = rememberLazyListState(),
+    content: LazyListScope.(T) -> Unit,
+) {
+    val data = afterArriving(resource.data)
+    RefreshUnderBar(resource, onRefresh) {
+        LargeTitlePage(title, subtitle = subtitle, action = action, state = state) { frame(resource, data, header, empty, emptyContent, content) }
+    }
+}
+
+/** The same with a dark header over which the content scrolls. [hero] gets null while nothing has come yet. */
+@Composable
+fun <T> HeroFrame(
+    title: String,
+    resource: Resource<T>,
+    onRefresh: () -> Unit,
+    action: (@Composable () -> Unit)? = null,
+    bar: (@Composable RowScope.() -> Unit)? = null,
+    header: (@Composable ColumnScope.() -> Unit)? = null,
+    empty: (T) -> Boolean = { false },
+    emptyContent: @Composable () -> Unit = {},
+    state: LazyListState = rememberLazyListState(),
+    hero: @Composable ColumnScope.(T?) -> Unit,
+    content: LazyListScope.(T) -> Unit,
+) {
+    val data = afterArriving(resource.data)
+    RefreshUnderBar(resource, onRefresh) {
+        HeroPage(title, action = action, bar = bar, state = state, hero = { hero(data) }) { frame(resource, data, header, empty, emptyContent, content) }
     }
 }
 

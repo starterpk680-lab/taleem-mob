@@ -1,5 +1,10 @@
 package store.taleemerp.app
 
+import store.taleemerp.core.network.FeesSummary
+import store.taleemerp.core.network.AttendanceToday
+import store.taleemerp.core.network.AdminStats
+import store.taleemerp.core.network.AdminDashboard
+import store.taleemerp.app.ui.admin.AdminHomeScreen
 import androidx.compose.material3.Text
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTouchInput
@@ -163,6 +168,24 @@ class ScreenEdgesTest {
         val last = button("Row 60").bottom
         assertTrue("it ends at $last, the bar starts at ${tab("Home").top}", last < tab("Home").top - 5.dp)
         compose.onRoot().captureRoboImage("screenshots/E07_end_of_a_list.png")
+    }
+
+    /** The dark header goes up behind the clock; what is in it starts below. Scrolled, the bar with the bell stays. */
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun a_dark_header_goes_up_behind_the_clock() {
+        val dash = AdminDashboard("2026-12-23", stats = AdminStats(412, 6, 24), attendance = AttendanceToday(14, 11, 318, 21, 4, 92.7), fees = FeesSummary(48500.0, 1235000.0, 386750.0, 37))
+        show {
+            ShellFrame(items, "home", {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, edgeToEdge = { it == "home" }) { _, _ -> AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, "Al-Noor Public School", unread = true, role = "Owner") }
+        }
+        phoneCovers(top = 30.dp, bottom = 48.dp)
+        compose.onRoot().captureRoboImage("screenshots/E08_owner_home_edges.png")
+        val bell = { compose.onNodeWithContentDescription("Notifications, new").getUnclippedBoundsInRoot() }
+        assertTrue("the bell is below the clock: ${bell().top}", bell().top in 30.dp..50.dp)
+        val before = bell()
+        compose.onNode(hasScrollToIndexAction()).performTouchInput { swipeUp() }
+        compose.waitForIdle()
+        assertEquals("the bell stays", before, bell())
+        compose.onRoot().captureRoboImage("screenshots/E09_owner_home_scrolled.png")
     }
 
     /** Sideways: camera hole on the left, the three buttons on the right. */

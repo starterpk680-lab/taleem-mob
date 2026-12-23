@@ -1,18 +1,17 @@
 package store.taleemerp.app.ui.home
 
+import store.taleemerp.core.util.Formats
+import store.taleemerp.core.designsystem.BarButton
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -24,19 +23,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import store.taleemerp.core.designsystem.Avatar
 import store.taleemerp.core.designsystem.DotBadge
 import store.taleemerp.core.designsystem.LocalTaleemColors
-import store.taleemerp.core.designsystem.SchoolLogo
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
-import store.taleemerp.core.designsystem.softShadow
 
 /** Unread notifications, provided by the app frame so every home header can show the bell dot. */
 val LocalUnreadNotifications = androidx.compose.runtime.compositionLocalOf { 0 }
@@ -53,39 +46,6 @@ fun canOpen(key: String): Boolean = LocalOpenable.current?.contains(key) ?: true
 
 /** The signed-in person's name (for greetings). */
 val LocalUserName = androidx.compose.runtime.compositionLocalOf<String?> { null }
-
-/**
- * Home header (handoff 1a): school logo, "TaleemERP" with the school below,
- * campus pill and the bell with its unread dot.
- */
-@Composable
-fun BrandHeader(schoolName: String?, campus: String?, unread: Boolean, onBell: (() -> Unit)?, modifier: Modifier = Modifier, logoUrl: String? = null) {
-    val c = LocalTaleemColors.current
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        SchoolLogo(schoolName ?: "TaleemERP", logoUrl, size = 38.dp)
-        Column(Modifier.weight(1f)) {
-            Text(
-                buildAnnotatedString {
-                    append("Taleem")
-                    withStyle(SpanStyle(color = LocalTaleemColors.current.link)) { append("ERP") }
-                },
-                style = MaterialTheme.typography.titleLarge,
-            )
-            if (schoolName != null) Text(schoolName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (campus != null) {
-            Row(
-                Modifier.widthIn(max = 150.dp).softShadow(CircleShape).clip(CircleShape).background(MaterialTheme.colorScheme.surface).padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(TkIcons.Building, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
-                Text(campus, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        if (onBell != null) Bell(unread, onBell)
-    }
-}
 
 /** Greeting header: avatar (opens the profile), "Thu, 11 Dec · Teacher", "Good morning, Sana". */
 @Composable
@@ -110,19 +70,16 @@ private fun Bell(unread: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** "✦ Good evening, Zain · Owner" line at the top of the hero. */
+/**
+ * The bar at the top of a home with a dark header: photo (opens the profile), "Good morning · Thu, 24 Dec",
+ * "Zain, Owner" and the bell. It stays while the page scrolls.
+ */
 @Composable
-fun HeroGreeting(greeting: String, name: String?, role: String?) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.heightIn(min = 20.dp)) {
-        Icon(TkIcons.Spark, null, tint = LocalTaleemColors.current.gold, modifier = Modifier.size(14.dp))
-        Text(
-            buildAnnotatedString {
-                append("$greeting, ")
-                if (name != null) withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.Bold)) { append(name) }
-                if (role != null) append("  ·  $role")
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = Tk.HeroMuted,
-        )
+fun RowScope.HomeBar(name: String?, role: String?, date: String?, unread: Boolean, onProfile: () -> Unit, onBell: () -> Unit) {
+    Avatar(name ?: "?", 44.dp, Modifier.clip(CircleShape).clickable(onClickLabel = "Profile", role = Role.Button, onClick = onProfile), selected = true)
+    Column(Modifier.weight(1f)) {
+        Text(listOfNotNull(Formats.greeting(), date?.let { Formats.dayShort(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(listOfNotNull(name, role).joinToString(", "), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
+    DotBadge(unread) { BarButton(TkIcons.Bell, if (unread) "Notifications, new" else "Notifications", onBell, dark = true) }
 }

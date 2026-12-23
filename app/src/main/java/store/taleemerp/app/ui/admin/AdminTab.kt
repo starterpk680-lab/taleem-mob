@@ -1,5 +1,8 @@
 package store.taleemerp.app.ui.admin
 
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import store.taleemerp.app.ui.motion.OpenOver
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,9 +44,17 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
             val paging by vm.studentsPaging.collectAsStateWithLifecycle()
             val open by vm.profileFor.collectAsStateWithLifecycle()
             val profile by vm.profile.collectAsStateWithLifecycle()
-            LaunchedEffect(Unit) { if (vm.students.value.data == null) vm.search() }
-            StudentsScreen(res, q, cls, classes, total, paging.more, { vm.search(q = it, debounce = true) }, { vm.search(classId = it) }, { vm.search() }, vm::moreStudents, vm::openStudent, onAdmit = if (canAdmit) ({ onOpenTab("admit") }) else null, paging = paging)
-            StudentProfileSheet(profile.takeIf { open != null }, schoolName) { vm.openStudent(null) }
+            LaunchedEffect(Unit) {
+                if (vm.students.value.data == null) vm.search()
+                vm.profileFor.value?.let(vm::openStudent) // back from Collect fee: what is owed has changed
+            }
+            val collect: ((Long) -> Unit)? = if (has("collect")) ({ id -> vm.money.openCollect(id); onOpenTab("collect") }) else null
+            OpenOver(open?.let { it to profile }, onBack = { vm.openStudent(null) }, Modifier.fillMaxSize(), name = "student", under = {
+                StudentsScreen(
+                    res, q, cls, classes, total, paging.more, { vm.search(q = it, debounce = true) }, { vm.search(classId = it) }, { vm.search() }, vm::moreStudents, vm::openStudent,
+                    onAdmit = if (canAdmit) ({ onOpenTab("admit") }) else null, paging = paging, onCollect = collect,
+                )
+            }) { (id, student) -> StudentScreen(student, schoolName, { vm.openStudent(id) }, collect?.let { c -> { c(id) } }) }
         }
         "staff-attendance" -> {
             val s by vm.staffDay.collectAsStateWithLifecycle()
