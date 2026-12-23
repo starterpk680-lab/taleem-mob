@@ -97,7 +97,7 @@ fun FeesBoardScreen(
                 val perRow = if (LocalDensity.current.fontScale > 1.5f) 2 else 4
                 actions.take(4).chunked(perRow).forEach { row ->
                     Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        row.forEach { (key, label) -> HeroButton(iconFor(key), label, { onAction(key) }, Modifier.weight(1f)) }
+                        row.forEach { (key, label) -> HeroButton(if (key == "collect") TkIcons.Wallet else iconFor(key), label, { onAction(key) }, Modifier.weight(1f)) }
                         repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
@@ -128,7 +128,7 @@ fun FeesBoardScreen(
             if (b.today.isEmpty()) TCard { Text("No fees received yet today.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
         cardRows(b.today, "today", { it.receiptNo }, padding = PaddingValues(0.dp), between = 0.dp, divider = { ListDivider() }) { r ->
-            ListRow(r.student ?: "—", text = listOfNotNull(r.receiptNo, listOfNotNull(r.method, r.at?.let(Formats::time)).joinToString(", ").ifBlank { null }).joinToString("\n"), picture = { Avatar(r.student ?: "?") }) {
+            ListRow(r.student ?: "—", text = listOfNotNull(r.receiptNo, r.method, r.at?.let(Formats::time)).joinToString(", "), picture = { Avatar(r.student ?: "?") }) {
                 MoneyText(remember(r.amount) { Formats.money(r.amount) }, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = LocalTaleemColors.current.success)
             }
         }
@@ -149,7 +149,7 @@ private fun OverdueRow(o: OverdueFamily, schoolName: String?, swiped: SwipedRow,
     }
     SwipeRow(o.studentId, swipes, swiped) {
         Column {
-            ListRow(o.name ?: "Student", text = listOfNotNull(o.className, o.oldestDue?.let { "since " + Formats.date(it) }).joinToString(", "), picture = { Avatar(o.name ?: "?") }, onClick = { open = !open }) { Pill(owed, PillTone.Bad) }
+            ListRow(o.name ?: "Student", text = listOfNotNull(o.className, o.oldestDue?.let { "since " + Formats.dateShort(it) }).joinToString(", "), picture = { Avatar(o.name ?: "?") }, onClick = { open = !open }) { Pill(owed, PillTone.Bad) }
             OpenedPart(open) {
                 Column(Modifier.padding(start = 74.dp, end = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOfNotNull(o.guardian, o.phone).joinToString(", ").takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

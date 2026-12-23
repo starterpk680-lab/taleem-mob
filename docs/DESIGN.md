@@ -34,7 +34,7 @@ Every token and part is drawn in the screenshots `D01…D05` (light, dark, small
 (Names without `colorScheme` are in `LocalTaleemColors.current`.)
 
 - **Status** is an 8 dp dot and plain text (`Pill`): good `#16A877`, attention `#F0A21B`, problem `#E5402F`, information `#3D74F0`. Only a problem colours the text.
-- **Attendance marks** are solid when on: green, red, gold, blue. Off is grey.
+- **Attendance marks** (`MarkTrack`): grey letters on a track, a solid thumb on the chosen one: green, red, gold (late, half day), blue. Nothing chosen, no thumb.
 - In dark mode buttons and links are different greens, so use the app's `Button`, never Material's.
 - Two boxes with the same colour must have the same text colour: Material finds the text colour by the colour of the box. `DesignTokensTest` checks this too.
 - `DesignTokensTest` checks that every text colour can be read on every background (4.5:1). One exception comes from the approved palette: white on the dark-mode button green is 4.43:1.
@@ -78,7 +78,7 @@ All timings are in `Motion.kt`; a screen never has its own (`MotionRulesTest` re
 | A sheet | `AppSheet(item, onClose)` | Rises with `Motion.sheet`; the page behind goes to 0.92 with round corners and follows the finger. `locked` while something is being sent. |
 | First opening | `FirstOpening`, `part`, `parts`, `cardRows`, `ScreenFrame` | Up to 8 parts rise 16 dp, 30 ms apart. Once per screen, never while scrolling or on going back. A part that is there before the content is: `rises = false`. |
 | A money total | `MoneyTotal` | Counts up in 0.7 s on the first opening. A refresh shows the new amount at once. |
-| A payment is received | `PaidMark` | The circle grows out of the button, the tick is drawn, one ring. |
+| A payment is received | `PaidPage` | The page turns green from the end of the slide control, the tick is drawn, one ring. The buttons work at once. |
 | A card shows more | `OpenedPart` | Is there at once and fades in; the height does not move. |
 
 - Back returns to the screen (or the More menu) something was opened from. On a tab, Back goes to Home first, then leaves the app.
@@ -99,6 +99,11 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 | The way back | `LocalGoBack` | Every screen in an `OpenOver` has it; `LargeTitle`, `ScreenHeader` and the page parts show the button by themselves. |
 | Choose one of a few | `Selector` | Slides for 2 to 6 short options, else a row of chips. |
 | Row of a grouped card | `ListRow`, `ListDivider` | A long status or large text moves under the name instead of squeezing it. |
+| Money that is received | `SlideToConfirm`, `Keypad`, `PaidPage` | See "Receiving money" below. |
+| Attendance of one person | `MarkTrack` | Drawn, not built: a class has 40 of them. `fill` for five marks or whole words. |
+| Big amount in a dark header | `HeroAmount`, `HeroButton`, `Ring` | The eye hides the totals of the page. |
+| Money per month | `MonthChart` | Starts at zero. A tap or a finger moving sideways chooses a month. |
+| A page to fill in, a button at the end | `FormPage`, `PageWithBar` | The button stands above the tab bar or the keyboard; what scrolls fades away behind it. |
 | Status, action | `Pill`, `SmallAction` | A dot and plain text is a status; a solid dark button does something. |
 | Number | `CountCard`, `DotFigures` | One number under its icon; two to four numbers beside each other, each with its dot. |
 | Swipe | `SwipeRow` | The opened screen must offer the same actions. The screen reader gets them in its menu. |
@@ -110,6 +115,19 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 - **Blur** (`Backdrop`, `frosted`): only the top bar and the tab bar, never in a row. Android 12L and newer with 6 GB memory or more (Android 12.0 does not renew the blur while the page scrolls, and cheaper phones scroll better without); every other phone gets the same bar at 96% solid. No library.
 - **Vibration** (`rememberHaptics`): a light tick for selectors, tabs, toggles and attendance marks, a firmer one when a payment has arrived. The phone's own setting decides whether it is felt.
 - The pulse of the current lesson is the one movement without an end; it is gone when the lesson is not on the screen.
+
+## Receiving money
+
+- One slide sends one payment. `SlideToConfirm` is locked from the end of the slide until the answer; `FeesController.receive` refuses a second one; and the school knows the payment by its key (`Idempotency-Key`).
+- "Fee received" is shown only when the school has confirmed it. A refusal slides the control back and shows the reason.
+- **A key belongs to one payment.** The school answers a key it knows with the receipt it gave before, whatever is in the request. So another student always gets a new key. After no answer, the same payment goes out under the same key; a changed one first looks whether the money has arrived.
+- Left while a payment is on its way: the answer is told as a message, on whatever screen the person is.
+- With TalkBack on, the slide is an ordinary button ("Receive Rs 5,000").
+- The typed amount pays the oldest invoices first (`spread`); each invoice can be changed below it. More than is due cannot be sent.
+
+## Old phones
+
+The app runs from Android 6. Dates come from `Formats`: `java.time` stops the app before Android 8 (`OldAndroidTest` reads the code).
 
 ## Honesty
 

@@ -62,7 +62,7 @@ fun MonthChart(months: List<MonthAmount>, title: String, modifier: Modifier = Mo
     }
     val pick by rememberUpdatedState(::choose)
     TCard(modifier, spacing = 0.dp) {
-        Text("$title in ${Formats.month(m.month).substringBefore(' ')}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(Formats.month(m.month), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         MoneyText(Formats.money(m.amount), style = MaterialTheme.typography.headlineSmall)
         Spacer(
             Modifier.padding(top = 10.dp).fillMaxWidth().height(112.dp)

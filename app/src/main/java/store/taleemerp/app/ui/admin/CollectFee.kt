@@ -33,7 +33,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -179,6 +182,7 @@ private fun CollectForm(s: CollectState, c: FeeActions) {
 
 /** "Ahmed Raza", "Ahmed and Fatima", "3 children". */
 private fun names(all: List<String>): String = when (all.size) {
+    0 -> "this student"
     1 -> all[0]
     2 -> all.joinToString(" and ") { it.substringBefore(' ') }
     else -> "${all.size} children"
@@ -203,7 +207,7 @@ private fun Amount(s: CollectState, p: CollectPage, c: FeeActions) = Column(Modi
     }
     val paying = children.filter { it.id !in s.without }
     Text("Amount for " + names(paying.map { it.name }), Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-    MoneyText(Formats.money(s.total), style = MaterialTheme.typography.headlineLarge.copy(fontSize = 44.sp, lineHeight = 52.sp).titleScaled(1.3f), color = if (s.over > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
+    MoneyText(Formats.money(s.total), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.headlineLarge.copy(fontSize = 44.sp, lineHeight = 52.sp).titleScaled(1.3f), color = if (s.over > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
     val open = s.due - s.discount
     val left = open - s.total
     Text(
@@ -235,7 +239,7 @@ private fun WhatItPays(s: CollectState, p: CollectPage, c: FeeActions) {
                         Column(Modifier.weight(1f)) {
                             Text(inv.title ?: inv.invoiceNo ?: "Invoice", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                Formats.money(inv.balance) + " due" + (inv.dueDate?.let { ", " + (if (inv.overdue) "since " else "by ") + Formats.date(it) } ?: ""),
+                                Formats.money(inv.balance) + " due" + (inv.dueDate?.let { ", " + (if (inv.overdue) "since " else "by ") + Formats.dateShort(it) } ?: ""),
                                 Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall, color = if (inv.overdue) col.danger else col.subtle,
                             )
                         }
@@ -258,8 +262,8 @@ private fun Received(r: CollectedReceipt, method: String?, onReceipt: () -> Unit
     listOfNotNull(r.student?.let { "from $it" }, method?.let { "by $it" }).joinToString(", ") + if (r.balance > 0) "\n${Formats.money(r.balance)} is still due" else "",
 ) {
     val big = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)
-    Button(onReceipt, big, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Tk.Green)) { Text("See receipt") }
+    Button(onReceipt, big, colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Tk.Green)) { Text("See receipt", textAlign = TextAlign.Center) }
     val quiet = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.15f), contentColor = Color.White)
-    Button(onAnother, big, colors = quiet) { Text("Collect another fee") }
+    Button(onAnother, big, colors = quiet) { Text("Collect another fee", textAlign = TextAlign.Center) }
     Button(onDone, big, colors = quiet) { Text("Done") }
 }

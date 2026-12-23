@@ -60,7 +60,7 @@ data class StaffDayState(
 /** Every mark the school knows for staff. Half day counts as here, so it has the colour of "late". */
 private val STAFF_MARKS = listOf(
     Mark("present", "P", "Present", MarkKind.Good), Mark("absent", "A", "Absent", MarkKind.Bad), Mark("late", "L", "Late", MarkKind.Warn),
-    Mark("half_day", "H", "Half day", MarkKind.Warn), Mark("leave", "Lv", "Leave", MarkKind.Info),
+    Mark("half_day", "H", "Half\u00A0day", MarkKind.Warn), Mark("leave", "Lv", "Leave", MarkKind.Info),
 )
 
 /** Staff attendance for a day: everyone starts present, tap a letter to change. Check-in times stay on the website. */
