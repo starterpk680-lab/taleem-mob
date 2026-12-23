@@ -45,7 +45,7 @@ class PortalRepository(
 ) {
 
     /** Any screen's data: saved copy first, then the server (ETag). Used by the teacher screens too. */
-    fun <T> load(path: String, serializer: KSerializer<T>, refresh: Boolean = true): Flow<Resource<T>> = flow {
+    fun <T> load(path: String, serializer: KSerializer<T>, refresh: Boolean = true): Flow<Resource<T>> = flow<Resource<T>> {
         val account = accountKey() ?: run {
             emit(Resource(error = ApiError.Unauthorized().message))
             return@flow

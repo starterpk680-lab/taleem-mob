@@ -1,0 +1,146 @@
+package store.taleemerp.app
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import store.taleemerp.app.ui.admin.FeeActions
+import store.taleemerp.app.ui.admin.ReceiptsScreen
+import store.taleemerp.app.ui.admin.ReceiptsState
+import store.taleemerp.app.ui.admin.StudentsScreen
+import store.taleemerp.app.ui.parent.Paging
+import store.taleemerp.app.ui.parent.uniqueKeys
+import store.taleemerp.app.ui.school.MarksEntryScreen
+import store.taleemerp.app.ui.school.MarksUi
+import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.TaleemTheme
+import store.taleemerp.core.designsystem.ThemeMode
+import store.taleemerp.core.network.MarksExam
+import store.taleemerp.core.network.MarksPaper
+import store.taleemerp.core.network.MarksSheet
+import store.taleemerp.core.network.MarksStudent
+import store.taleemerp.core.network.PaymentRow
+import store.taleemerp.core.network.PaymentStudent
+import store.taleemerp.core.network.PaymentsPage
+import store.taleemerp.core.network.StudentRow
+import store.taleemerp.core.network.WebPage
+
+/** Long lists: only what is on the screen is built, nothing is lost while scrolling, and pages load by themselves. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w360dp-h740dp-xhdpi")
+class BigListTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val thousand = (1..1000).map { StudentRow(it.toLong(), "Student $it", "ADM-%04d".format(it), "Father $it", "Class 5 A", it) }
+    private val list get() = compose.onNode(hasScrollToIndexAction())
+    private fun builtCards() = compose.onAllNodesWithText("ADM-", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size
+
+    private fun show(content: @Composable () -> Unit) = compose.setContent { TaleemTheme(ThemeMode.Light) { Surface(Modifier.fillMaxSize()) { content() } } }
+
+    @Composable
+    private fun Students(rows: List<StudentRow>, paging: Paging = Paging(false), onMore: () -> Unit = {}, onOpen: (Long) -> Unit = {}) =
+        StudentsScreen(Resource(rows), "", null, emptyList(), rows.size, paging.more, {}, {}, {}, onMore, onOpen, null, paging)
+
+    @Test
+    fun a_thousand_students_build_only_the_rows_on_the_screen() {
+        var opened = 0L
+        show { Students(thousand, onOpen = { opened = it }) }
+        assertTrue("built ${builtCards()} of 1000 rows", builtCards() in 1..20)
+
+        list.performScrollToIndex(700)
+        assertTrue("built ${builtCards()} rows after scrolling", builtCards() in 1..20)
+        compose.onNodeWithText("Student 700").assertIsDisplayed().performClick()
+        assertEquals(700L, opened)
+
+        list.performScrollToIndex(1000)
+        compose.onNodeWithText("Student 1000").assertIsDisplayed()
+        list.performScrollToIndex(0)
+        compose.onNodeWithText("Student 1").assertIsDisplayed()
+    }
+
+    @Test
+    fun the_next_page_is_fetched_ten_rows_before_the_end() {
+        var asked = 0
+        show { Students(thousand, Paging(more = true), onMore = { asked++ }) }
+        compose.waitForIdle()
+        assertEquals("not at the top", 0, asked)
+        list.performScrollToIndex(900)
+        compose.waitForIdle()
+        assertEquals("not a hundred rows early", 0, asked)
+        list.performScrollToIndex(988)
+        compose.waitForIdle()
+        assertEquals("once, near the end", 1, asked)
+    }
+
+    @Test
+    fun after_a_failure_show_more_is_the_way_to_try_again() {
+        var asked = 0
+        var paging by mutableStateOf(Paging(more = true, failed = true))
+        show { Students(thousand.take(30), paging, onMore = { asked++; paging = Paging(more = true, loading = true) }) }
+        list.performScrollToNode(hasText("Show more"))
+        compose.waitForIdle()
+        assertEquals("a failed page is not asked for again by itself", 0, asked)
+        compose.onNodeWithText("Show more").performClick()
+        assertEquals(1, asked)
+        compose.onNodeWithText("Loading…").assertIsDisplayed()
+    }
+
+    @Test
+    fun rows_with_the_same_id_never_stop_the_app() {
+        val twins = listOf(thousand[0], thousand[1], thousand[0].copy(name = "Twin"))
+        assertEquals(3, uniqueKeys(twins, "s") { it.id }.toSet().size)
+        assertEquals(2, uniqueKeys(listOf(1, 2), "x") { null }.toSet().size)
+        show { Students(twins) }
+        compose.onNodeWithText("Twin").assertIsDisplayed()
+    }
+
+    @Test
+    fun typed_marks_are_still_there_after_scrolling_away_and_back() {
+        val sheet = MarksSheet(MarksExam(1, "First term"), MarksPaper(3, "Class 5", "English", 50.0), (1..60).map { MarksStudent(it.toLong(), "Student $it", it) })
+        val typed = mutableMapOf<Long, String>()
+        show { MarksEntryScreen(Resource(sheet), MarksUi(1, 3), null, {}, {}, { id, v -> typed[id] = v }, { _, _ -> }, {}) }
+        compose.onNodeWithContentDescription("Marks for Student 1").performTextInput("41")
+        assertEquals("41", typed[1L])
+        list.performScrollToNode(hasText("Student 60"))
+        compose.onNodeWithContentDescription("Marks for Student 60").assertIsDisplayed()
+        list.performScrollToIndex(0)
+        compose.onNodeWithContentDescription("Marks for Student 1").assertTextEquals("41")
+    }
+
+    @Test
+    fun an_opened_receipt_stays_open_and_a_thousand_receipts_stay_light() {
+        val rows = (1..1000).map { PaymentRow(it.toLong(), "RCP-$it", "RCP-$it", "2026-12-12", 100.0 * it, student = PaymentStudent(it.toLong(), "Student $it")) }
+        show { ReceiptsScreen(ReceiptsState(page = PaymentsPage(WebPage(rows)), rows = rows), object : FeeActions {}, {}) }
+        assertTrue(compose.onAllNodesWithText("RCP-", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size < 30)
+        compose.onNodeWithText("Student 2").performClick()
+        compose.onNodeWithText("Share").assertIsDisplayed()
+        list.performScrollToNode(hasText("Student 900"))
+        list.performScrollToIndex(0)
+        compose.onNodeWithText("Share").assertIsDisplayed()
+    }
+}
