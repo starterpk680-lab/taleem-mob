@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
-import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -32,7 +31,9 @@ import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -285,11 +286,12 @@ class MotionTest {
 
     private fun sheet() = show {
         PageBehindSheets {
-            Column { Text("The page behind") }
+            Column { Text("The page behind"); FeesBoardScreen(Resource(board), "Al-Noor Public School", {}) }
             AppSheet(item, onClose = { item = null }, locked = locked) { Box(Modifier.height(300.dp)) { Text(it) } }
         }
     }
 
+    @OptIn(ExperimentalRoborazziApi::class)
     @Test
     fun a_sheet_rises_and_the_page_behind_steps_back() {
         sheet()
@@ -301,7 +303,7 @@ class MotionTest {
         assertTrue("it rose from $low to ${top("In the sheet")}", low - top("In the sheet") > 40.dp)
         val small = compose.onNodeWithText("The page behind").getUnclippedBoundsInRoot()
         assertTrue("the page is 0.92 as large: ${small.left}", near(small.left, before + 360.dp * 0.04f, 1.dp))
-        compose.onAllNodes(isRoot())[0].captureRoboImage("screenshots/M03_page_behind_sheet.png")
+        captureScreenRoboImage("screenshots/M03_page_behind_sheet.png")
 
         // Closed by the app (saved): it goes down with its text still on it.
         change { item = null }

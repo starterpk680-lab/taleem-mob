@@ -47,7 +47,7 @@ class BaselineProfileGenerator {
         scrollUpTo("Student 2")
         see("Student 2", null).click()
         see("ADM-0002", "student", contains = true)
-        device.pressBack()
+        dragSheetDown()
         device.wait(Until.gone(By.textContains("First term")), 3_000)
         device.waitForIdle()
 
@@ -70,8 +70,25 @@ class BaselineProfileGenerator {
         see("← Another student", "collect-form")
         scrollDown(1)
 
+        // Back goes to where the screen was opened from.
+        device.pressBack()
+        see("Receipts", "back-on-fees").click()
+        see("Today", "receipts")
+        device.pressBack()
+        see("Receipts", null)
+
+        tab("More")
+        device.waitForIdle()
+        picture("more")
+        scrollDownTo("Library")
+        see("Library", null).click()
+        device.waitForIdle()
+        picture("library")
+        device.pressBack()
+        see("Library", "back-on-more")
+
         tab("Home")
-        see("Home", null)
+        see("Overview", "home-again")
     }
 
     private fun MacrobenchmarkScope.signIn() {
@@ -114,6 +131,14 @@ class BaselineProfileGenerator {
         }
     }
 
+    private fun MacrobenchmarkScope.scrollDownTo(text: String) {
+        repeat(20) {
+            forgetOldScreen()
+            if (device.hasObject(By.text(text))) return
+            swipe(from = 0.65, to = 0.35)
+        }
+    }
+
     /** The test tool remembers what was on the screen; without this it "sees" rows that have scrolled away. */
     private fun MacrobenchmarkScope.forgetOldScreen() {
         device.waitForIdle()
@@ -125,6 +150,13 @@ class BaselineProfileGenerator {
         val x = device.displayWidth / 2
         device.swipe(arrayOf(Point(x, (h * from).toInt()), Point(x, (h * to).toInt())), 12)
         device.waitForIdle(1_000)
+    }
+
+    /** Closes a sheet the way people do: from its handle to the bottom. */
+    private fun MacrobenchmarkScope.dragSheetDown() {
+        val top = device.findObject(By.textContains("ADM-0002")).visibleBounds.top
+        device.swipe(device.displayWidth / 2, top - 60, device.displayWidth / 2, device.displayHeight - 20, 14)
+        device.waitForIdle()
     }
 
     /** One picture of each screen, kept with the results, to see what the test really did. */

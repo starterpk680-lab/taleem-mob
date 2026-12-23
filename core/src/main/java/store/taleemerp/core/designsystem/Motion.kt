@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -129,13 +130,21 @@ class Entrance(
     internal fun GraphicsLayerScope.rise(place: Int) {
         val p = Motion.Ease.transform(((clock.value - place * Motion.RISE_STEP) / Motion.RISE_TIME).coerceIn(0f, 1f))
         if (p >= 1f) return
-        // Without a picture of its own in between, so the shadow around a card is not cut off.
-        compositingStrategy = CompositingStrategy.ModulateAlpha
-        alpha = p
+        compositingStrategy = CompositingStrategy.ModulateAlpha // no picture in between: cheap
+        alpha = (p * FADE_FIRST).coerceAtMost(1f)
         translationY = (1f - p) * Motion.RiseBy.toPx()
     }
 
+    /**
+     * A card gets its shadow when all parts are solid: under a card that is still half transparent
+     * the shadow would shine through.
+     */
+    val shadows: Boolean by derivedStateOf { clock.value >= SOLID }
+
     private companion object {
+        /** A part is solid well before it has arrived. */
+        const val FADE_FIRST = 1.6f
+        const val SOLID = (Motion.RISE_PARTS - 1) * Motion.RISE_STEP + Motion.RISE_TIME * 0.3f
         const val LENGTH = (Motion.RISE_PARTS - 1) * Motion.RISE_STEP + Motion.RISE_TIME
     }
 }

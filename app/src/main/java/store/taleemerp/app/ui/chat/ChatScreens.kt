@@ -131,7 +131,7 @@ fun ChatListScreen(
             }
             // A repeated id from the server must never stop the app (Compose refuses two rows with one key).
             val threadKeys = uniqueKeys(ui.threads, "thread") { it.id }
-            items(ui.threads.size, { threadKeys[it] }, { "thread" }) { i -> val t = ui.threads[i]; Box(Modifier.rises(threadKeys[i])) { ThreadRow(t) { onOpen(t.id) } } }
+            items(ui.threads.size, { threadKeys[it] }, { "thread" }) { i -> val t = ui.threads[i]; Column(Modifier.rises(threadKeys[i])) { ThreadRow(t) { onOpen(t.id) } } }
         }
         if (ui.canStart) {
             androidx.compose.material3.ExtendedFloatingActionButton(

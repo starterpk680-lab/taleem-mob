@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.password
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,7 +77,7 @@ fun ChangePasswordScreen(vm: ChangePasswordViewModel, firstTime: Boolean, onDone
     val pw = PasswordVisualTransformation()
     val opts = KeyboardOptions(keyboardType = KeyboardType.Password)
 
-    Box(Modifier.fillMaxSize().safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(if (firstTime) "Choose your own password" else "Change password", style = MaterialTheme.typography.headlineMedium)
             Text(

@@ -113,7 +113,14 @@ fun Modifier.softShadow(shape: Shape): Modifier {
     if (LocalTaleemColors.current.dark) return this
     // Before Android 9 the shadow cannot be coloured and is always black, so it is kept lower.
     val tint = Tk.Ink.copy(alpha = 0.5f)
-    return shadow(if (Build.VERSION.SDK_INT >= 28) 6.dp else 1.5.dp, shape, clip = false, ambientColor = tint, spotColor = tint)
+    val height = if (Build.VERSION.SDK_INT >= 28) 6.dp else 1.5.dp
+    val entrance = LocalEntrance.current?.takeIf { it.plays } ?: return shadow(height, shape, clip = false, ambientColor = tint, spotColor = tint)
+    return graphicsLayer {
+        shadowElevation = if (entrance.shadows) height.toPx() else 0f
+        this.shape = shape
+        ambientShadowColor = tint
+        spotShadowColor = tint
+    }
 }
 
 /** A pressed button becomes a little smaller. Rows do not: only their background changes (PressTint). */

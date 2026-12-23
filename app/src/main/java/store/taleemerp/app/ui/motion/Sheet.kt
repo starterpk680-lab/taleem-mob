@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
@@ -68,7 +69,7 @@ fun PageBehindSheets(content: @Composable () -> Unit) {
                     translationY = 6.dp.toPx() * s
                     shape = RoundedCornerShape(28.dp * s)
                     clip = true
-                },
+                }.background(MaterialTheme.colorScheme.background),
             ) {
                 content()
                 Box(Modifier.matchParentSize().graphicsLayer { alpha = 0.45f * sheets.share() }.background(Color.Black))
