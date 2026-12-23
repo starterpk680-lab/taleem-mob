@@ -92,19 +92,21 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 
 | Part | Use | Notes |
 |---|---|---|
-| Large title page | `LargeTitlePage` | The 34 sp title scrolls away while the small one fades into a frosted bar. |
-| Page with a dark header | `HeroPage` | The sheet scrolls over the header; the back button stays; white clock and battery (`WhiteStatusIcons`). |
+| Large title page | `TitleFrame` (`LargeTitlePage`) | The 34 sp title scrolls away while the small one fades into the bar. The frame adds loading, offline, error, empty and pull to refresh. |
+| Page with a dark header | `HeroFrame` (`HeroPage`) | The sheet scrolls over the header; the bar with the back button and the title stays, or `HomeBar` with who is signed in and the bell. White clock and battery. |
 | Tab bar | `ShellFrame` (`FloatingTabBar`) | Floats above the phone's own buttons and leaves while a screen lies over the tabs. A page leaves `LocalPageBottom` free at its end (the list frames do); one with a button at its end sits in `AbovePageBottom`. |
 | The green + | `RoleNav.quickActions` | At most four things this person may do, and "All tools". Families and students have none; their last tab is More. |
 | The way back | `LocalGoBack` | Every screen in an `OpenOver` has it; `LargeTitle`, `ScreenHeader` and the page parts show the button by themselves. |
 | Choose one of a few | `Selector` | Slides for 2 to 6 short options, else a row of chips. |
 | Row of a grouped card | `ListRow`, `ListDivider` | A long status or large text moves under the name instead of squeezing it. |
 | Status, action | `Pill`, `SmallAction` | A dot and plain text is a status; a solid dark button does something. |
+| Number | `CountCard`, `DotFigures` | One number under its icon; two to four numbers beside each other, each with its dot. |
 | Swipe | `SwipeRow` | The opened screen must offer the same actions. The screen reader gets them in its menu. |
 | Ask first | `ConfirmBox` | Log out, reverse, reject, delete. Red unless `danger = false`. |
 | "Saved", "Sent" | `Tell(told)`, `LocalMessages.current.show(Told(…))` | Told where the data is collected, not in a list that may be scrolled away; above an open sheet or box (`MessageWindow`). One at a time, long enough to read, read aloud. `ok = false` when it went wrong. |
 | A school day | `Timeline` | Worked out on the phone from the lesson times, once a minute. |
 
+- Pages with a large title or a dark header draw behind the phone's clock themselves; `HomeShell` names them in `edgeToEdge`. All others start below it.
 - **Blur** (`Backdrop`, `frosted`): only the top bar and the tab bar, never in a row. Android 12L and newer with 6 GB memory or more (Android 12.0 does not renew the blur while the page scrolls, and cheaper phones scroll better without); every other phone gets the same bar at 96% solid. No library.
 - **Vibration** (`rememberHaptics`): a light tick for selectors, tabs, toggles and attendance marks, a firmer one when a payment has arrived. The phone's own setting decides whether it is felt.
 - The pulse of the current lesson is the one movement without an end; it is gone when the lesson is not on the screen.

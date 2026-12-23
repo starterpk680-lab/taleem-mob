@@ -38,6 +38,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # Android's own files for the tests (Robolectric). Kept, because the download sometimes fails and stops the build.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: robolectric-
+
       - name: Unit tests
         run: ./gradlew --no-daemon :core:testDebugUnitTest :app:testDebugUnitTest :gateway:testDebugUnitTest
 

@@ -1,20 +1,17 @@
 package store.taleemerp.app.ui.admin
 
-import store.taleemerp.app.ui.home.canOpen
-import store.taleemerp.app.ui.home.LocalOpenTools
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
@@ -32,319 +29,51 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import store.taleemerp.app.ui.home.BrandHeader
-import store.taleemerp.app.ui.home.HeroGreeting
 import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.app.ui.parent.Attachments
 import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
 import store.taleemerp.app.ui.parent.LazyScreenFrame
-import store.taleemerp.app.ui.parent.LoadMoreNearEnd
 import store.taleemerp.app.ui.parent.NothingHere
-import store.taleemerp.app.ui.parent.Paging
-import store.taleemerp.app.ui.parent.ScreenFrame
 import store.taleemerp.app.ui.parent.SectionTitle
 import store.taleemerp.app.ui.parent.Tone
 import store.taleemerp.app.ui.parent.cardRows
 import store.taleemerp.app.ui.parent.part
 import store.taleemerp.app.ui.parent.parts
-import store.taleemerp.app.ui.parent.showMore
 import store.taleemerp.app.ui.teacher.NoticeStrip
 import store.taleemerp.app.ui.teacher.Picker
 import store.taleemerp.app.ui.teacher.dayLabel
 import store.taleemerp.core.data.NoticeDraft
 import store.taleemerp.core.data.Resource
-import store.taleemerp.core.designsystem.Accent
 import store.taleemerp.core.designsystem.Button
-import store.taleemerp.core.designsystem.ChipRow
 import store.taleemerp.core.designsystem.ConfirmBox
-import store.taleemerp.core.designsystem.DarkSummary
 import store.taleemerp.core.designsystem.Dimens
-import store.taleemerp.core.designsystem.EvenRow
 import store.taleemerp.core.designsystem.FilterChip
-import store.taleemerp.core.designsystem.GoldProgress
-import store.taleemerp.core.designsystem.Hero
-import store.taleemerp.core.designsystem.HeroHeadline
-import store.taleemerp.core.designsystem.HeroInset
 import store.taleemerp.core.designsystem.LargeTitle
-import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.MoneyText
 import store.taleemerp.core.designsystem.MoneyTotal
-import store.taleemerp.core.designsystem.Pill
-import store.taleemerp.core.designsystem.PillTone
-import store.taleemerp.core.designsystem.QuickTile
 import store.taleemerp.core.designsystem.ResponsiveGrid
-import store.taleemerp.core.designsystem.RowDivider
 import store.taleemerp.core.designsystem.SearchField
-import store.taleemerp.core.designsystem.SectionHeader
 import store.taleemerp.core.designsystem.SoftButton
-import store.taleemerp.core.designsystem.StatCard
-import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
-import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.designsystem.ticking
-import store.taleemerp.core.designsystem.wholeWords
-import store.taleemerp.core.network.AdminDashboard
 import store.taleemerp.core.network.Attachment
-import store.taleemerp.core.network.ClassOption
 import store.taleemerp.core.network.FeesBoard
 import store.taleemerp.core.network.NoticesBoard
 import store.taleemerp.core.network.StaffRow
-import store.taleemerp.core.network.StudentProfile
-import store.taleemerp.core.network.StudentRow
 import store.taleemerp.core.util.Formats
-
-/* ------------------------------------------------------------ Dashboard */
-
-/**
- * Owner / admin dashboard (design handoff 1a): brand header, dark hero with today's
- * register progress, quick actions, then the overview numbers. Every figure is real.
- */
-@Composable
-fun AdminHomeScreen(
-    res: Resource<AdminDashboard>,
-    name: String?,
-    notice: Told?,
-    onRefresh: () -> Unit,
-    onOpen: (String) -> Unit,
-    schoolName: String? = null,
-    unread: Boolean = store.taleemerp.app.ui.home.LocalUnreadNotifications.current > 0,
-    role: String? = store.taleemerp.app.ui.home.LocalUserRole.current,
-) {
-    val c = LocalTaleemColors.current
-    val openTools = LocalOpenTools.current
-    ScreenFrame(res, onRefresh, header = {
-        NoticeStrip(notice)
-        BrandHeader(schoolName, res.data?.branch?.name, unread, { onOpen("notifications") })
-    }) { d ->
-        Hero(Modifier.fillMaxWidth()) {
-            HeroGreeting(Formats.greeting(), name?.substringBefore(' '), role)
-            HeroHeadline("Every finished task is ", "time given back", ".")
-            d.attendance?.let { a ->
-                HeroInset(onClick = if (d.can.attendance && store.taleemerp.app.ui.home.canOpen("attendance")) ({ onOpen("attendance") }) else null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Registers ${a.taken} of ${a.sections} taken", style = MaterialTheme.typography.labelMedium, color = Color.White, modifier = Modifier.weight(1f))
-                        if (a.sections > 0) Text("${a.taken * 100 / a.sections}%", style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
-                    }
-                    GoldProgress(if (a.sections == 0) 0f else a.taken.toFloat() / a.sections)
-                    val next = a.pending.firstOrNull()?.label
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(TkIcons.Done, null, tint = c.heroIcon, modifier = Modifier.size(16.dp))
-                        Text(
-                            if (next != null) "Next: take attendance for $next" + (if (a.pending.size > 1) " (+${a.pending.size - 1} more)" else "") else "All registers are taken today",
-                            style = MaterialTheme.typography.bodySmall, color = Color.White, modifier = Modifier.weight(1f), maxLines = 2,
-                        )
-                        if (d.can.attendance && store.taleemerp.app.ui.home.canOpen("attendance")) Icon(TkIcons.Forward, null, tint = Tk.HeroMuted, modifier = Modifier.size(16.dp))
-                    }
-                }
-            }
-        }
-
-        // Quick actions: only what this person may open.
-        val actions = buildList {
-            if (d.can.attendance && canOpen("attendance")) add(HomeAction(TkIcons.Attendance, "Attendance") { onOpen("attendance") })
-            if (d.can.fees && canOpen("collect")) add(HomeAction(TkIcons.Wallet, "Collect", Accent.Gold) { onOpen("collect") })
-            if (canOpen("admit")) add(HomeAction(TkIcons.AddPerson, "Admission") { onOpen("admit") })
-            if (size < 3 && d.can.students) add(HomeAction(TkIcons.Students, "Students") { onOpen("students") })
-            if (size < 3 && d.can.notices) add(HomeAction(TkIcons.Megaphone, "Notices", Accent.Gold) { onOpen("notices") })
-            if (size < 3 && d.can.staff) add(HomeAction(TkIcons.People, "Staff", Accent.Gold) { onOpen("staff") })
-            openTools?.let { add(HomeAction(TkIcons.Grid, "More", Accent.Gold, it)) }
-        }
-        if (actions.isNotEmpty()) {
-            // Four in a row; two when the phone's text is very large, so the names stay whole.
-            val perRow = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.4f) 2 else 4
-            actions.take(4).chunked(perRow).forEach { row ->
-                EvenRow(spacing = 6.dp) {
-                    row.forEach { QuickTile(it.icon, it.label, it.open, Modifier.weight(1f), it.accent) }
-                    repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-                }
-            }
-        }
-
-        SectionHeader("Overview")
-        Text(listOfNotNull(Formats.dayShort(d.date), d.session?.name?.let { "Session $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 0.dp))
-
-        data class Stat(val label: String, val value: String, val tab: String, val icon: ImageVector, val accent: Accent = Accent.Green, val valueColor: Color? = null)
-        val stats = buildList {
-            d.stats.students?.let { add(Stat("Active students", it.toString(), "students", TkIcons.Students)) }
-            d.attendance?.let { a -> add(Stat("Present today", a.percent?.let { Formats.percent(it) } ?: "—", "attendance", TkIcons.Attendance)) }
-            d.fees?.let { f -> add(Stat("Collected today", Formats.money(f.today), "fees", TkIcons.Cash)) }
-            d.fees?.let { f -> add(Stat("Fees owed", Formats.money(f.outstanding), "fees", TkIcons.Document, if (f.outstanding > 0) Accent.Gold else Accent.Green, c.warning.takeIf { f.outstanding > 0 })) }
-            d.stats.staff?.let { add(Stat("Active staff", it.toString(), "staff", TkIcons.People)) }
-            d.stats.admissionsMonth?.let { add(Stat("Admissions this month", it.toString(), "students", TkIcons.AddPerson)) }
-        }
-        ResponsiveGrid(stats.size, minItemWidth = 150.dp, maxPerRow = 3, spacing = Dimens.Gap) { i, m ->
-            val st = stats[i]
-            StatCard(st.label, st.value, m, icon = st.icon, accent = st.accent, valueColor = st.valueColor ?: MaterialTheme.colorScheme.onSurface, onClick = { onOpen(st.tab) })
-        }
-
-        d.attendance?.let { a ->
-            SectionHeader("Attendance today", link = if (d.can.attendance && store.taleemerp.app.ui.home.canOpen("attendance")) "Open" else null, onLink = { onOpen("attendance") })
-            InfoCard(onClick = if (d.can.attendance && store.taleemerp.app.ui.home.canOpen("attendance")) ({ onOpen("attendance") }) else null) {
-                Row(Modifier.fillMaxWidth()) {
-                    Figure(a.present.toString(), "Present", c.success, Modifier.weight(1f))
-                    Figure(a.absent.toString(), "Absent", c.danger, Modifier.weight(1f))
-                    Figure(a.leave.toString(), "Leave", c.warning, Modifier.weight(1f))
-                }
-                a.staff?.let { RowDivider(); Text("Staff: ${it.present} of ${it.total} present", style = MaterialTheme.typography.bodySmall) }
-                if (a.pending.isNotEmpty()) Text("Not taken yet: " + a.pending.joinToString(", ") { it.label }, style = MaterialTheme.typography.bodySmall, color = c.warning)
-            }
-        }
-
-        d.fees?.let { f ->
-            SectionHeader("Fees", link = if (d.can.fees && store.taleemerp.app.ui.home.canOpen("fees")) "Open" else null, onLink = { onOpen("fees") })
-            DarkSummary("Collected this month", f.month) {
-                if (f.overdueStudents > 0) Text("— ${f.overdueStudents} overdue", style = MaterialTheme.typography.bodySmall, color = c.gold)
-            }
-            if (f.expensesMonth != null || f.pendingExpenses > 0) {
-                InfoCard(onClick = if (d.can.fees && store.taleemerp.app.ui.home.canOpen("fees")) ({ onOpen("fees") }) else null) {
-                    f.expensesMonth?.let { Text("Expenses this month: ${Formats.money(it)}", Modifier.wholeWords(), style = MaterialTheme.typography.bodyMedium) }
-                    if (f.pendingExpenses > 0) Text("${f.pendingExpenses} expenses waiting for approval (website)", style = MaterialTheme.typography.bodySmall, color = c.warning)
-                }
-            }
-        }
-
-        d.handInsWaiting?.takeIf { it > 0 }?.let { Text("$it homework hand-ins are waiting for teachers to check.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-    }
-}
-
-private class HomeAction(val icon: ImageVector, val label: String, val accent: Accent = Accent.Green, val open: () -> Unit)
-
-/** Big coloured number with a label under it (Present / Absent / Late). */
-@Composable
-fun Figure(value: String, label: String, color: Color, modifier: Modifier = Modifier) {
-    Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.headlineSmall, color = color)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.wholeWords())
-    }
-}
-
-/* ------------------------------------------------------------ Students */
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun StudentsScreen(
-    res: Resource<List<StudentRow>>,
-    query: String,
-    classFilter: Long?,
-    classes: List<ClassOption>,
-    total: Int,
-    hasMore: Boolean,
-    onQuery: (String) -> Unit,
-    onClass: (Long?) -> Unit,
-    onRefresh: () -> Unit,
-    onMore: () -> Unit,
-    onOpen: (Long) -> Unit,
-    onAdmit: (() -> Unit)? = null,
-    paging: Paging = Paging(hasMore),
-) {
-    val list = rememberLazyListState()
-    LoadMoreNearEnd(list, paging, onMore = onMore)
-    LazyScreenFrame(res, onRefresh, state = list, header = {
-        LargeTitle("Students", if (res.data != null) "$total ${if (total == 1) "student" else "students"}" else null, action = onAdmit?.let { admit -> {
-            Button(onClick = admit, modifier = Modifier.heightIn(min = 44.dp)) {
-                Icon(TkIcons.AddPerson, null, Modifier.size(18.dp)); Text("  Admit")
-            }
-        } })
-        SearchField(query, onQuery, "Search name, admission no or parent's phone")
-        if (classes.isNotEmpty()) {
-            val options = remember(classes) { listOf<Long?>(null) + classes.map { it.id } }
-            ChipRow(options, classFilter, { id -> if (id == null) "All" + (if (classFilter == null && res.data != null) " · $total" else "") else classes.firstOrNull { it.id == id }?.name ?: "" }, onClass)
-        }
-    }, empty = { it.isEmpty() }, emptyContent = {
-        NothingHere(TkIcons.Students, "No students found", "Try another name, admission number or phone.")
-    }) { rows ->
-        parts(rows, "student", { it.id }) { s -> StudentCard(s) { onOpen(s.id) } }
-        showMore(paging, minHeight = 48.dp, onMore = onMore)
-    }
-}
-
-@Composable
-private fun StudentCard(s: StudentRow, onClick: () -> Unit) {
-    TCard(onClick = onClick, padding = androidx.compose.foundation.layout.PaddingValues(0.dp), spacing = 0.dp) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Avatar(s.photo, s.name)
-            Column(Modifier.weight(1f)) {
-                Text(s.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                val line = remember(s) { listOfNotNull(s.className, s.rollNo?.let { "Roll ${it.toString().padStart(2, '0')}" }).joinToString(" · ").ifBlank { s.admissionNo ?: "" } }
-                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            s.admissionNo?.let { Pill(it, PillTone.Muted) }
-        }
-        s.fatherName?.let { f ->
-            RowDivider(Modifier.padding(horizontal = 14.dp))
-            Text(f, style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.text2, modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp))
-        }
-    }
-}
 
 /** Round photo, or initials when there is none (never stretched). */
 @Composable
-fun Avatar(url: String?, name: String) {
-    if (url != null) store.taleemerp.core.designsystem.RoundPhoto(url, 46.dp)
-    else store.taleemerp.core.designsystem.Avatar(name, 46.dp)
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun StudentProfileSheet(res: Resource<StudentProfile>?, schoolName: String?, onClose: () -> Unit) {
-    AppSheet(res, onClose) { StudentProfileContent(it, schoolName) }
-}
-
-@Composable
-fun StudentProfileContent(res: Resource<StudentProfile>, schoolName: String?) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val p = res.data
-        if (p == null) {
-            if (res.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
-            res.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            return@Column
-        }
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Avatar(p.photo, p.name)
-            Column(Modifier.weight(1f)) {
-                Text(p.name, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Text(listOfNotNull(p.className, p.rollNo?.let { "Roll $it" }, p.admissionNo).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        p.attendance?.let { a -> Text("This month: ${a.present + a.late} of ${a.total} days present" + (a.percent?.let { " (${Formats.percent(it)})" } ?: ""), style = MaterialTheme.typography.bodyMedium) }
-        p.fees?.let { f ->
-            Text(if (f.balance > 0) "Fees owed: ${Formats.money(f.balance)}" + (if (f.overdue > 0) " · ${Formats.money(f.overdue)} overdue" else "") else "Fees: paid up", Modifier.wholeWords(), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = if (f.overdue > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-        }
-        p.result?.let { r -> Text("${r.exam}: ${Formats.percent(r.percentage)}" + (r.grade?.let { " · $it" } ?: "") + (r.position?.let { " · Position $it" } ?: ""), style = MaterialTheme.typography.bodyMedium) }
-
-        SectionTitle("Contacts")
-        p.guardians.forEach { g ->
-            InfoCard {
-                Text(g.name + (g.relation?.let { " (${it.replaceFirstChar { c -> c.uppercase() }})" } ?: ""), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                g.phone?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                ContactButtons(g.phone, "Assalam-o-Alaikum ${g.name}, this is ${schoolName ?: "the school"} about ${p.name}.")
-            }
-        }
-        p.emergency?.let { e -> InfoCard { Text("Emergency: " + (e.name ?: ""), style = MaterialTheme.typography.titleSmall); e.phone?.let { Text(it) }; ContactButtons(e.phone) } }
-        if (p.openInvoices.isNotEmpty()) {
-            SectionTitle("Unpaid fees")
-            InfoCard {
-                p.openInvoices.forEach { i ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            Text(i.title ?: i.invoiceNo ?: "Invoice", style = MaterialTheme.typography.bodyMedium)
-                            i.dueDate?.let { Text("Due " + Formats.date(it), style = MaterialTheme.typography.labelSmall, color = if (i.overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) }
-                        }
-                        MoneyText(Formats.money(i.balance), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                    }
-                }
-            }
-        }
-    }
+fun Avatar(url: String?, name: String, size: Dp = 46.dp, modifier: Modifier = Modifier) {
+    if (url != null) store.taleemerp.core.designsystem.RoundPhoto(url, size, modifier)
+    else store.taleemerp.core.designsystem.Avatar(name, size, modifier)
 }
 
 /* ------------------------------------------------------------ Staff */

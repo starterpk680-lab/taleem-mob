@@ -107,7 +107,7 @@ fun AllTools(items: List<NavItem>, badges: Map<String, Int>, userName: String?, 
     val narrowest = if (LocalDensity.current.fontScale > 1.3f) 66.dp else 72.dp
     // Only the groups on the screen are built, so the menu is there right after the tap.
     LargeTitlePage("All tools", modifier) {
-        item("profile", "profile") { ProfileCard(userName, userRole, schoolName) { onSelect("profile") } }
+        item("profile", "profile") { Box(Modifier.padding(top = 10.dp)) { ProfileCard(userName, userRole, schoolName) { onSelect("profile") } } }
         if (list.size > 8) item("search", "search") { SearchField(query, { query = it }, "Search menu", Modifier.padding(top = 14.dp)) }
         if (groups.isEmpty()) item("nothing") {
             Text("Nothing matches “$query”.", color = c.subtle, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(vertical = 24.dp))

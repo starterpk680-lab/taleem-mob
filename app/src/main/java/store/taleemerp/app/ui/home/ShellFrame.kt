@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.home
 
+import store.taleemerp.core.designsystem.LocalUnderStatusBar
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -100,6 +101,8 @@ fun ShellFrame(
     userName: String? = null,
     userRole: String? = null,
     actions: List<QuickAction> = emptyList(),
+    /** Pages that draw behind the phone's status bar themselves (a large title or a dark header). */
+    edgeToEdge: (key: String) -> Boolean = { false },
     content: @Composable (key: String, wide: Boolean) -> Unit,
 ) {
     var moreOpen by rememberSaveable { mutableStateOf(false) }
@@ -150,7 +153,10 @@ fun ShellFrame(
                 onSelect(picked)
             }
         }
-        val screen: @Composable (String) -> Unit = { key -> BelowStatusBar { FirstOpening(key) { content(key, wide) } } }
+        val screen: @Composable (String) -> Unit = { key ->
+            val opening = @Composable { FirstOpening(key) { content(key, wide) } }
+            if (edgeToEdge(key)) opening() else BelowStatusBar(opening)
+        }
         val strips = !online || topShown
 
         val body: @Composable (Modifier) -> Unit = { mod ->
@@ -162,7 +168,7 @@ fun ShellFrame(
                 // What stands above the page has left the room for the clock already.
                 val page = if (strips) Modifier.consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)) else Modifier
                 val openTools: (() -> Unit)? = if (wide) null else ({ moreOpen = true })
-                CompositionLocalProvider(LocalOpenTools provides openTools) {
+                CompositionLocalProvider(LocalOpenTools provides openTools, LocalUnderStatusBar provides (!strips && !wide)) {
                     OpenOver(opened, onBack = close, page.weight(1f).fillMaxWidth(), underKey = tab, under = {
                         TabPages(tab, Modifier.fillMaxSize()) { key -> if (key == MORE_TAB) menu() else screen(key) }
                     }) { over ->

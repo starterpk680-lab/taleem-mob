@@ -1,5 +1,7 @@
 package store.taleemerp.core.designsystem
 
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -149,9 +150,16 @@ fun SmallAction(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 @Immutable
 class SwipeAction(val label: String, val icon: ImageVector, val color: Color, val onClick: () -> Unit)
 
-/** The one row of a list that is swiped open. */
+/**
+ * The one row of a list that is swiped open ([key]), and how far rows are moved. Only a row that was
+ * touched has a place here, so the other thousand cost nothing.
+ */
 @Stable
-class SwipedRow { var key by mutableStateOf<Any?>(null) }
+class SwipedRow {
+    var key by mutableStateOf<Any?>(null)
+    internal val places = mutableStateMapOf<Any, Animatable<Float, AnimationVector1D>>()
+    internal fun place(row: Any) = places.getOrPut(row) { Animatable(0f) }
+}
 
 @Composable
 fun rememberSwipedRow(): SwipedRow = remember { SwipedRow() }
@@ -163,17 +171,30 @@ fun rememberSwipedRow(): SwipedRow = remember { SwipedRow() }
 @Composable
 fun SwipeRow(key: Any, actions: List<SwipeAction>, swiped: SwipedRow, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     if (actions.isEmpty()) { Box(modifier) { content() }; return }
-    val x = remember(key) { Animatable(0f) }
     val scope = rememberCoroutineScope()
-    val density = LocalDensity.current
-    val open = with(density) { -(ActionWidth * actions.size).toPx() }
+    val open = with(LocalDensity.current) { -(ActionWidth * actions.size).toPx() }
     val isOpen = swiped.key == key
-    LaunchedEffect(isOpen, open) { x.animateTo(if (isOpen) open else 0f, Motion.sheet()) }
-    val moved by remember(key) { derivedStateOf { x.value < 0f } }
+    val x = swiped.places[key]
+    if (isOpen || x != null) LaunchedEffect(isOpen, open) {
+        swiped.place(key).animateTo(if (isOpen) open else 0f, Motion.sheet())
+        if (!isOpen) swiped.places.remove(key)
+    }
     fun act(a: SwipeAction) { swiped.key = null; a.onClick() }
 
-    Box(modifier.semantics { customActions = actions.map { a -> CustomAccessibilityAction(a.label) { act(a); true } } }) {
-        if (moved) Row(Modifier.matchParentSize(), horizontalArrangement = Arrangement.End) {
+    Box(
+        modifier.semantics { customActions = actions.map { a -> CustomAccessibilityAction(a.label) { act(a); true } } }.draggable(
+            rememberDraggableState { by -> scope.launch { swiped.place(key).let { it.snapTo((it.value + by).coerceIn(open * 1.15f, 0f)) } } },
+            Orientation.Horizontal,
+            onDragStopped = { speed ->
+                val at = swiped.place(key)
+                val goesOpen = if (speed < -600f) true else if (speed > 600f) false else at.value < open / 2
+                if (goesOpen) swiped.key = key else if (swiped.key == key) swiped.key = null
+                // The same state as before the drag: nothing else would move it back.
+                if (goesOpen == isOpen) { at.animateTo(if (goesOpen) open else 0f, Motion.sheet(), speed); if (!goesOpen) swiped.places.remove(key) }
+            },
+        ),
+    ) {
+        if (x != null) Row(Modifier.matchParentSize(), horizontalArrangement = Arrangement.End) {
             actions.forEach { a ->
                 Column(
                     Modifier.width(ActionWidth).fillMaxHeight().background(a.color).clickable(role = Role.Button) { act(a) },
@@ -184,20 +205,7 @@ fun SwipeRow(key: Any, actions: List<SwipeAction>, swiped: SwipedRow, modifier: 
                 }
             }
         }
-        Box(
-            Modifier.graphicsLayer { translationX = x.value }
-                .background(MaterialTheme.colorScheme.surface)
-                .draggable(
-                    rememberDraggableState { by -> scope.launch { x.snapTo((x.value + by).coerceIn(open * 1.15f, 0f)) } },
-                    Orientation.Horizontal,
-                    onDragStopped = { speed ->
-                        val goesOpen = if (speed < -600f) true else if (speed > 600f) false else x.value < open / 2
-                        if (goesOpen) swiped.key = key else if (swiped.key == key) swiped.key = null
-                        // The same state as before the drag: nothing else would move it back.
-                        if (goesOpen == isOpen) x.animateTo(if (goesOpen) open else 0f, Motion.sheet(), speed)
-                    },
-                ),
-        ) {
+        Box(if (x != null) Modifier.graphicsLayer { translationX = x.value }.background(MaterialTheme.colorScheme.surface) else Modifier) {
             content()
             if (isOpen) Box(Modifier.matchParentSize().clickable(remember { MutableInteractionSource() }, null) { swiped.key = null })
         }

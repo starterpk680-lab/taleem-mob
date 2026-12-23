@@ -90,15 +90,15 @@ class PartsPictureTest {
 
     /* ------------------------------------------------------------ Pages */
 
-    private fun LazyListScope.students(side: Boolean) = items(20) { i ->
+    private fun LazyListScope.students() = items(20) { i ->
         val name = listOf("Ahmed Raza", "Ayesha Khan", "Bilal Hussain", "Fatima Noor")[i % 4]
-        Column(Modifier.padding(horizontal = if (side) 16.dp else 0.dp, vertical = 5.dp)) { TCard(padding = RowsPadding) { ListRow(name, text = "Class 5 – A, Roll ${i + 1}", picture = { Avatar(name) }) { Pill("Paid", PillTone.Good) } } }
+        Column(Modifier.padding(vertical = 5.dp)) { TCard(padding = RowsPadding) { ListRow(name, text = "Class 5 – A, Roll ${i + 1}", picture = { Avatar(name) }) { Pill("Paid", PillTone.Good) } } }
     }
 
     /** How far the list has been scrolled: which item is at the top, and by how much of it. */
     @Composable private fun at(item: Int, by: Int = 0): LazyListState = rememberLazyListState(item, by)
 
-    @Composable private fun Students(state: LazyListState) = LargeTitlePage("Students", subtitle = "412 students", onBack = {}, action = { RoundIconButton(TkIcons.AddPerson, "Admit", {}, primary = true) }, state = state) { students(false) }
+    @Composable private fun Students(state: LazyListState) = LargeTitlePage("Students", subtitle = "412 students", onBack = {}, action = { RoundIconButton(TkIcons.AddPerson, "Admit", {}, primary = true) }, state = state) { students() }
 
     @Test fun largeTitle() = shot("P07_large_title") { Students(at(0)) }
     @Test fun largeTitleScrolled() = shot("P08_large_title_scrolled") { Students(at(2, 60)) }
@@ -112,7 +112,7 @@ class PartsPictureTest {
             MoneyText("Rs\u00A01,235,000", style = MaterialTheme.typography.headlineLarge, color = Color.White)
             HeroInset(Modifier.padding(top = 16.dp).fillMaxWidth()) { Text("37 families are overdue", color = Color.White, style = MaterialTheme.typography.bodyMedium) }
         },
-    ) { students(true) }
+    ) { students() }
 
     @Test fun hero() = shot("P11_hero") { Collected(at(0)) }
     @Test fun heroHalfway() = shot("P12_hero_halfway") { Collected(at(0, 160)) }
@@ -127,7 +127,7 @@ class PartsPictureTest {
     private fun WithBar(plus: Boolean, open: Boolean = false) {
         val backdrop = rememberBackdrop()
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().under(backdrop)) { LargeTitlePage("Students", bottom = FloatingBarSpace) { students(false) } }
+            Box(Modifier.fillMaxSize().under(backdrop)) { LargeTitlePage("Students", bottom = FloatingBarSpace) { students() } }
             FloatingTabBar(tabs, "students", {}, backdrop, Modifier.align(Alignment.BottomCenter), plusOpen = open, onPlus = if (plus) ({}) else null)
         }
     }

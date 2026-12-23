@@ -22,6 +22,8 @@ import org.robolectric.annotation.GraphicsMode
 import store.taleemerp.app.ui.admin.AdminNoticesScreen
 import store.taleemerp.app.ui.admin.FeesBoardScreen
 import store.taleemerp.app.ui.admin.StaffScreen
+import store.taleemerp.app.ui.admin.StudentScreen
+import store.taleemerp.app.ui.admin.StudentsScreen
 import store.taleemerp.app.ui.chat.ChatListScreen
 import store.taleemerp.app.ui.chat.ChatListUi
 import store.taleemerp.app.ui.home.AllTools
@@ -62,6 +64,8 @@ class WayBackTest {
     private val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
         "all tools" to { AllTools(emptyList(), emptyMap(), "Ayesha Khan", "Owner", "Al-Noor") {} },
         "notices" to { AdminNoticesScreen(offline(), null, {}, {}, {}, {}) },
+        "a student" to { StudentScreen(offline(), "Al-Noor", {}) },
+        "students" to { StudentsScreen(offline(), "", null, emptyList(), 0, false, {}, {}, {}, {}, {}) },
         "staff" to { StaffScreen(offline()) {} },
         "fees" to { FeesBoardScreen(offline(), "Al-Noor", {}) },
         "chats" to { ChatListScreen(ChatListUi(error = "No internet connection."), "staff", {}, {}, {}, {}, {}) },

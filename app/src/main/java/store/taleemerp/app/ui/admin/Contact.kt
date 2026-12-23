@@ -1,5 +1,21 @@
 package store.taleemerp.app.ui.admin
 
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import store.taleemerp.core.designsystem.Dimens
+import store.taleemerp.core.designsystem.pressable
+import store.taleemerp.core.designsystem.LocalTaleemColors
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
@@ -40,4 +56,27 @@ fun ContactButtons(phone: String?, whatsAppMessage: String? = null) {
             }
         }
     }
+}
+
+/** The same as two round buttons, for the end of a row. [name] is for the screen reader. */
+@Composable
+fun ContactIcons(name: String, phone: String?, whatsAppMessage: String? = null) {
+    val context = LocalContext.current
+    val dial = Phone.dialUri(phone)
+    val wa = Phone.whatsAppUrl(phone, whatsAppMessage)
+    if (dial == null && wa == null) return
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        dial?.let { u -> SoftIcon(TkIcons.Phone, "Call $name") { runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
+        wa?.let { u -> SoftIcon(TkIcons.Chat, "WhatsApp to $name") { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }
+    }
+}
+
+@Composable
+private fun SoftIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
+    val press = remember { MutableInteractionSource() }
+    val c = LocalTaleemColors.current
+    Box(
+        Modifier.pressable(press).size(Dimens.Touch).clip(CircleShape).background(c.soft).clickable(press, null, role = Role.Button, onClick = onClick).semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, Modifier.size(20.dp), tint = c.link) }
 }

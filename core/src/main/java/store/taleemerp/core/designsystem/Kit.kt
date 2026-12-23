@@ -1,5 +1,7 @@
 package store.taleemerp.core.designsystem
 
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import android.os.Build
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -194,6 +196,11 @@ fun Modifier.cardRow(
         .drawWithContent {
             drawContent()
             val line = ceil(1.dp.toPx())
+            if (!first && !last) { // most rows of a long list: two straight lines are enough
+                drawRect(borderColor, size = Size(line, size.height))
+                drawRect(borderColor, topLeft = Offset(size.width - line, 0f), size = Size(line, size.height))
+                return@drawWithContent
+            }
             val r = radius.toPx()
             // The whole card's outline, reaching past this row where the card goes on; only this row's part of it shows.
             val above = if (first) 0f else r * 2
@@ -440,13 +447,7 @@ enum class PillTone { Good, Warn, Bad, Info, Muted }
 @Composable
 fun Pill(text: String, tone: PillTone, modifier: Modifier = Modifier) {
     val c = LocalTaleemColors.current
-    val dot = when (tone) {
-        PillTone.Good -> c.good
-        PillTone.Warn -> c.attention
-        PillTone.Bad -> c.problem
-        PillTone.Info -> c.information
-        PillTone.Muted -> null
-    }
+    val dot = tone.dot()
     val color = when (tone) {
         PillTone.Bad -> c.danger
         PillTone.Muted -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -456,6 +457,41 @@ fun Pill(text: String, tone: PillTone, modifier: Modifier = Modifier) {
         if (dot != null) Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
         Text(text, color = color, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
     }
+}
+
+/** A number under its icon ("412 Students"), two beside each other. One big button when it leads somewhere. */
+@Composable
+fun CountCard(icon: ImageVector, value: String, label: String, modifier: Modifier = Modifier, accent: Accent = Accent.Green, valueColor: Color = MaterialTheme.colorScheme.onSurface, onClick: (() -> Unit)? = null) {
+    TCard(modifier, onClick = onClick, spacing = 0.dp, button = true) {
+        IconTile(icon, accent = accent)
+        MoneyText(value, Modifier.padding(top = 12.dp), style = MaterialTheme.typography.headlineMedium, color = valueColor)
+        Text(label, Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+}
+
+/** Numbers beside each other in one card, each with its dot and name: "318 Present", "21 Absent". */
+@Composable
+fun DotFigures(figures: List<Triple<PillTone, String, String>>, modifier: Modifier = Modifier) {
+    val one: @Composable (Triple<PillTone, String, String>, Modifier) -> Unit = { (tone, value, name), m ->
+        Column(m.semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                tone.dot()?.let { Box(Modifier.size(8.dp).clip(CircleShape).background(it)) }
+                Text(name, Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            }
+        }
+    }
+    Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+        figures.forEachIndexed { i, f ->
+            if (i > 0) Box(Modifier.padding(vertical = 6.dp).width(Dimens.Hairline).fillMaxHeight().background(LocalTaleemColors.current.divider))
+            one(f, Modifier.weight(1f).padding(horizontal = 4.dp))
+        }
+    }
+}
+
+@Composable
+private fun PillTone.dot(): Color? = LocalTaleemColors.current.let { c ->
+    when (this) { PillTone.Good -> c.good; PillTone.Warn -> c.attention; PillTone.Bad -> c.problem; PillTone.Info -> c.information; PillTone.Muted -> null }
 }
 
 /** Horizontally scrolling choices, for many options or long names; the selected one fills green. */

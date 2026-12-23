@@ -1,5 +1,9 @@
 package store.taleemerp.core.designsystem
 
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -77,6 +81,13 @@ val LocalPageBottom = compositionLocalOf { 0.dp }
 /** Goes back to the screen under this one; null on a screen that lies under no other (a tab). */
 val LocalGoBack = staticCompositionLocalOf<(() -> Unit)?> { null }
 
+/** False where something else (a note above the page, the side menu) lies under the phone's clock. */
+val LocalUnderStatusBar = compositionLocalOf { true }
+
+/** Room the top bar of a page takes, with the phone's status bar: where a pulled-down list shows its circle. */
+@Composable
+fun topBarRoom(): Dp = TopBarHeight + WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+
 /** For a page with buttons at its end ("Save"): all of it stands above the tab bar. */
 @Composable
 fun AbovePageBottom(content: @Composable () -> Unit) {
@@ -114,9 +125,9 @@ fun LargeTitlePage(
         modifier.fillMaxSize().background(page),
         bar = { TopBar(title, scrolled, backdrop, page, onBack = onBack, action = action) },
     ) { top ->
-        LazyColumn(Modifier.fillMaxSize().under(backdrop).background(page), state, PaddingValues(start = Dimens.Side, end = Dimens.Side, top = top, bottom = bottom)) {
+        LazyColumn(Modifier.fillMaxSize().under(backdrop).background(page), state, PaddingValues(start = Dimens.Side, end = Dimens.Side, top = top, bottom = bottom), horizontalAlignment = Alignment.CenterHorizontally) {
             item(TITLE, TITLE) {
-                Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 12.dp)) {
+                Column(Modifier.widthIn(max = PageWidth).fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 2.dp)) {
                     Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge.titleScaled(), color = MaterialTheme.colorScheme.onSurface)
                     if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -128,8 +139,8 @@ fun LargeTitlePage(
 
 /**
  * A page with a dark header ([hero]) over which a rounded sheet with the content scrolls. The header
- * stays where it is and is covered; the back button always stays visible, and when the header is
- * covered the bar gets the title.
+ * stays where it is and is covered; the bar with the back button and the title always stays visible.
+ * [bar] takes the place of these three (Home: who is signed in, and the bell).
  */
 @Composable
 fun HeroPage(
@@ -137,6 +148,7 @@ fun HeroPage(
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = LocalGoBack.current,
     action: (@Composable () -> Unit)? = null,
+    bar: (@Composable RowScope.() -> Unit)? = null,
     state: LazyListState = rememberLazyListState(),
     bottom: Dp = LocalPageBottom.current + Dimens.Side,
     hero: @Composable ColumnScope.() -> Unit,
@@ -151,27 +163,27 @@ fun HeroPage(
             state.firstVisibleItemIndex > 0 || (first != null && state.firstVisibleItemScrollOffset > first.size * 0.5f)
         }
     }
-    WhiteStatusIcons()
+    if (LocalUnderStatusBar.current) WhiteStatusIcons()
     BarOver(
         modifier.fillMaxSize().background(page),
-        bar = { TopBar(title, covered, backdrop, c.heroEnd, dark = true, solidity = 0.82f, onBack = onBack, action = action) },
+        bar = { TopBar(title, covered, backdrop, c.heroEnd, dark = true, solidity = 0.82f, onBack = onBack, action = action, bar = bar) },
     ) { top ->
-        LazyColumn(Modifier.fillMaxSize().under(backdrop).background(page), state, PaddingValues(bottom = bottom)) {
+        LazyColumn(Modifier.fillMaxSize().under(backdrop).background(page), state, PaddingValues(start = Dimens.Side, end = Dimens.Side, bottom = bottom), horizontalAlignment = Alignment.CenterHorizontally) {
             item(TITLE, TITLE) {
-                Column(
-                    Modifier.fillMaxWidth()
+                Box(
+                    Modifier.edgeToEdge(Dimens.Side).fillMaxWidth()
                         // Stays in its place while the list moves on, and is drawn only down to the edge of the sheet.
                         .graphicsLayer { translationY = scrolledBy(state).toFloat() }
                         .drawWithContent { clipRect(bottom = size.height - scrolledBy(state)) { this@drawWithContent.drawContent() } }
                         .heroGradient()
                         .padding(top = top, start = 20.dp, end = 20.dp, bottom = SheetEdge + 20.dp),
-                    content = hero,
-                )
+                    contentAlignment = Alignment.TopCenter,
+                ) { Column(Modifier.widthIn(max = PageWidth).fillMaxWidth(), content = hero) }
             }
             // The round top of the sheet lies over the lowest part of the header.
             item(SHEET, SHEET) {
                 Box(
-                    Modifier.fillMaxWidth().layout { measurable, constraints ->
+                    Modifier.edgeToEdge(Dimens.Side).fillMaxWidth().layout { measurable, constraints ->
                         val h = SheetEdge.roundToPx()
                         val p = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
                         layout(p.width, 0) { p.place(0, -h) }
@@ -185,6 +197,15 @@ fun HeroPage(
 
 private fun scrolledBy(state: LazyListState): Int = if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset else 0
 
+/** As wide as the page, over the space [side] that the list keeps free at its sides. */
+private fun Modifier.edgeToEdge(side: Dp) = layout { measurable, constraints ->
+    val s = side.roundToPx()
+    val p = measurable.measure(constraints.copy(minWidth = 0, maxWidth = constraints.maxWidth + 2 * s))
+    layout(constraints.maxWidth, p.height) { p.place(-s, 0) }
+}
+
+/** On a tablet nothing gets wider than this. */
+private val PageWidth = 728.dp
 private val SheetEdge = 28.dp
 private const val TITLE = "page:title"
 private const val SHEET = "page:sheet"
@@ -211,6 +232,7 @@ private fun TopBar(
     solidity: Float = 0.78f,
     onBack: (() -> Unit)?,
     action: (@Composable () -> Unit)?,
+    bar: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val there = animateFloatAsState(if (shown) 1f else 0f, Motion.quick(), label = "topBar")
     val line = LocalTaleemColors.current.divider
@@ -218,19 +240,27 @@ private fun TopBar(
         Modifier.fillMaxWidth().frosted(backdrop, tint, RectangleShape, solidity) { there.value }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).height(TopBarHeight),
     ) {
-        if (onBack != null) BarButton(TkIcons.Back, "Back", onBack, dark, Modifier.align(Alignment.CenterStart).padding(start = Dimens.Side))
-        TextScaleAtMost(1.3f) {
-            Text(
-                title,
-                Modifier.align(Alignment.Center).padding(horizontal = 72.dp).graphicsLayer { alpha = there.value; translationY = 8.dp.toPx() * (1f - there.value) }
-                    // The large title is read already.
-                    .clearAndSetSemantics { },
-                color = if (dark) Color.White else MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
-                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+        // On a tablet as wide as the content below it.
+        val inside = Modifier.align(Alignment.Center).widthIn(max = PageWidth + Dimens.Side * 2).fillMaxSize().padding(horizontal = Dimens.Side)
+        if (bar != null) TextScaleAtMost(1.3f) {
+            Row(inside, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), content = bar)
+        } else Box(inside) {
+            if (onBack != null) BarButton(TkIcons.Back, "Back", onBack, dark, Modifier.align(Alignment.CenterStart))
+            TextScaleAtMost(1.3f) {
+                Text(
+                    title,
+                    Modifier.align(Alignment.Center).padding(horizontal = 56.dp).then(
+                        if (dark) Modifier.semantics { heading() }
+                        // The large title is read already.
+                        else Modifier.graphicsLayer { alpha = there.value; translationY = 8.dp.toPx() * (1f - there.value) }.clearAndSetSemantics { },
+                    ),
+                    color = if (dark) Color.White else MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
+                    textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (action != null) Box(Modifier.align(Alignment.CenterEnd)) { action() }
         }
-        if (action != null) Box(Modifier.align(Alignment.CenterEnd).padding(end = Dimens.Side)) { action() }
         if (!dark) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(Dimens.Hairline).graphicsLayer { alpha = there.value }.background(line))
     }
 }

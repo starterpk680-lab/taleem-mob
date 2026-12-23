@@ -7,6 +7,7 @@ import androidx.benchmark.macro.junit4.BaselineProfileRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.After
@@ -38,16 +39,17 @@ class BaselineProfileGenerator {
 
         see("Home", "home")
         scrollDown(2)
-        scrollUpTo("Overview")
+        scrollUpTo("Admission")
 
         tab("Students")
         see("Student 1", "students")
         scrollDown(12)
         picture("students-scrolled")
         scrollUpTo("Student 2")
-        see("Student 2", null).click()
-        see("ADM-0002", "student", contains = true)
-        dragSheetDown()
+        tap { see("Student 2", null) }
+        see("Father 2", null)
+        see("Family", "student")
+        device.pressBack()
         device.wait(Until.gone(By.textContains("First term")), 3_000)
         device.waitForIdle()
 
@@ -60,43 +62,43 @@ class BaselineProfileGenerator {
         scrollDown(4)
         // Every overdue family has its own "Collect fee"; this is the one at the top, next to Receipts.
         scrollUpTo("Receipts")
-        device.findObjects(By.text("Collect fee")).minBy { it.visibleBounds.top }.click()
+        tap { device.findObjects(By.text("Collect fee")).minBy { it.visibleBounds.top } }
         device.waitForIdle()
         forgetOldScreen()
         val search = device.wait(Until.findObject(By.clazz("android.widget.EditText")), 15_000)
         picture("collect")
         checkNotNull(search) { "The search box of Collect fee did not appear" }.text = "Student"
-        see("Student 3", "collect-results").click()
+        tap { see("Student 3", "collect-results") }
         see("← Another student", "collect-form")
         scrollDown(1)
 
         // Back goes to where the screen was opened from.
         device.pressBack()
-        see("Receipts", "back-on-fees").click()
+        tap { see("Receipts", "back-on-fees") }
         see("Receipt no.", "receipts", contains = true) // its search box
         device.pressBack()
         see("Receipts", null)
 
         // A question before something is done, and a message above it: the made-up school refuses.
-        see("Expenses", null).click()
-        see("Reject", "expenses").click()
+        tap { see("Expenses", null) }
+        tap { see("Reject", "expenses") }
         see("Reject this expense?", "box")
         device.findObject(By.clazz("android.widget.EditText")).text = "Not ours"
         device.waitForIdle()
-        device.findObjects(By.text("Reject")).maxBy { it.visibleBounds.bottom }.click()
+        tap { device.findObjects(By.text("Reject")).maxBy { it.visibleBounds.bottom } }
         // The capsule takes no touches, so the test tool can't find its text; the picture shows it.
         Thread.sleep(1_000)
         picture("message-above-box")
-        see("Cancel", null).click()
+        tap { see("Cancel", null) }
         device.wait(Until.gone(By.text("Reject this expense?")), 5_000)
         device.pressBack()
         see("Receipts", null)
 
-        see("Quick actions", null, description = true).click()
-        see("All tools", "plus").click()
+        tap { see("Quick actions", null, description = true) }
+        tap { see("All tools", "plus") }
         see("Search menu", "more")
         scrollDownTo("Library")
-        see("Library", null).click()
+        tap { see("Library", null) }
         see("Not in the test school", "library") // the made-up school has no library; its page opens all the same
         device.pressBack()
         see("Library", "back-on-more")
@@ -104,7 +106,7 @@ class BaselineProfileGenerator {
         see("Collect fee", null)
 
         tab("Home")
-        see("Overview", "home-again")
+        see("Admission", "home-again")
     }
 
     private fun MacrobenchmarkScope.signIn() {
@@ -112,7 +114,7 @@ class BaselineProfileGenerator {
         fields[0].text = "3001234567"
         fields[1].text = "made-up-password"
         picture("sign-in")
-        see("Log in", null).click()
+        tap { see("Log in", null) }
         device.wait(Until.gone(By.text("Log in")), 15_000)
     }
 
@@ -128,11 +130,25 @@ class BaselineProfileGenerator {
         return found
     }
 
+    /** Finds and taps; looks again when the screen was drawn anew between the two (the test tool then loses its find). */
+    private fun tap(find: () -> UiObject2) {
+        repeat(3) {
+            try {
+                return find().click()
+            } catch (_: StaleObjectException) {
+                Thread.sleep(500)
+            }
+        }
+        find().click()
+    }
+
     /** A bottom tab: the lowest thing on the screen with this name. */
     private fun MacrobenchmarkScope.tab(name: String) {
         see(name, null)
-        forgetOldScreen()
-        device.findObjects(By.text(name)).maxBy { it.visibleBounds.bottom }.click()
+        tap {
+            forgetOldScreen()
+            device.findObjects(By.text(name)).maxBy { it.visibleBounds.bottom }
+        }
         device.waitForIdle()
     }
 
@@ -142,15 +158,18 @@ class BaselineProfileGenerator {
     private fun MacrobenchmarkScope.scrollUpTo(text: String) {
         repeat(40) {
             forgetOldScreen()
-            if (device.hasObject(By.text(text))) return
+            if (device.hasObject(By.text(text))) return standStill()
             swipe(from = 0.35, to = 0.75)
         }
     }
 
+    /** A tap on a list that still moves only stops it, as on any Android phone. */
+    private fun standStill() = Thread.sleep(1_500)
+
     private fun MacrobenchmarkScope.scrollDownTo(text: String) {
         repeat(20) {
             forgetOldScreen()
-            if (device.hasObject(By.text(text))) return
+            if (device.hasObject(By.text(text))) return standStill()
             swipe(from = 0.65, to = 0.35)
         }
     }
@@ -166,13 +185,6 @@ class BaselineProfileGenerator {
         val x = device.displayWidth / 2
         device.swipe(arrayOf(Point(x, (h * from).toInt()), Point(x, (h * to).toInt())), 12)
         device.waitForIdle(1_000)
-    }
-
-    /** Closes a sheet the way people do: from its handle to the bottom. */
-    private fun MacrobenchmarkScope.dragSheetDown() {
-        val top = device.findObject(By.textContains("ADM-0002")).visibleBounds.top
-        device.swipe(device.displayWidth / 2, top - 60, device.displayWidth / 2, device.displayHeight - 20, 14)
-        device.waitForIdle()
     }
 
     /** One picture of each screen, kept with the results, to see what the test really did. */
