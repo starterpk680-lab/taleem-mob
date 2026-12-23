@@ -114,10 +114,9 @@ private fun BackRow(title: String, sub: String?, onBack: () -> Unit) = ScreenHea
 
 @Composable
 fun TeacherMarksScreen(res: Resource<TeacherExams>, notice: Told?, onRefresh: () -> Unit, onOpen: (Long, Long) -> Unit) {
-    LazyScreenFrame(res, onRefresh, header = { NoticeStrip(notice) }, empty = { it.exams.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, header = { NoticeStrip(notice); LargeTitle("Marks") }, empty = { it.exams.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Star, "No papers to mark", "Exam papers of the subjects you teach appear here.")
     }) { d ->
-        part("title") { LargeTitle("Marks") }
         d.exams.forEachIndexed { x, e ->
             part("exam:$x", contentType = "exam") {
                 SectionTitle(e.name) { if (e.published) Chip("Published", Tone.Muted) }
@@ -258,12 +257,12 @@ private fun leaveTone(s: String) = when (s) { "approved" -> Tone.Good; "rejected
 
 @Composable
 fun LeaveScreen(res: Resource<LeavePage>, notice: Told?, onRefresh: () -> Unit, onNew: () -> Unit, onDecide: (Long, Boolean, String?) -> Unit, onCancel: (Long) -> Unit) {
-    LazyScreenFrame(res, onRefresh, header = { NoticeStrip(notice) }) { d ->
+    val apply = res.data?.let { it.can.apply && it.me != null } == true
+    LazyScreenFrame(res, onRefresh, header = {
+        NoticeStrip(notice)
+        LargeTitle("Leave", action = if (apply) ({ Button(onClick = onNew, modifier = Modifier.heightIn(min = 48.dp)) { Icon(TkIcons.Plus, null, Modifier.size(18.dp)); Text(" Apply") } }) else null)
+    }) { d ->
         part("about") {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LargeTitle("Leave", modifier = Modifier.weight(1f))
-                if (d.can.apply && d.me != null) Button(onClick = onNew, modifier = Modifier.heightIn(min = 48.dp)) { Icon(TkIcons.Plus, null, Modifier.size(18.dp)); Text(" Apply") }
-            }
             d.me?.balance?.takeIf { it.isNotEmpty() }?.let { bal ->
                 SectionTitle("Your balance this year")
                 InfoCard {
@@ -401,10 +400,9 @@ fun CalendarScreen(res: Resource<EventsPage>, month: String, onRefresh: () -> Un
 
 @Composable
 fun ChildLibraryScreen(res: Resource<ChildLibrary>, header: @Composable () -> Unit, onRefresh: () -> Unit) {
-    LazyScreenFrame(res, onRefresh, header = { header() }, empty = { it.data.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, header = { LargeTitle("Library"); header() }, empty = { it.data.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Book, "No library books", "Books borrowed from the school library appear here with their return date.")
     }) { d ->
-        part("title") { LargeTitle("Library") }
         parts(d.data, "book", { it.id }) { b ->
             InfoCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -494,13 +492,9 @@ fun IssueSheet(issue: IssueUi?, onQuery: (String) -> Unit, onPick: (store.taleem
 
 @Composable
 fun CertificatesScreen(res: Resource<CertificatesPage>, onRefresh: () -> Unit) {
-    LazyScreenFrame(res, onRefresh, empty = { it.issued.data.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, header = { LargeTitle("Certificates", "Issuing and printing stay on the website.") }, empty = { it.issued.data.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Star, "No certificates yet", "Certificates issued on the website appear here.")
     }) { d ->
-        part("title") {
-            LargeTitle("Certificates")
-            Text("Issuing and printing stay on the website.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
         parts(d.issued.data, "certificate", { it.id }) { c ->
             InfoCard {
                 Text(c.title.orEmpty(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -513,13 +507,10 @@ fun CertificatesScreen(res: Resource<CertificatesPage>, onRefresh: () -> Unit) {
 @Composable
 fun InventoryScreen(res: Resource<InventoryPage>, onRefresh: () -> Unit) {
     val groups = remember(res.data) { res.data?.items.orEmpty().groupBy { it.category ?: "Other" }.toList() }
-    LazyScreenFrame(res, onRefresh, empty = { it.items.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, header = { LargeTitle("Inventory") }, empty = { it.items.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Box, "No items", "Stock items added on the website appear here.")
     }) { d ->
-        part("title") {
-            LargeTitle("Inventory")
-            if (d.lowCount > 0) Chip("${d.lowCount} running low", Tone.Warn)
-        }
+        if (d.lowCount > 0) part("low") { Chip("${d.lowCount} running low", Tone.Warn) }
         groups.forEach { (cat, items) ->
             part("group:$cat", contentType = "group") { SectionTitle(cat) }
             cardRows(items, "item:$cat", { it.id }, contentType = "item") {
@@ -537,10 +528,9 @@ fun InventoryScreen(res: Resource<InventoryPage>, onRefresh: () -> Unit) {
 
 @Composable
 fun ClassesScreen(res: Resource<ClassesPage>, onRefresh: () -> Unit) {
-    LazyScreenFrame(res, onRefresh, empty = { it.classes.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, header = { LargeTitle("Classes") }, empty = { it.classes.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Book, "No classes", "Classes and sections set up on the website appear here.")
     }) { d ->
-        part("title") { LargeTitle("Classes") }
         parts(d.classes, "class", { it.id }) { c ->
             InfoCard {
                 Text(c.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -554,13 +544,9 @@ fun ClassesScreen(res: Resource<ClassesPage>, onRefresh: () -> Unit) {
 
 @Composable
 fun AdminExamsScreen(res: Resource<AdminExamsPage>, onRefresh: () -> Unit, onOpen: ((Long) -> Unit)? = null) {
-    LazyScreenFrame(res, onRefresh, empty = { it.exams.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, header = { LargeTitle("Exams", if (onOpen != null) "Tap an exam to work out and publish its results." else null) }, empty = { it.exams.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Star, "No exams this session", "Exams created on the website appear here.")
     }) { d ->
-        part("title") {
-            LargeTitle("Exams")
-            if (onOpen != null) Text("Tap an exam to work out and publish its results.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
         parts(d.exams, "exam", { it.id }) { e ->
             InfoCard(onClick = onOpen?.let { { it(e.id) } }) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -578,13 +564,9 @@ fun AdminExamsScreen(res: Resource<AdminExamsPage>, onRefresh: () -> Unit, onOpe
 
 @Composable
 fun ReportsScreen(res: Resource<ReportsIndex>, onRefresh: () -> Unit, onOpen: (String) -> Unit) {
-    LazyScreenFrame(res, onRefresh, empty = { it.groups.isEmpty() }, emptyContent = {
+    LazyScreenFrame(res, onRefresh, header = { LargeTitle("Reports", "Download PDF or Excel from the website.") }, empty = { it.groups.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Bars, "No reports", "Reports you are allowed to see appear here.")
     }) { d ->
-        part("title") {
-            LargeTitle("Reports")
-            Text("Download PDF or Excel from the website.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
         d.groups.forEachIndexed { x, g ->
             part("group:$x", contentType = "group") { SectionTitle(g.label) }
             parts(g.reports, "report:$x", { it.key }, contentType = "report") { r ->

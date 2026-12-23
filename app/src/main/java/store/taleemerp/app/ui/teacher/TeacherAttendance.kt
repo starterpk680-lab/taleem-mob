@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.teacher
 
+import store.taleemerp.core.designsystem.LocalGoBack
 import store.taleemerp.core.designsystem.AbovePageBottom
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -61,10 +62,9 @@ import store.taleemerp.core.designsystem.wholeWords
 /** Which register to take (when the teacher has more than one). */
 @Composable
 fun RegisterPicker(res: Resource<store.taleemerp.core.network.TeacherHome>, onRefresh: () -> Unit, onPick: (Long) -> Unit) {
-    ScreenFrame(res, onRefresh, empty = { it.registers.isEmpty() || !it.can.attendance }, emptyContent = {
+    ScreenFrame(res, onRefresh, header = { LargeTitle("Attendance") }, empty = { it.registers.isEmpty() || !it.can.attendance }, emptyContent = {
         NothingHere(TkIcons.Attendance, "No registers for you", "Ask the office to make you class teacher (or subject teacher) of a section.")
     }) { h ->
-        LargeTitle("Attendance")
         if (h.attendanceMode == "period") Text("Your school takes attendance in each period; the day's register fills in from the periods. Period attendance is on the website for now.", style = MaterialTheme.typography.bodyMedium)
         h.registers.forEach { r -> RegisterCard(r) { onPick(r.sectionId) } }
     }
@@ -116,7 +116,7 @@ fun RegisterScreen(
                     ScreenHeader(
                         title = "Take attendance",
                         subtitle = res.data?.let { listOfNotNull(it.section?.label, store.taleemerp.core.util.Formats.dayShort(it.date)).joinToString(" · ") },
-                        onBack = if (showBack) onBack else null,
+                        onBack = if (showBack) onBack else LocalGoBack.current, // the only register: back to where it was opened from
                     )
                 }, empty = { it.students.isEmpty() }, emptyContent = {
                     NothingHere(TkIcons.Attendance, "No students", "There are no active students in this section.")

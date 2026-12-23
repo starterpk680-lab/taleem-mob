@@ -97,7 +97,7 @@ fun ChatListScreen(
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp + LocalPageBottom.current)) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    LargeTitle("Messages")
+                    LargeTitle("Chats")
                     if (ui.schoolCanRead) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Icon(TkIcons.Eye, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)

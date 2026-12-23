@@ -119,10 +119,9 @@ fun TeacherClassesTab(teacherVm: TeacherViewModel, vm: SchoolViewModel) {
 @Composable
 private fun TodaysPeriods(teacherVm: TeacherViewModel, vm: SchoolViewModel, home: Resource<TeacherHome>, notice: Told?) {
     val periodMode = home.data?.attendanceMode?.let { it != "daily" } == true
-    ScreenFrame(Resource(home.data?.periods, home.loading, home.error, home.savedAt, home.fromCache), teacherVm::loadHome, header = { store.taleemerp.app.ui.teacher.NoticeStrip(notice) }, empty = { it.isEmpty() }, emptyContent = {
+    ScreenFrame(Resource(home.data?.periods, home.loading, home.error, home.savedAt, home.fromCache), teacherVm::loadHome, header = { store.taleemerp.app.ui.teacher.NoticeStrip(notice); LargeTitle("Today's periods") }, empty = { it.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Clock, "No periods today", "Your timetable periods for today appear here.")
     }) { periods ->
-        LargeTitle("Today's periods")
         if (periodMode) Text("Tap a period to take its attendance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         periods.forEach { t ->
             val tap = if (periodMode && t.sectionId != null && t.periodId != null) ({ vm.openPeriod(t.sectionId, t.periodId) }) else null
