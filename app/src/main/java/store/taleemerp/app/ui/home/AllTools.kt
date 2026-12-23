@@ -177,9 +177,10 @@ fun QuickActionsSheet(actions: List<QuickAction>?, onClose: () -> Unit, onTools:
 
 @Composable
 fun QuickActions(actions: List<QuickAction>, onTools: () -> Unit, onSelect: (String) -> Unit) {
+    val large = LocalDensity.current.fontScale > 1.4f
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("What do you want to do?", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.titleLarge)
-        if (LocalDensity.current.fontScale > 1.4f) {
+        if (large) {
             // Rows instead of tiles, so that all of it fits on the screen.
             TCard(padding = RowsPadding, spacing = 0.dp) {
                 actions.forEachIndexed { i, a ->
@@ -195,9 +196,8 @@ fun QuickActions(actions: List<QuickAction>, onTools: () -> Unit, onSelect: (Str
             }
         }
         TCard(padding = RowsPadding, spacing = 0.dp) {
-            ListRow("All tools", text = "Everything you can use", picture = { IconTile(TkIcons.Grid) }, onClick = onTools) {
-                Icon(TkIcons.Forward, null, Modifier.size(20.dp), tint = LocalTaleemColors.current.subtle)
-            }
+            val arrow: @Composable () -> Unit = { Icon(TkIcons.Forward, null, Modifier.size(20.dp), tint = LocalTaleemColors.current.subtle) }
+            ListRow("All tools", text = "Everything you can use", picture = { IconTile(TkIcons.Grid) }, onClick = onTools, end = arrow.takeIf { !large })
         }
     }
 }

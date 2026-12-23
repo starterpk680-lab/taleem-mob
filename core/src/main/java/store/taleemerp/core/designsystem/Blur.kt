@@ -38,10 +38,15 @@ import kotlin.math.ceil
 
 /**
  * Android can blur on the graphics chip from version 12 (31) on, but there the blurred picture is not
- * renewed when what lies under it scrolls (seen on an emulator), so it starts with 12L (32). Phones
- * with little memory are left alone.
+ * renewed when what lies under it scrolls (seen on an emulator), so it starts with 12L (32).
+ *
+ * It costs drawing time in every picture of a scrolling list. Phones with less than [ENOUGH_MEMORY]
+ * are the ones with a weak graphics chip: they get the solid bar, and scroll as before.
  */
-fun canBlur(sdk: Int, lowMemory: Boolean, hardwareDrawn: Boolean): Boolean = sdk >= 32 && !lowMemory && hardwareDrawn
+fun canBlur(sdk: Int, lowMemory: Boolean, memory: Long, hardwareDrawn: Boolean): Boolean = sdk >= 32 && !lowMemory && memory >= ENOUGH_MEMORY && hardwareDrawn
+
+/** Phones sold with 6 GB report a little less. */
+private const val ENOUGH_MEMORY = 5_300_000_000L
 
 /** For tests: true or false instead of asking the phone. */
 val LocalBlur = staticCompositionLocalOf<Boolean?> { null }
@@ -57,7 +62,9 @@ fun rememberBackdrop(): Backdrop {
     val view = LocalView.current
     val context = LocalContext.current
     val blurs = LocalBlur.current ?: remember(view) {
-        canBlur(Build.VERSION.SDK_INT, (context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true, view.isHardwareAccelerated)
+        val phone = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val memory = ActivityManager.MemoryInfo().also { phone?.getMemoryInfo(it) }.totalMem
+        canBlur(Build.VERSION.SDK_INT, phone?.isLowRamDevice == true, memory, view.isHardwareAccelerated)
     }
     val layer = if (blurs) rememberGraphicsLayer() else null
     return remember(layer) { Backdrop(layer) }
@@ -92,7 +99,7 @@ fun Modifier.frosted(backdrop: Backdrop, tint: Color, shape: Shape, solidity: Fl
         val at = here[0]?.takeIf { it.isAttached }
         val radius = 20.dp.toPx()
         // A little more than the bar, so the blur has something to work with at the edges.
-        val edge = ceil(radius * 2)
+        val edge = ceil(radius * 1.5f)
         val offset = if (from != null && at != null) from.localPositionOf(at, Offset.Zero) else Offset.Zero
         // Never past the end of the content: there the blur would mix in nothing and become see-through.
         val left = (offset.x - edge).coerceAtLeast(0f)
