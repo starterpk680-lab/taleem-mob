@@ -1,5 +1,8 @@
 package store.taleemerp.app.ui.home
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.ui.platform.LocalDensity
 import store.taleemerp.core.util.Formats
 import store.taleemerp.core.designsystem.BarButton
 import androidx.compose.foundation.layout.RowScope
@@ -76,10 +79,15 @@ private fun Bell(unread: Boolean, onClick: () -> Unit) {
  */
 @Composable
 fun RowScope.HomeBar(name: String?, role: String?, date: String?, unread: Boolean, onProfile: () -> Unit, onBell: () -> Unit) {
+    // With large text only what matters most: there is one line for each.
+    val large = LocalDensity.current.fontScale > 1.25f
     Avatar(name ?: "?", 44.dp, Modifier.clip(CircleShape).clickable(onClickLabel = "Profile", role = Role.Button, onClick = onProfile), selected = true)
     Column(Modifier.weight(1f)) {
-        Text(listOfNotNull(Formats.greeting(), date?.let { Formats.dayShort(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(listOfNotNull(name, role).joinToString(", "), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(listOfNotNull(Formats.greeting(), date?.takeIf { !large }?.let { Formats.dayShort(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(listOfNotNull(name, role.takeIf { !large || name == null }).joinToString(", "), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
-    DotBadge(unread) { BarButton(TkIcons.Bell, if (unread) "Notifications, new" else "Notifications", onBell, dark = true) }
+    Box {
+        BarButton(TkIcons.Bell, if (unread) "Notifications, new" else "Notifications", onBell, dark = true)
+        if (unread) Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 11.dp).size(9.dp).clip(CircleShape).background(Tk.Problem))
+    }
 }

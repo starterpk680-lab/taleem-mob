@@ -122,6 +122,8 @@ fun StudentScreen(res: Resource<StudentProfile>, schoolName: String?, onRefresh:
             Text(listOfNotNull(classAndRoll(p.className, p.rollNo), p.admissionNo).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted, textAlign = TextAlign.Center)
         }
     },
+    empty = { it.attendance == null && it.result == null && it.fees == null && it.openInvoices.isEmpty() && it.guardians.isEmpty() && it.emergency == null },
+    emptyContent = { NothingHere(TkIcons.Students, "Nothing more yet", "Attendance, results, fees and the family appear here.") },
 ) { p ->
     val figures = buildList {
         p.attendance?.percent?.let { add(Formats.percent(it) to "Attendance") }

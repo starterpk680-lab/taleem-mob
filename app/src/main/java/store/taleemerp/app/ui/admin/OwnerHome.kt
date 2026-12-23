@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.admin
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -112,7 +113,7 @@ private fun LampCard(a: AttendanceToday?, canTake: Boolean, onTake: () -> Unit) 
                 if (canTake && a.taken < a.sections) {
                     val c = LocalTaleemColors.current
                     Button(onClick = onTake, colors = ButtonDefaults.buttonColors(containerColor = c.cream, contentColor = Tk.Ink), modifier = Modifier.heightIn(min = 44.dp)) {
-                        Text("Take attendance", Modifier.wholeWords(), style = MaterialTheme.typography.labelMedium)
+                        Text("Take attendance", Modifier.wholeWords(), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
                     }
                 }
             }
