@@ -36,6 +36,7 @@ Every token and part is drawn in the screenshots `D01…D05` (light, dark, small
 - **Status** is an 8 dp dot and plain text (`Pill`): good `#16A877`, attention `#F0A21B`, problem `#E5402F`, information `#3D74F0`. Only a problem colours the text.
 - **Attendance marks** are solid when on: green, red, gold, blue. Off is grey.
 - In dark mode buttons and links are different greens, so use the app's `Button`, never Material's.
+- Two boxes with the same colour must have the same text colour: Material finds the text colour by the colour of the box. `DesignTokensTest` checks this too.
 - `DesignTokensTest` checks that every text colour can be read on every background (4.5:1). One exception comes from the approved palette: white on the dark-mode button green is 4.43:1.
 
 ## Icons
@@ -53,6 +54,7 @@ One style: 1.8 dp rounded lines with one filled part. Two ways to draw them:
 - Large title 34 bold · section title 18 bold · row title 15.5 semibold · body 15 · small text 13.5 · tab label 11.5 · buttons 16 semibold · typed text 16.
 - Headings have −0.024 em letter spacing. All text uses tabular numbers, so money, marks and times line up.
 - Large titles grow only up to 120% with very large phone text (`titleScaled`), so a word never breaks in two. Everything else grows as the person asked.
+- Labels in narrow tiles use `Modifier.wholeWords()`: a word that is too wide is drawn a little smaller instead of being broken in two.
 
 ## Shape and size
 
