@@ -247,7 +247,8 @@ fun HomeworkCard(h: HomeworkItem, onOpen: (Attachment) -> Unit, hasDraft: Boolea
                 sub.body?.takeIf { it.isNotBlank() }?.let { Text("Sent: $it", style = MaterialTheme.typography.bodySmall, maxLines = 6, overflow = TextOverflow.Ellipsis) }
                 Attachments(sub.attachments, onOpen)
             }
-        } else if (!h.description.isNullOrBlank() || h.attachments.isNotEmpty()) {
+        }
+        if (!open && (!h.description.isNullOrBlank() || h.attachments.isNotEmpty())) {
             Text("Tap for details" + if (h.attachments.isNotEmpty()) " · ${h.attachments.size} file(s)" else "", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = LocalTaleemColors.current.link)
         }
         if (onHandIn != null) SubmissionBlock(h, hasDraft, onHandIn = { onHandIn(h) }, onOpen = onOpen, waiting = waiting)
@@ -406,7 +407,8 @@ private fun ResultCard(r: ExamResult, startOpen: Boolean) {
             }
             r.obtained?.let { Text("Total ${fmtNum(it)} / ${fmtNum(r.total)}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp)) }
             r.remarks?.let { Text("Remarks: $it", style = MaterialTheme.typography.bodySmall) }
-        } else {
+        }
+        if (!open) {
             Text("Tap to see subject marks", style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = LocalTaleemColors.current.link)
         }
     }
