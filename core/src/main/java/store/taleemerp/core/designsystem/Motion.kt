@@ -2,7 +2,6 @@ package store.taleemerp.core.designsystem
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
@@ -20,6 +19,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -27,6 +27,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.GraphicsLayerScope
@@ -37,6 +38,7 @@ import androidx.compose.ui.node.DrawModifierNode
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -95,19 +97,18 @@ class Entrance(
     val plays: Boolean,
     private val onPlayed: () -> Unit = {},
 ) {
-    private val clock = Animatable(if (plays) 0f else LENGTH)
+    /** Milliseconds since the first content was on the screen. */
+    private var clock by mutableFloatStateOf(if (plays) 0f else LENGTH)
     private val places = HashMap<Any, Int>()
 
     private var waiting = plays
     private var wanted by mutableStateOf(false)
 
-    /** The place of a part in the row of rising parts; -1 = it is simply there (late, or too far down). */
+    /** The place of a part in the row of rising parts; from the 8th on they come together. -1 = it is simply there (late). */
     fun place(part: Any): Int {
         if (!waiting) return -1
         wanted = true
-        places[part]?.let { return it }
-        if (places.size >= Motion.RISE_PARTS) return -1
-        return places.size.also { places[part] = it }
+        return places.getOrPut(part) { places.size.coerceAtMost(Motion.RISE_PARTS - 1) }
     }
 
     /** True while the first content is being built: a total that appears now counts up. */
@@ -119,16 +120,19 @@ class Entrance(
     /** Runs the clock when the first part is on the screen (until then the screen may still be loading). */
     suspend fun play() {
         if (!waiting) return
+        val slower = currentCoroutineContext()[MotionDurationScale]?.scaleFactor?.takeIf { it > 0f } ?: 1f
         snapshotFlow { wanted }.first { it }
-        withFrameNanos { } // all parts of the first content have taken their places by now
+        // By this frame all parts of the first content have taken their places. They are already on
+        // their way in it, so the page is not empty for longer than the one frame before.
+        val start = withFrameNanos { clock = FRAME; it }
         waiting = false
         onPlayed()
-        clock.animateTo(LENGTH, tween(LENGTH.toInt(), easing = LinearEasing))
+        while (clock < LENGTH) withFrameNanos { clock = FRAME + (it - start) / 1_000_000f / slower }
     }
 
     /** Applies the state of the part at [place] to its layer. */
     internal fun GraphicsLayerScope.rise(place: Int) {
-        val p = Motion.Ease.transform(((clock.value - place * Motion.RISE_STEP) / Motion.RISE_TIME).coerceIn(0f, 1f))
+        val p = Motion.Ease.transform(((clock - place * Motion.RISE_STEP) / Motion.RISE_TIME).coerceIn(0f, 1f))
         if (p >= 1f) return
         compositingStrategy = CompositingStrategy.ModulateAlpha // no picture in between: cheap
         alpha = (p * FADE_FIRST).coerceAtMost(1f)
@@ -139,9 +143,10 @@ class Entrance(
      * A card gets its shadow when all parts are solid: under a card that is still half transparent
      * the shadow would shine through.
      */
-    val shadows: Boolean by derivedStateOf { clock.value >= SOLID }
+    val shadows: Boolean by derivedStateOf { clock >= SOLID }
 
     private companion object {
+        const val FRAME = 16f
         /** A part is solid well before it has arrived. */
         const val FADE_FIRST = 1.6f
         const val SOLID = (Motion.RISE_PARTS - 1) * Motion.RISE_STEP + Motion.RISE_TIME * 0.3f
@@ -173,7 +178,7 @@ fun RisingColumn(gap: Dp, content: @Composable () -> Unit) {
         layout(constraints.maxWidth, height) {
             var y = 0
             parts.forEachIndexed { i, p ->
-                if (entrance != null && i < Motion.RISE_PARTS) p.placeWithLayer(0, y) { with(entrance) { rise(i) } } else p.place(0, y)
+                if (entrance != null) p.placeWithLayer(0, y) { with(entrance) { rise(i.coerceAtMost(Motion.RISE_PARTS - 1)) } } else p.place(0, y)
                 y += p.height + space
             }
         }

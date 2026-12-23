@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -74,7 +75,8 @@ fun rememberOpenedScreens(): OpenedScreens = rememberSaveable(saver = OpenedScre
 @Composable
 fun FirstOpening(name: String, content: @Composable () -> Unit) {
     val opened = LocalOpenedScreens.current
-    val entrance = remember(name, opened) { Entrance(plays = opened != null && name !in opened.names) { opened?.names?.add(name) } }
+    val still = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor == 0f // animations are turned off on the phone
+    val entrance = remember(name, opened) { Entrance(plays = opened != null && !still && name !in opened.names) { opened?.names?.add(name) } }
     LaunchedEffect(entrance) { entrance.play() }
     CompositionLocalProvider(LocalEntrance provides entrance, content = content)
 }
