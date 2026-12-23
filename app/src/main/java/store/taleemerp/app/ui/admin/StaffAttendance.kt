@@ -117,7 +117,7 @@ fun StaffAttendanceScreen(
                     }
                 }
                 if (canMark) StickyBar {
-                    PrimaryButton(if (p.marked && !s.changed) "Saved" else "Save attendance", onSave, Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 10.dp), loading = s.busy, enabled = !s.busy && (s.changed || !p.marked))
+                    PrimaryButton(if (p.marked && !s.changed) "Saved" else "Save attendance", onSave, Modifier.weight(1f), loading = s.busy, enabled = !s.busy && (s.changed || !p.marked))
                 }
             }
         }

@@ -35,6 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -471,11 +472,12 @@ fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Un
 fun StickyBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
     val c = LocalTaleemColors.current
     val large = LocalDensity.current.fontScale > BAR_TEXT
-    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface)) {
+    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(c.divider))
         TextScaleAtMost(BAR_TEXT) {
             Row(
-                Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = if (large) 8.dp else 12.dp, bottom = if (large) 8.dp else 14.dp),
+                // On a tablet the button is as wide as the list above it, not as wide as the screen.
+                Modifier.widthIn(max = 760.dp).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = if (large) 8.dp else 12.dp, bottom = if (large) 8.dp else 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 content = content,

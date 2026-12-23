@@ -32,6 +32,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.add
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,6 +42,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -387,7 +391,8 @@ fun ShellFrame(
         if (wide) {
             Row(Modifier.fillMaxSize()) {
                 NavigationRail(
-                    modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
+                    // Only its own side: the other side (camera hole, phone buttons) belongs to the page.
+                    modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)),
                     containerColor = c.hero,
                     header = { schoolName?.let { SchoolLogo(it, schoolLogo, size = 40.dp, modifier = Modifier.padding(vertical = 8.dp)) } },
                 ) {
@@ -410,7 +415,7 @@ fun ShellFrame(
                     }
                 }
                 VerticalDivider(color = Color.White.copy(alpha = 0.06f))
-                body(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing))
+                body(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)))
             }
         } else {
             val (primary, more) = RoleNav.split(items, maxPrimary = 4)
@@ -420,7 +425,10 @@ fun ShellFrame(
             // Students → Admit) keeps that tab lit; only screens opened from the More menu light More.
             val current = tabFor(selected, primary.map { it.key }, moreOpen, openedFromMore, lastTab)
             Column(Modifier.fillMaxSize()) {
-                body(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.statusBars))
+                // The tab bar already keeps clear of the phone's own buttons, so a screen must not leave
+                // that space again (a gap under "Save attendance"), nor the bar's height above the keyboard.
+                val below = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).add(WindowInsets(bottom = TabBarHeight + Dimens.Hairline))
+                body(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).consumeWindowInsets(below))
                 TaleemTabBar(tabs, current) { key -> if (key == MORE_KEY) moreOpen = !moreOpen else { moreOpen = false; onSelect(key) } }
             }
             AnimatedVisibility(
@@ -439,6 +447,8 @@ fun ShellFrame(
 }
 
 private const val MORE_KEY = "__more"
+
+private val TabBarHeight = 66.dp
 
 /** Which part of the app draws a menu item's screen. */
 enum class ScreenHost { School, TeacherClasses, Chat, Notifications, Parent, Admin, Teacher, Home, Profile, Website }
@@ -504,7 +514,7 @@ fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, o
             .background(bg),
     ) {
         Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(c.divider))
-        BoxWithConstraints(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(66.dp)) {
+        BoxWithConstraints(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(TabBarHeight)) {
             val w = maxWidth / tabs.size.coerceAtLeast(1)
             val pillWidth = minOf(58.dp, w - 8.dp)
             // One label size for every tab: the largest at which the longest label still fits.

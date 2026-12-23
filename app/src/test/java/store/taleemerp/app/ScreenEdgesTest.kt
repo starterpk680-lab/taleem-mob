@@ -1,0 +1,166 @@
+package store.taleemerp.app
+
+import android.view.View
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.Insets
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsCompat.Type
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import store.taleemerp.app.navigation.NavItem
+import store.taleemerp.app.ui.chat.ConversationScreen
+import store.taleemerp.app.ui.chat.ConversationUi
+import store.taleemerp.app.ui.home.ShellFrame
+import store.taleemerp.app.ui.teacher.RegisterScreen
+import store.taleemerp.app.ui.teacher.SaveState
+import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.TaleemTheme
+import store.taleemerp.core.designsystem.ThemeMode
+import store.taleemerp.core.network.ChatMessage
+import store.taleemerp.core.network.ChatPerson
+import store.taleemerp.core.network.ChatThread
+import store.taleemerp.core.network.IdLabel
+import store.taleemerp.core.network.RegisterSheet
+import store.taleemerp.core.network.RosterStudent
+
+/**
+ * The app on different kinds of phones and tablets: with three buttons or a gesture line at the
+ * bottom, a camera hole, turned sideways, and with the keyboard open. Space for these is left once,
+ * never twice.
+ */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34])
+class ScreenEdgesTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private lateinit var view: View
+
+    /** Pretends the phone covers these parts of the screen. */
+    private fun phoneCovers(top: Dp = 0.dp, bottom: Dp = 0.dp, right: Dp = 0.dp, cameraLeft: Dp = 0.dp, keyboard: Dp = 0.dp) {
+        compose.waitForIdle()
+        compose.runOnUiThread {
+            val px = { d: Dp -> (d.value * view.resources.displayMetrics.density).toInt() }
+            ViewCompat.dispatchApplyWindowInsets(
+                view,
+                WindowInsetsCompat.Builder()
+                    .setInsets(Type.statusBars(), Insets.of(0, px(top), 0, 0))
+                    .setInsets(Type.navigationBars(), Insets.of(0, 0, px(right), px(bottom)))
+                    .setInsets(Type.displayCutout(), Insets.of(px(cameraLeft), 0, 0, 0))
+                    .setInsets(Type.ime(), Insets.of(0, 0, 0, px(keyboard)))
+                    .setVisible(Type.ime(), keyboard > 0.dp)
+                    .build(),
+            )
+        }
+        compose.waitForIdle()
+    }
+
+    private fun show(content: @Composable () -> Unit) = compose.setContent {
+        view = LocalView.current
+        TaleemTheme(ThemeMode.Light) { Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { content() } }
+    }
+
+    private val items = listOf(NavItem("home", "Home", 1, ""), NavItem("students", "Students", 1, ""), NavItem("attendance", "Attendance", 1, ""), NavItem("fees", "Fees", 1, ""), NavItem("reports", "Reports", 1, ""), NavItem("profile", "Profile", 1, ""))
+
+    @Composable
+    private fun Shell(selected: String, body: @Composable () -> Unit) =
+        ShellFrame(items, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> body() }
+
+    private val roster = RegisterSheet("2026-12-23", section = IdLabel(1, "Class 1 A"), students = (1..5).map { RosterStudent(it.toLong(), "Student $it", it, "Father $it") }, canMark = true)
+
+    @Composable
+    private fun Register() = Shell("attendance") {
+        RegisterScreen(Resource(roster), (1L..5L).associateWith { "present" }, "", SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {})
+    }
+
+    private val chat = ConversationUi(
+        1, ChatThread(1, ChatPerson(11, "Ahmed Raza"), ChatPerson(1, "Muhammad Raza"), ChatPerson(5, "Sana Malik"), with = "Sana Malik", canSend = true),
+        (1L..12L).map { ChatMessage(it, 1, mine = it % 2 == 0L, body = "Message $it") }, loading = false, draft = "Ji",
+    )
+
+    private fun button(text: String) = compose.onNodeWithText(text).getUnclippedBoundsInRoot()
+    /** A tab at the bottom, or an item of the side menu. */
+    private fun tab(text: String): DpRect = compose.onNode(hasText(text) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)).getUnclippedBoundsInRoot()
+
+    private fun saveIsRightAboveTheTabs(name: String, bottom: Dp) {
+        show { Register() }
+        phoneCovers(top = 30.dp, bottom = bottom)
+        compose.onRoot().captureRoboImage("screenshots/$name.png")
+        val screen = compose.onRoot().getUnclippedBoundsInRoot()
+        val gap = tab("Home").top - button("Save attendance").bottom
+        assertTrue("$gap between Save and the tabs", gap in 8.dp..18.dp)
+        assertTrue("the tabs stand on the phone's buttons", screen.bottom - tab("Home").bottom in bottom - 1.dp..bottom + 1.dp)
+        assertTrue("the title is below the status bar", compose.onNodeWithText("Take attendance").getUnclippedBoundsInRoot().top >= 30.dp)
+    }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun save_is_right_above_the_tabs_with_three_buttons() = saveIsRightAboveTheTabs("E01_edges_three_buttons", 48.dp)
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xhdpi")
+    fun save_is_right_above_the_tabs_with_gestures() = saveIsRightAboveTheTabs("E02_edges_gestures", 24.dp)
+
+    @Test @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun save_is_right_above_the_tabs_on_a_small_phone() = saveIsRightAboveTheTabs("E03_edges_small_phone", 48.dp)
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun a_message_is_written_right_above_the_keyboard() {
+        show { Shell("home") { ConversationScreen(chat, {}, {}, {}, {}) } }
+        phoneCovers(top = 30.dp, bottom = 48.dp)
+        val closed = tab("Home").top - compose.onNodeWithContentDescription("Send").getUnclippedBoundsInRoot().bottom
+        assertTrue("$closed between the message box and the tabs", closed in 0.dp..18.dp)
+
+        phoneCovers(top = 30.dp, bottom = 48.dp, keyboard = 300.dp)
+        compose.onRoot().captureRoboImage("screenshots/E04_edges_keyboard.png")
+        val open = (800.dp - 300.dp) - compose.onNodeWithContentDescription("Send").getUnclippedBoundsInRoot().bottom
+        assertTrue("$open between the message box and the keyboard", open in 0.dp..18.dp)
+    }
+
+    /** Sideways: camera hole on the left, the three buttons on the right. */
+    @Test @Config(qualifiers = "w891dp-h411dp-land-xhdpi")
+    fun a_phone_turned_sideways_leaves_each_side_free_once() {
+        show { Register() }
+        phoneCovers(top = 24.dp, right = 48.dp, cameraLeft = 32.dp)
+        compose.onRoot().captureRoboImage("screenshots/E05_edges_sideways.png")
+        val menu = tab("Home")
+        assertTrue("the menu starts after the camera hole: ${menu.left}", menu.left in 32.dp..44.dp)
+        val back = compose.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot()
+        assertTrue("the page starts right after the menu: ${back.left - menu.right}", back.left - menu.right in 8.dp..32.dp)
+        val save = button("Save attendance")
+        assertTrue("the page ends before the phone's buttons: ${save.right}", save.right <= 843.dp)
+    }
+
+    @Test @Config(qualifiers = "w800dp-h1280dp-hdpi")
+    fun a_tablet_keeps_the_button_as_wide_as_the_list() {
+        show { Register() }
+        phoneCovers(top = 24.dp, bottom = 48.dp)
+        compose.onRoot().captureRoboImage("screenshots/E06_edges_tablet.png")
+        val save = button("Save attendance")
+        assertTrue("Save is ${save.right - save.left} wide", save.right - save.left <= 728.dp)
+        assertTrue("Save stands above the phone's buttons", save.bottom in (1280 - 48 - 18).dp..(1280 - 48).dp)
+    }
+}
