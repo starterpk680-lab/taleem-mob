@@ -507,6 +507,13 @@ class ScreenshotTest {
         }
     }
 
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun admin_home_tablet() = shot("30b_owner_home_tablet") { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") } }
+
+    /** First opening without anything saved, and without internet. */
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun admin_home_offline() = shot("30c_owner_home_offline") { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(error = "No internet connection."), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") } }
+
     private val ahmed = store.taleemerp.core.network.StudentProfile(
         1, "Ahmed Raza", "ADM-0012", "Muhammad Raza", className = "Class 3 A", rollNo = 1,
         guardians = listOf(store.taleemerp.core.network.GuardianContact("Muhammad Raza", "father", "0300-1112201", primary = true), store.taleemerp.core.network.GuardianContact("Sadia Raza", "mother", "0321-5551234")),

@@ -240,30 +240,27 @@ private fun TopBar(
         Modifier.fillMaxWidth().frosted(backdrop, tint, RectangleShape, solidity) { there.value }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).height(TopBarHeight),
     ) {
-        if (bar != null) {
+        // On a tablet as wide as the content below it.
+        val inside = Modifier.align(Alignment.Center).widthIn(max = PageWidth + Dimens.Side * 2).fillMaxSize().padding(horizontal = Dimens.Side)
+        if (bar != null) TextScaleAtMost(1.3f) {
+            Row(inside, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), content = bar)
+        } else Box(inside) {
+            if (onBack != null) BarButton(TkIcons.Back, "Back", onBack, dark, Modifier.align(Alignment.CenterStart))
             TextScaleAtMost(1.3f) {
-                Row(
-                    Modifier.align(Alignment.Center).widthIn(max = PageWidth + Dimens.Side * 2).fillMaxSize().padding(horizontal = Dimens.Side),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), content = bar,
+                Text(
+                    title,
+                    Modifier.align(Alignment.Center).padding(horizontal = 56.dp).then(
+                        if (dark) Modifier.semantics { heading() }
+                        // The large title is read already.
+                        else Modifier.graphicsLayer { alpha = there.value; translationY = 8.dp.toPx() * (1f - there.value) }.clearAndSetSemantics { },
+                    ),
+                    color = if (dark) Color.White else MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
+                    textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            return@Box
+            if (action != null) Box(Modifier.align(Alignment.CenterEnd)) { action() }
         }
-        if (onBack != null) BarButton(TkIcons.Back, "Back", onBack, dark, Modifier.align(Alignment.CenterStart).padding(start = Dimens.Side))
-        TextScaleAtMost(1.3f) {
-            Text(
-                title,
-                Modifier.align(Alignment.Center).padding(horizontal = 72.dp).then(
-                    if (dark) Modifier.semantics { heading() }
-                    // The large title is read already.
-                    else Modifier.graphicsLayer { alpha = there.value; translationY = 8.dp.toPx() * (1f - there.value) }.clearAndSetSemantics { },
-                ),
-                color = if (dark) Color.White else MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
-                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (action != null) Box(Modifier.align(Alignment.CenterEnd).padding(end = Dimens.Side)) { action() }
         if (!dark) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(Dimens.Hairline).graphicsLayer { alpha = there.value }.background(line))
     }
 }
