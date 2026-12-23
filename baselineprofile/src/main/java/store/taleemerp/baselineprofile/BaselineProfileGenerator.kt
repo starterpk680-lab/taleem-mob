@@ -46,7 +46,6 @@ class BaselineProfileGenerator {
         scrollDown(12)
         picture("students-scrolled")
         scrollUpTo("Student 2")
-        Thread.sleep(1_500) // a tap on a list that still moves only stops it
         tap { see("Student 2", null) }
         see("Father 2", null)
         see("Family", "student")
@@ -159,15 +158,18 @@ class BaselineProfileGenerator {
     private fun MacrobenchmarkScope.scrollUpTo(text: String) {
         repeat(40) {
             forgetOldScreen()
-            if (device.hasObject(By.text(text))) return
+            if (device.hasObject(By.text(text))) return standStill()
             swipe(from = 0.35, to = 0.75)
         }
     }
 
+    /** A tap on a list that still moves only stops it, as on any Android phone. */
+    private fun standStill() = Thread.sleep(1_500)
+
     private fun MacrobenchmarkScope.scrollDownTo(text: String) {
         repeat(20) {
             forgetOldScreen()
-            if (device.hasObject(By.text(text))) return
+            if (device.hasObject(By.text(text))) return standStill()
             swipe(from = 0.65, to = 0.35)
         }
     }
