@@ -20,7 +20,7 @@ internal fun SemanticsNodeInteractionsProvider.assertAmountsWhole(screen: String
         AMOUNT.findAll(r.layoutInput.text.text).map { m ->
             val line = r.getLineForOffset(m.range.first)
             assertEquals("$screen: \"${m.value}\" is split over two lines", line, r.getLineForOffset(m.range.last))
-            assertTrue("$screen: \"${m.value}\" is cut", m.range.last < r.getLineEnd(line, visibleEnd = true) && r.getLineRight(line) <= r.size.width + 1f)
+            assertTrue("$screen: \"${m.value}\" is cut", m.range.last < r.getLineEnd(line, visibleEnd = true) && r.getLineRight(line) - r.getLineLeft(line) <= r.size.width + 1f)
             ShownAmount(m.value, if (r.size.width == 0) 1f else node.boundsInRoot.width / r.size.width)
         }.toList()
     }

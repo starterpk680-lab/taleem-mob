@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -556,8 +557,9 @@ fun Avatar(name: String, size: Dp = 46.dp, modifier: Modifier = Modifier, select
 fun DarkSummary(label: String, value: String, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
     DarkCard(modifier) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.heroMuted)
-        Row(verticalAlignment = Alignment.Bottom) {
-            MoneyText(value, Modifier.weight(1f), style = MaterialTheme.typography.headlineMedium, color = Color.White)
+        // The amount comes first: on a narrow card or with large text the note goes under it.
+        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
+            MoneyText(value, style = MaterialTheme.typography.headlineMedium, color = Color.White)
             trailing?.invoke()
         }
     }

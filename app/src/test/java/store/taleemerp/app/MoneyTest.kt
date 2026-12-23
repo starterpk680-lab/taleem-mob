@@ -10,6 +10,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -42,8 +44,8 @@ class MoneyTest {
     private val widths = listOf(320, 360, 411, 520, 800)
     private val textSizes = listOf(1f, 1.3f, 1.5f, 2f)
 
-    /** Shows [content] at every width and text size and checks every amount each time. */
-    private fun everywhere(atLeast: Int, check: (width: Int, text: Float, shown: List<ShownAmount>) -> Unit = { _, _, _ -> }, content: @Composable () -> Unit) {
+    /** Shows [content] at every width and text size and checks every amount each time. [open] is a card to open first. */
+    private fun everywhere(atLeast: Int, check: (width: Int, text: Float, shown: List<ShownAmount>) -> Unit = { _, _, _ -> }, open: String? = null, content: @Composable () -> Unit) {
         var width by mutableStateOf(widths[0])
         var text by mutableStateOf(textSizes[0])
         compose.setContent {
@@ -51,6 +53,7 @@ class MoneyTest {
                 TaleemTheme(ThemeMode.Light) { Box(Modifier.width(width.dp)) { content() } }
             }
         }
+        open?.let { compose.onNodeWithText(it).performClick() }
         for (w in widths) for (t in textSizes) {
             width = w; text = t
             compose.waitForIdle()
@@ -84,7 +87,7 @@ class MoneyTest {
     }
 
     @Test
-    fun parent_fees_keep_every_amount_on_one_line() = everywhere(atLeast = 8) {
+    fun parent_fees_keep_every_amount_on_one_line() = everywhere(atLeast = 8, open = "Monthly fee and admission fee") {
         FeesScreen(
             Resource(
                 FeesPage(
