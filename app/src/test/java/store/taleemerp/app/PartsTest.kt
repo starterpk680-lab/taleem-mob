@@ -13,6 +13,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -140,22 +141,18 @@ class PartsTest {
     fun a_message_comes_once_and_goes_by_itself() {
         val messages = Messages()
         show { MessageHost(messages) { Text("App") } }
+        compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        compose.runOnUiThread { messages.show(Told("Saved")); messages.show(Told("Saved")) }
-        compose.mainClock.advanceTimeBy(700)
-        compose.waitForIdle()
+        fun step(frames: Int) = repeat(frames) { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
+        fun tell(vararg told: Told) { compose.runOnUiThread { told.forEach(messages::show); Snapshot.sendApplyNotifications() }; step(45) }
+        tell(Told("Saved"), Told("Saved"))
         compose.onNodeWithText("Saved").assertIsDisplayed()
-        compose.mainClock.advanceTimeBy(4_000)
-        compose.waitForIdle()
+        step(250)
         assertEquals(0, shown("Saved"))
         // Another screen tells the same thing while it is still true: not again.
-        compose.runOnUiThread { messages.show(Told("Saved")) }
-        compose.mainClock.advanceTimeBy(700)
-        compose.waitForIdle()
+        tell(Told("Saved"))
         assertEquals(0, shown("Saved"))
-        compose.runOnUiThread { messages.show(Told("Sent")) }
-        compose.mainClock.advanceTimeBy(700)
-        compose.waitForIdle()
+        tell(Told("Sent"))
         compose.onNodeWithText("Sent").assertIsDisplayed()
     }
 
