@@ -1,0 +1,48 @@
+package store.taleemerp.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import store.taleemerp.core.designsystem.Lesson
+import store.taleemerp.core.designsystem.LessonState
+import store.taleemerp.core.designsystem.canBlur
+import store.taleemerp.core.designsystem.lessonProgress
+import store.taleemerp.core.designsystem.lessonStates
+import store.taleemerp.core.designsystem.minutesLeft
+
+class PartsLogicTest {
+    private val day = listOf(Lesson("08:00", "08:40", "English"), Lesson("08:40:00", "09:20:00", "Maths"), Lesson("09:20", "09:40", "Break", isBreak = true), Lesson("09:40", "10:20", "Urdu"))
+    private fun at(h: Int, m: Int) = h * 60 + m
+
+    @Test fun the_day_follows_the_clock() {
+        val (done, now, later) = Triple(LessonState.Done, LessonState.Now, LessonState.Later)
+        assertEquals(listOf(later, later, later, later), lessonStates(day, at(7, 59)))
+        assertEquals(listOf(now, later, later, later), lessonStates(day, at(8, 0)))
+        assertEquals("a lesson ends when the next one starts", listOf(done, now, later, later), lessonStates(day, at(8, 40)))
+        assertEquals(listOf(done, done, now, later), lessonStates(day, at(9, 30)))
+        assertEquals(listOf(done, done, done, done), lessonStates(day, at(10, 20)))
+    }
+
+    @Test fun progress_and_minutes_left() {
+        assertEquals(0.5f, lessonProgress(day[0], at(8, 20)), 0.001f)
+        assertEquals(20, minutesLeft(day[0], at(8, 20)))
+        assertEquals(0f, lessonProgress(day[0], at(7, 0)), 0f)
+        assertEquals(1f, lessonProgress(day[0], at(12, 0)), 0f)
+        assertEquals(0, minutesLeft(day[0], at(12, 0)))
+    }
+
+    @Test fun a_lesson_without_times_is_never_shown_as_running() {
+        val odd = listOf(Lesson(null, null, "Library"), Lesson("soon", "09:00", "Games"), Lesson("10:00", "09:00", "Wrong way round"))
+        assertEquals(LessonState.Later, lessonStates(odd, at(8, 30))[0])
+        assertEquals(LessonState.Later, lessonStates(odd, at(8, 30))[1])
+        assertEquals(0f, lessonProgress(odd[2], at(9, 30)), 0f)
+    }
+
+    @Test fun only_newer_phones_with_enough_memory_blur() {
+        assertTrue(canBlur(31, lowMemory = false, hardwareDrawn = true))
+        assertFalse("Android 11", canBlur(30, lowMemory = false, hardwareDrawn = true))
+        assertFalse("little memory", canBlur(34, lowMemory = true, hardwareDrawn = true))
+        assertFalse(canBlur(34, lowMemory = false, hardwareDrawn = false))
+    }
+}

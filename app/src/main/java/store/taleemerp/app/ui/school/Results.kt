@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,6 +29,7 @@ import store.taleemerp.app.ui.parent.FullWidthSpacing
 import store.taleemerp.app.ui.parent.cardRows
 import store.taleemerp.app.ui.parent.part
 import store.taleemerp.core.designsystem.ChipRow
+import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.DarkCard
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.EmptyState
@@ -39,7 +39,6 @@ import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.RowDivider
 import store.taleemerp.core.designsystem.ScreenHeader
 import store.taleemerp.core.designsystem.SoftButton
-import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.ExamResultsPage
@@ -115,19 +114,13 @@ fun ExamResultsScreen(
         }
     }
     when (s.confirm) {
-        "publish" -> AlertDialog(
-            onDismissRequest = { onAsk(null) },
-            title = { Text("Publish results?") },
-            text = { Text("Parents and students will see the results and report cards. Marks get locked until you unpublish.") },
-            confirmButton = { TextButton(onClick = { onAction("publish") }) { Text("Publish") } },
-            dismissButton = { TextButton(onClick = { onAsk(null) }) { Text("Cancel") } },
+        "publish" -> ConfirmBox(
+            "Publish results?", "Parents and students will see the results and report cards. Marks get locked until you unpublish.", "Publish",
+            onConfirm = { onAction("publish") }, onDismiss = { onAsk(null) }, danger = false,
         )
-        "unpublish" -> AlertDialog(
-            onDismissRequest = { onAsk(null) },
-            title = { Text("Unpublish results?") },
-            text = { Text("Parents stop seeing these results, and marks can be changed again.") },
-            confirmButton = { TextButton(onClick = { onAction("unpublish") }) { Text("Unpublish", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { onAsk(null) }) { Text("Cancel") } },
+        "unpublish" -> ConfirmBox(
+            "Unpublish results?", "Parents stop seeing these results, and marks can be changed again.", "Unpublish",
+            onConfirm = { onAction("unpublish") }, onDismiss = { onAsk(null) },
         )
     }
 }

@@ -50,6 +50,7 @@ import store.taleemerp.core.designsystem.ScreenHeader
 import store.taleemerp.core.designsystem.StickyBar
 import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.designsystem.titleScaled
 import store.taleemerp.core.network.Register
 import store.taleemerp.core.network.RegisterSheet
@@ -92,7 +93,7 @@ fun RegisterScreen(
     marks: Map<Long, String>,
     reason: String,
     save: SaveState,
-    notice: String?,
+    notice: Told?,
     showBack: Boolean,
     onBack: () -> Unit,
     onRefresh: () -> Unit,

@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -48,6 +47,7 @@ import store.taleemerp.app.ui.parent.showMore
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Accent
 import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.IconTile
 import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
@@ -193,12 +193,9 @@ fun PushPrompt(available: Boolean) {
     }
     if (!show) return
     val done = { prefs.edit().putBoolean("asked", true).apply(); show = false }
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = done,
-        icon = { Icon(TkIcons.Bell, null) },
-        title = { Text("Get school updates instantly?") },
-        text = { Text("Diary, homework, results and notices arrive the moment the school sends them, like a message — even on slow internet. You can choose which kinds make a sound.") },
-        confirmButton = { Button(onClick = { done(); if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }) { Text("Turn on") } },
-        dismissButton = { TextButton(onClick = done) { Text("Not now") } },
+    ConfirmBox(
+        "Get school updates instantly?",
+        "Diary, homework, results and notices arrive the moment the school sends them, like a message — even on slow internet. You can choose which kinds make a sound.",
+        "Turn on", onConfirm = { done(); if (Build.VERSION.SDK_INT >= 33) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }, onDismiss = done, danger = false, cancel = "Not now",
     )
 }

@@ -79,7 +79,9 @@ import store.taleemerp.core.designsystem.SearchField
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.designsystem.solid
+import store.taleemerp.core.designsystem.ticking
 import store.taleemerp.core.designsystem.wholeWords
 import store.taleemerp.core.network.AdminExamsPage
 import store.taleemerp.core.network.CertificatesPage
@@ -111,7 +113,7 @@ private fun BackRow(title: String, sub: String?, onBack: () -> Unit) = ScreenHea
 /* ------------------------------------------------------------ Marks */
 
 @Composable
-fun TeacherMarksScreen(res: Resource<TeacherExams>, notice: String?, onRefresh: () -> Unit, onOpen: (Long, Long) -> Unit) {
+fun TeacherMarksScreen(res: Resource<TeacherExams>, notice: Told?, onRefresh: () -> Unit, onOpen: (Long, Long) -> Unit) {
     LazyScreenFrame(res, onRefresh, header = { NoticeStrip(notice) }, empty = { it.exams.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Star, "No papers to mark", "Exam papers of the subjects you teach appear here.")
     }) { d ->
@@ -139,7 +141,7 @@ fun TeacherMarksScreen(res: Resource<TeacherExams>, notice: String?, onRefresh: 
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun MarksEntryScreen(res: Resource<MarksSheet>, ui: MarksUi, notice: String?, onBack: () -> Unit, onRefresh: () -> Unit, onMark: (Long, String) -> Unit, onAbsent: (Long, Boolean) -> Unit, onSave: () -> Unit) {
+fun MarksEntryScreen(res: Resource<MarksSheet>, ui: MarksUi, notice: Told?, onBack: () -> Unit, onRefresh: () -> Unit, onMark: (Long, String) -> Unit, onAbsent: (Long, Boolean) -> Unit, onSave: () -> Unit) {
     LazyScreenFrame(res, onRefresh, header = {
         BackRow(res.data?.let { listOfNotNull(it.paper.className, it.paper.subject).joinToString(" · ") } ?: "Marks", res.data?.exam?.name, onBack)
         NoticeStrip(notice)
@@ -190,7 +192,7 @@ private fun MarkRow(s: MarksStudent, e: MarkEntry?, locked: Boolean, outOf: Stri
             )
             Text(outOf, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, softWrap = false)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = absent, enabled = !locked, onCheckedChange = { onAbsent(it); if (!it) text = "" })
+                Checkbox(checked = absent, enabled = !locked, onCheckedChange = ticking { onAbsent(it); if (!it) text = "" })
                 Text("Absent", style = MaterialTheme.typography.labelLarge, softWrap = false, maxLines = 1)
             }
         }
@@ -255,7 +257,7 @@ private fun PeriodMarkRow(s: PeriodStudent, mark: String?, statuses: List<String
 private fun leaveTone(s: String) = when (s) { "approved" -> Tone.Good; "rejected" -> Tone.Bad; "cancelled" -> Tone.Muted; else -> Tone.Warn }
 
 @Composable
-fun LeaveScreen(res: Resource<LeavePage>, notice: String?, onRefresh: () -> Unit, onNew: () -> Unit, onDecide: (Long, Boolean, String?) -> Unit, onCancel: (Long) -> Unit) {
+fun LeaveScreen(res: Resource<LeavePage>, notice: Told?, onRefresh: () -> Unit, onNew: () -> Unit, onDecide: (Long, Boolean, String?) -> Unit, onCancel: (Long) -> Unit) {
     LazyScreenFrame(res, onRefresh, header = { NoticeStrip(notice) }) { d ->
         part("about") {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -330,7 +332,7 @@ fun LeaveFormSheet(form: LeaveForm?, page: LeavePage?, onChange: ((LeaveForm) ->
             DateButton("First day", f.from) { v -> onChange { it.copy(from = v, to = if (it.to < v) v else it.to) } }
             if (!f.halfDay) DateButton("Last day", f.to) { v -> onChange { it.copy(to = v) } }
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(f.halfDay, { v -> onChange { it.copy(halfDay = v) } })
+                Checkbox(f.halfDay, ticking { v -> onChange { it.copy(halfDay = v) } })
                 Text("Half day")
             }
             OutlinedTextField(f.reason, { v -> onChange { it.copy(reason = v.take(500)) } }, label = { Text("Reason") }, minLines = 3, modifier = Modifier.fillMaxWidth())
@@ -423,7 +425,7 @@ fun ChildLibraryScreen(res: Resource<ChildLibrary>, header: @Composable () -> Un
 }
 
 @Composable
-fun LibraryDeskScreen(res: Resource<LibraryPage>, search: String, notice: String?, onSearch: (String) -> Unit, onRefresh: () -> Unit, onIssue: (store.taleemerp.core.network.LibraryBookRow) -> Unit, onReturn: (Long) -> Unit) {
+fun LibraryDeskScreen(res: Resource<LibraryPage>, search: String, notice: Told?, onSearch: (String) -> Unit, onRefresh: () -> Unit, onIssue: (store.taleemerp.core.network.LibraryBookRow) -> Unit, onReturn: (Long) -> Unit) {
     LazyScreenFrame(res, onRefresh, header = {
         NoticeStrip(notice)
         LargeTitle("Library")

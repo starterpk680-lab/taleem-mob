@@ -8,6 +8,7 @@ import store.taleemerp.app.ui.motion.LocalGoBack
 import store.taleemerp.app.ui.teacher.TeacherTab
 import store.taleemerp.app.ui.teacher.TeacherViewModel
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.LocalMessages
 
 /** Screens the owner/admin app shows itself (the rest open "coming to the app"). */
 val ADMIN_KEYS = setOf("home", "students", "admit", "staff", "attendance", "fees", "collect", "receipts", "expenses", "staff-attendance", "notices")
@@ -15,8 +16,9 @@ val ADMIN_KEYS = setOf("home", "students", "admit", "staff", "attendance", "fees
 @Composable
 fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name: String?, schoolName: String?, onOpenTab: (String) -> Unit, canAdmit: Boolean = false, has: (String) -> Boolean = { false }) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val toast by vm.money.toast.collectAsStateWithLifecycle()
-    LaunchedEffect(toast) { toast?.let { android.widget.Toast.makeText(context, it, android.widget.Toast.LENGTH_LONG).show(); vm.money.toast.value = null } }
+    val told by vm.money.told.collectAsStateWithLifecycle()
+    val messages = LocalMessages.current
+    LaunchedEffect(told) { told?.let { messages?.show(it); vm.money.told.value = null } }
     val openUrl: (String) -> Unit = { url -> runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } }
     val notice by vm.notice.collectAsStateWithLifecycle()
     // Back to the screen this one was opened from; with the side menu there is none, so to its usual place.

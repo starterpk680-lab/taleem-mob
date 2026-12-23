@@ -27,6 +27,7 @@ import store.taleemerp.app.ui.teacher.TeacherViewModel
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.network.TeacherHome
 
 /** Tabs handled here (all roles; each screen shows only what the server allows). */
@@ -113,7 +114,7 @@ fun TeacherClassesTab(teacherVm: TeacherViewModel, vm: SchoolViewModel) {
 }
 
 @Composable
-private fun TodaysPeriods(teacherVm: TeacherViewModel, vm: SchoolViewModel, home: Resource<TeacherHome>, notice: String?) {
+private fun TodaysPeriods(teacherVm: TeacherViewModel, vm: SchoolViewModel, home: Resource<TeacherHome>, notice: Told?) {
     val periodMode = home.data?.attendanceMode?.let { it != "daily" } == true
     ScreenFrame(Resource(home.data?.periods, home.loading, home.error, home.savedAt, home.fromCache), teacherVm::loadHome, header = { store.taleemerp.app.ui.teacher.NoticeStrip(notice) }, empty = { it.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Clock, "No periods today", "Your timetable periods for today appear here.")

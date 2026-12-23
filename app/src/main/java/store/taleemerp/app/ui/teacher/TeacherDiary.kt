@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -42,12 +41,14 @@ import store.taleemerp.app.ui.parent.parts
 import store.taleemerp.app.ui.parent.showMore
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.FilterChip
 import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.TeacherDiary
 import store.taleemerp.core.network.TeacherOptions
@@ -58,7 +59,7 @@ fun TeacherDiaryScreen(
     res: Resource<List<TeacherDiary>>,
     hasMore: Boolean,
     canWrite: Boolean,
-    notice: String?,
+    notice: Told?,
     onRefresh: () -> Unit,
     onMore: () -> Unit,
     onNew: () -> Unit,
@@ -103,13 +104,7 @@ fun TeacherDiaryScreen(
         showMore(paging, label = "Show older", onMore = onMore)
     }
     confirm?.let { d ->
-        AlertDialog(
-            onDismissRequest = { confirm = null },
-            title = { Text("Remove this diary entry?") },
-            text = { Text("Parents will no longer see it.") },
-            confirmButton = { TextButton(onClick = { onDelete(d.id); confirm = null }) { Text("Remove", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
-        )
+        ConfirmBox("Remove this diary entry?", "Parents will no longer see it.", "Remove", onConfirm = { onDelete(d.id); confirm = null }, onDismiss = { confirm = null })
     }
 }
 

@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -48,6 +47,7 @@ import java.io.File
 import store.taleemerp.app.ui.school.DateButton
 import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.FieldLabel
@@ -55,12 +55,13 @@ import store.taleemerp.core.designsystem.GroupLabel
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.ScreenHeader
-import store.taleemerp.core.designsystem.SegmentedControl
+import store.taleemerp.core.designsystem.Selector
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TextInput
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.ticking
 import store.taleemerp.core.network.AdmissionForm
 import store.taleemerp.core.network.AdmittedStudent
 
@@ -174,13 +175,7 @@ fun AdmissionScreen(
         }
     }
     s.duplicate?.let { msg ->
-        AlertDialog(
-            onDismissRequest = onDismissDuplicate,
-            title = { Text("Already admitted?") },
-            text = { Text(msg) },
-            confirmButton = { TextButton(onClick = onAdmitAnyway) { Text("Admit anyway") } },
-            dismissButton = { TextButton(onClick = onDismissDuplicate) { Text("Go back") } },
-        )
+        ConfirmBox("Already admitted?", msg, "Admit anyway", onConfirm = onAdmitAnyway, onDismiss = onDismissDuplicate, danger = false, cancel = "Go back")
     }
 }
 
@@ -208,7 +203,7 @@ private fun AdmissionFields(
                 TextInput(d.name, { v -> onChange { it.copy(name = v.take(120)) } }, "Full name *", error = e["name"], keyboardOptions = words)
                 FieldLabel("Gender *")
                 val genders = listOf("male", "female")
-                SegmentedControl(listOf("Boy", "Girl"), genders.indexOf(d.gender).coerceAtLeast(0), { i -> onChange { it.copy(gender = genders[i]) } })
+                Selector(listOf("Boy", "Girl"), genders.indexOf(d.gender).coerceAtLeast(0), { i -> onChange { it.copy(gender = genders[i]) } })
                 OptionalDate("Date of birth", d.dob, e["date_of_birth"]) { v -> onChange { it.copy(dob = v) } }
                 TextInput(d.bForm, { v -> onChange { it.copy(bForm = v.filter(Char::isDigit).take(13)) } }, if (form.settings.requireBForm) "B-Form number *" else "B-Form number", placeholder = "13 digits", error = e["b_form_no"], keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             }
@@ -248,7 +243,7 @@ private fun AdmissionFields(
                 Section("Fees", "From the class fee structure. Change an amount for this student if needed.") {
                     d.fees.forEachIndexed { i, f ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Checkbox(f.charge, { on -> onChange { it.copy(fees = it.fees.mapIndexed { j, x -> if (j == i) x.copy(charge = on) else x }) } })
+                            Checkbox(f.charge, ticking { on -> onChange { it.copy(fees = it.fees.mapIndexed { j, x -> if (j == i) x.copy(charge = on) else x }) } })
                             Column(Modifier.weight(1f)) {
                                 Text(f.name, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
                                 if (f.monthly) Text("Every month", style = MaterialTheme.typography.bodySmall, color = c.subtle)
@@ -306,7 +301,7 @@ private fun Person(
         GroupLabel(who, Modifier.weight(1f))
         Text("Not available", style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.subtle)
         Spacer(Modifier.size(6.dp))
-        Switch(na, onNa)
+        Switch(na, ticking(onNa))
     }
     if (!na) {
         TextInput(name, onName, "$who's name *", error = nameError, keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words))

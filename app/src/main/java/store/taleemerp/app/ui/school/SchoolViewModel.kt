@@ -18,6 +18,7 @@ import store.taleemerp.core.data.Resource
 import store.taleemerp.core.data.SaveOutcome
 import store.taleemerp.core.data.SchoolRepository
 import store.taleemerp.core.data.SubmissionDrafts
+import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.network.AdminExamsPage
 import store.taleemerp.core.network.Borrower
 import store.taleemerp.core.network.CertificatesPage
@@ -54,7 +55,7 @@ data class IssueUi(val book: LibraryBookRow, val query: String = "", val found: 
 data class ReportUi(val res: Resource<ReportPage> = Resource(), val table: ReportTable? = null)
 
 class SchoolViewModel(private val repo: SchoolRepository, private val saver: OfflineSaver? = null) : ViewModel() {
-    val notice = MutableStateFlow<String?>(null)
+    val notice = MutableStateFlow<Told?>(null)
     private val jobs = mutableMapOf<String, Job>()
 
     private fun <T> collect(name: String, target: MutableStateFlow<Resource<T>>, flow: Flow<Resource<T>>) {
@@ -62,9 +63,10 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
         jobs[name] = viewModelScope.launch { flow.collect { target.value = it } }
     }
 
-    private fun tell(msg: String?) {
-        notice.value = msg
-        viewModelScope.launch { delay(4_000); if (notice.value == msg) notice.value = null }
+    private fun tell(message: String?, ok: Boolean = true) {
+        val told = message?.let { Told(it, ok) }
+        notice.value = told
+        viewModelScope.launch { delay(5_000); if (notice.value === told) notice.value = null }
     }
 
     /** Sends now; with no signal keeps it on the phone and sends it later by itself. */
@@ -205,12 +207,12 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
 
     fun decide(id: Long, approve: Boolean, note: String? = null) {
         viewModelScope.launch {
-            repo.decideLeave(id, approve, note).onSuccess { decision.value = null; tell(it.message); loadLeave() }.onFailure { tell(it.message) }
+            repo.decideLeave(id, approve, note).onSuccess { decision.value = null; tell(it.message); loadLeave() }.onFailure { tell(it.message, ok = false) }
         }
     }
 
     fun cancelLeave(id: Long) {
-        viewModelScope.launch { repo.cancelLeave(id).onSuccess { tell(it.message); loadLeave() }.onFailure { tell(it.message) } }
+        viewModelScope.launch { repo.cancelLeave(id).onSuccess { tell(it.message); loadLeave() }.onFailure { tell(it.message, ok = false) } }
     }
 
     /* ------------------------------------------------------------ Calendar */
@@ -278,7 +280,7 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
 
     fun returnBook(issueId: Long) {
         viewModelScope.launch {
-            repo.returnBook(issueId, Formats.today(), SubmissionDrafts.newKey()).onSuccess { tell(it.message); loadLibrary() }.onFailure { tell(it.message) }
+            repo.returnBook(issueId, Formats.today(), SubmissionDrafts.newKey()).onSuccess { tell(it.message); loadLibrary() }.onFailure { tell(it.message, ok = false) }
         }
     }
 

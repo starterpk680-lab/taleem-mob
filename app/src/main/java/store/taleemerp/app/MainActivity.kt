@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import store.taleemerp.app.navigation.AppNavHost
 import store.taleemerp.app.push.OpenRequest
 import store.taleemerp.app.ui.motion.PageBehindSheets
+import store.taleemerp.core.designsystem.MessageHost
 import store.taleemerp.core.designsystem.TaleemTheme
 import store.taleemerp.core.designsystem.ThemeMode
 
@@ -42,9 +43,11 @@ class MainActivity : ComponentActivity() {
             val link by deepLinkSlug.collectAsStateWithLifecycle()
             TaleemTheme(theme) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    PageBehindSheets {
-                        ready?.let { start ->
-                            AppNavHost(container = container, startSignedIn = start, deepLinkSlug = link, onDeepLinkHandled = { deepLinkSlug.value = null })
+                    MessageHost {
+                        PageBehindSheets {
+                            ready?.let { start ->
+                                AppNavHost(container = container, startSignedIn = start, deepLinkSlug = link, onDeepLinkHandled = { deepLinkSlug.value = null })
+                            }
                         }
                     }
                 }

@@ -26,7 +26,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,6 +68,7 @@ import store.taleemerp.core.data.AdminRepository
 import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.ChipRow
+import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.DarkCard
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.EmptyState
@@ -90,6 +90,7 @@ import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TextInput
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.designsystem.wholeWords
 import store.taleemerp.core.network.ApiError
 import store.taleemerp.core.network.Attachment
@@ -229,7 +230,9 @@ class FeesController(
     val collect = MutableStateFlow(CollectState())
     val receipts = MutableStateFlow(ReceiptsState())
     val expenses = MutableStateFlow(ExpensesState())
-    val toast = MutableStateFlow<String?>(null)
+    /** What to tell in the message capsule. */
+    val told = MutableStateFlow<Told?>(null)
+    private fun failed(message: String?) = message?.let { Told(it, ok = false) }
     private var searchJob: Job? = null
 
     /* ---------------------------------------------------------- Collect */
@@ -309,19 +312,19 @@ class FeesController(
     override fun openReceipt(group: String, url: String?) {
         val o = opener ?: return
         if (url == null) return
-        scope.launch { o.open(receiptFile(group, url), fresh = true).onFailure { toast.value = it.message } }
+        scope.launch { o.open(receiptFile(group, url), fresh = true).onFailure { told.value = failed(it.message) } }
     }
 
     override fun shareReceipt(group: String, url: String?, text: String?) {
         val o = opener ?: return
         if (url == null) return
-        scope.launch { o.share(receiptFile(group, url), text).onFailure { toast.value = it.message } }
+        scope.launch { o.share(receiptFile(group, url), text).onFailure { told.value = failed(it.message) } }
     }
 
     /** WhatsApp message to the parent with what is still due (the school's own message template). */
     override fun remind(studentId: Long, open: (String) -> Unit) { scope.launch {
-        repo.feeReminder(studentId).onSuccess { r -> r.whatsapp?.let(open) ?: run { toast.value = "No parent mobile number saved for this student." } }
-            .onFailure { toast.value = it.message }
+        repo.feeReminder(studentId).onSuccess { r -> r.whatsapp?.let(open) ?: run { told.value = failed("No parent mobile number saved for this student.") } }
+            .onFailure { told.value = failed(it.message) }
     } }
 
     /* ---------------------------------------------------------- Receipts list */
@@ -358,7 +361,7 @@ class FeesController(
         receipts.value = receipts.value.copy(busy = true)
         scope.launch {
             repo.reverseReceipt(row.receiptGroup, reason, newMoneyKey("reverse"))
-                .onSuccess { r -> receipts.value = receipts.value.copy(busy = false, reversing = null); toast.value = r.message; loadReceipts() }
+                .onSuccess { r -> receipts.value = receipts.value.copy(busy = false, reversing = null); told.value = r.message?.let { Told(it) }; loadReceipts() }
                 .onFailure { e -> receipts.value = receipts.value.copy(busy = false, reverseError = (e as? ApiError.Validation)?.fields?.values?.firstOrNull() ?: e.message) }
         }
     }
@@ -404,7 +407,7 @@ class FeesController(
         scope.launch {
             runCatching { make() }
                 .onSuccess { up -> expenses.value.adding?.bill?.let { files.forget(listOf(it)) }; editExpense { it.copy(bill = up) } }
-                .onFailure { e -> toast.value = e.message ?: "This picture could not be used." }
+                .onFailure { e -> told.value = failed(e.message ?: "This picture could not be used.") }
         }
     }
 
@@ -426,7 +429,7 @@ class FeesController(
                 .onSuccess { r ->
                     d.bill?.let { files?.forget(listOf(it)) }
                     expenses.value = expenses.value.copy(adding = null)
-                    toast.value = r.message
+                    told.value = r.message?.let { Told(it) }
                     loadExpenses()
                 }
                 .onFailure { e ->
@@ -442,8 +445,8 @@ class FeesController(
         if (!approve && reason.isNullOrBlank()) return
         scope.launch {
             repo.decideExpense(row.id, approve, reason, newMoneyKey("decide"))
-                .onSuccess { r -> expenses.value = expenses.value.copy(rejecting = null); toast.value = r.message; loadExpenses() }
-                .onFailure { e -> toast.value = (e as? ApiError.Validation)?.fields?.values?.firstOrNull() ?: e.message }
+                .onSuccess { r -> expenses.value = expenses.value.copy(rejecting = null); told.value = r.message?.let { Told(it) }; loadExpenses() }
+                .onFailure { e -> told.value = failed((e as? ApiError.Validation)?.fields?.values?.firstOrNull() ?: e.message) }
         }
     }
 }
@@ -693,18 +696,9 @@ private fun ReceiptRow(r: PaymentRow, canReverse: Boolean, c: FeeActions) {
 @Composable
 private fun ReasonDialog(title: String, message: String, confirm: String, error: String?, busy: Boolean, onConfirm: (String) -> Unit, onDismiss: () -> Unit) {
     var reason by rememberSaveable { mutableStateOf("") }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(message, style = MaterialTheme.typography.bodyMedium)
-                TextInput(reason, { reason = it.take(255) }, "Reason *", error = error)
-            }
-        },
-        confirmButton = { TextButton(onClick = { onConfirm(reason) }, enabled = !busy) { Text(confirm, color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+    ConfirmBox(title, message, confirm, onConfirm = { onConfirm(reason) }, onDismiss = onDismiss, busy = busy) {
+        TextInput(reason, { reason = it.take(255) }, "Reason *", error = error)
+    }
 }
 
 /* ================================================================== Expenses */

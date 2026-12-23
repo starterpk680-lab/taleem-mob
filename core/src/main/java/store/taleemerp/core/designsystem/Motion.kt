@@ -2,6 +2,10 @@ package store.taleemerp.core.designsystem
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.IndicationNodeFactory
@@ -17,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -195,6 +200,13 @@ fun OpenedPart(open: Boolean, gap: Dp = 6.dp, content: @Composable ColumnScope.(
     LaunchedEffect(open) { if (open) fade.animateTo(1f, Motion.quick()) else fade.snapTo(0f) }
     if (open) Column(Modifier.graphicsLayer { alpha = fade.value }, verticalArrangement = Arrangement.spacedBy(gap), content = content)
 }
+
+/**
+ * 0 to 1 again and again: the soft pulse of the current lesson, the only movement without an end. It
+ * exists only while the lesson is on the screen. With animations turned off on the phone it stands still.
+ */
+@Composable
+internal fun rememberPulse(): State<Float> = rememberInfiniteTransition(label = "pulse").animateFloat(0f, 1f, infiniteRepeatable(tween(1800, easing = LinearOutSlowInEasing)), label = "pulse")
 
 /* ------------------------------------------------------------ Press */
 

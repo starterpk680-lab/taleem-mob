@@ -1,11 +1,11 @@
 package store.taleemerp.app.ui.parent
 
-import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import store.taleemerp.core.designsystem.LocalMessages
+import store.taleemerp.core.designsystem.Told
 
 /** The screens parents and students use, all for the selected child. */
 val PARENT_KEYS = setOf("home", "diary", "homework", "attendance", "results", "fees", "notices", "timetable")
@@ -14,12 +14,12 @@ val PARENT_KEYS = setOf("home", "diary", "homework", "attendance", "results", "f
 fun ParentTab(vm: ParentViewModel, key: String, wide: Boolean, onOpenTab: (String) -> Unit) {
     val children by vm.children.collectAsStateWithLifecycle()
     val childId by vm.childId.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val messages = LocalMessages.current
     val openError by vm.openError.collectAsStateWithLifecycle()
 
     LaunchedEffect(key, childId) { vm.load(key) }
     LaunchedEffect(openError) {
-        openError?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show(); vm.openError.value = null }
+        openError?.let { messages?.show(Told(it, ok = false)); vm.openError.value = null }
     }
 
     val header: @Composable () -> Unit = { ChildSwitcher(children, childId) { vm.selectChild(it) } }
