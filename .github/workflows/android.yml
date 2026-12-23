@@ -127,6 +127,17 @@ jobs:
           TALEEM_VERSION_CODE: ${{ github.run_number }}
         run: ./gradlew --no-daemon :app:assembleRelease :gateway:assembleRelease
 
+      # The profile names the code as we wrote it; the release build renames it and must follow.
+      # Only a warning: a release without the profile still works, it just starts a little slower.
+      - name: Check that the release carries the Baseline Profile
+        if: steps.key.outputs.file != ''
+        run: |
+          find app/build/intermediates -iname '*prof*' -type f -size +0 | grep -i release | xargs -r ls -la
+          made=$(find app/build/intermediates -name 'baseline-prof.txt' | grep -i release | xargs -r grep -l 'Lstore/taleemerp/app/MainActivity;->onCreate' || true)
+          for f in $made; do echo "$f: $(wc -l < "$f") lines, $(grep -c 'Lstore/taleemerp' "$f") with our own names"; done
+          unzip -l app/build/outputs/apk/release/*.apk | grep 'assets/dexopt/baseline.prof' || echo "::warning::The release has no Baseline Profile."
+          [ -n "$made" ] || echo "::warning::Our own Baseline Profile was not found in the release build."
+
       # Ready to upload to public_html/downloads/ on the website: the apps check the .json to update themselves.
       - name: Prepare website downloads
         if: steps.key.outputs.file != ''

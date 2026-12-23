@@ -55,6 +55,17 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
+        // Only for making the Baseline Profile (see :baselineprofile). Like the release, but not
+        // shrunk (the profile needs the real names) and pointed at a made-up school on the emulator.
+        create("benchmark") {
+            initWith(getByName("release"))
+            isMinifyEnabled = false
+            isShrinkResources = false
+            isProfileable = true
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+            buildConfigField("String", "API_BASE_URL", "\"http://127.0.0.1:8099/\"")
+        }
     }
 
     compileOptions {
@@ -95,6 +106,8 @@ dependencies {
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
     implementation(libs.androidx.work.runtime)
+    // Installs the Baseline Profile (src/main/baseline-prof.txt) on phones that get the app from our website.
+    implementation(libs.androidx.profileinstaller)
     debugImplementation(libs.compose.ui.tooling)
 
     testImplementation(libs.junit)
