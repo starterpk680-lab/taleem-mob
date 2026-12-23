@@ -131,7 +131,7 @@ class ListScreenshotTest {
     }
 
     @Test fun adminNotices() = shot("L20_admin_notices") {
-        AdminNoticesScreen(Resource(NoticesBoard((1..5).map { AdminNotice(it.toLong(), "Notice number $it", "The school will stay closed. Please collect the books before the holidays.", "everyone", "Everyone", if (it == 2) listOf("Class 5", "Class 6") else emptyList(), it == 1, "2026-12-0$it", state = if (it == 4) "expired" else "live", author = "Ayesha Khan") }, today = "2026-12-10", can = NoticeCan(create = true, delete = true))), "Notice posted.", {}, {}, {}, {})
+        AdminNoticesScreen(Resource(NoticesBoard((1..5).map { AdminNotice(it.toLong(), "Notice number $it", "The school will stay closed. Please collect the books before the holidays.", "everyone", "Everyone", if (it == 2) listOf("Class 5", "Class 6") else emptyList(), it == 1, "2026-12-0$it", state = if (it == 4) "expired" else "live", author = "Ayesha Khan") }, today = "2026-12-10", can = NoticeCan(create = true, delete = true))), store.taleemerp.core.designsystem.Told("Notice posted."), {}, {}, {}, {})
     }
     @Test fun parentNotices() = shot("L21_parent_notices") {
         NoticesScreen(Resource((1..7).map { NoticeItem(it.toLong(), "Notice number $it", if (it == 3) null else "The school will remain closed from 22 December to 31 December.", "2026-12-0$it", it == 1, if (it == 2) Attachment("dates.pdf", "https://x/dates.pdf") else null) }), {}, {})
@@ -171,13 +171,13 @@ class ListScreenshotTest {
         MarksEntryScreen(Resource(sheet), MarksUi(1, 3), null, {}, {}, { _, _ -> }, { _, _ -> }, {})
     }
     @Test fun leaveApprover() = shot("L40_leave_approver") {
-        LeaveScreen(Resource(LeavePage((1..6).map { LeaveItem(it.toLong(), LeaveEmployee(it.toLong(), name(it)), "Casual leave", "2026-12-1$it", "2026-12-1$it", 1.0, reason = "Family work", status = if (it < 3) "pending" else "approved", decidedBy = "Ayesha Khan") }, 2, can = LeaveCan(approve = true))), "Leave approved.", {}, {}, { _, _, _ -> }, {})
+        LeaveScreen(Resource(LeavePage((1..6).map { LeaveItem(it.toLong(), LeaveEmployee(it.toLong(), name(it)), "Casual leave", "2026-12-1$it", "2026-12-1$it", 1.0, reason = "Family work", status = if (it < 3) "pending" else "approved", decidedBy = "Ayesha Khan") }, 2, can = LeaveCan(approve = true))), store.taleemerp.core.designsystem.Told("Leave approved."), {}, {}, { _, _, _ -> }, {})
     }
 
     private val roster = RegisterSheet("2026-12-10", section = IdLabel(1, "Class 5 A"), students = (1..14).map { RosterStudent(it.toLong(), name(it), it, if (it % 3 == 0) null else "Muhammad Raza") })
     private val taken = (1L..10L).associateWith { listOf("present", "present", "absent", "late", "leave")[(it % 5).toInt()] }
     @Test fun register() = shot("L41_register") { RegisterScreen(Resource(roster), taken, "", SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}) }
-    @Test fun registerReason() = shot("L42_register_reason") { RegisterScreen(Resource(roster.copy(students = roster.students.take(6), needsReason = true, sheet = SheetCounts(4, 1, 1, 0, locked = true))), taken, "Came late", SaveState(), "Attendance saved.", false, {}, {}, { _, _ -> }, {}, {}, {}) }
+    @Test fun registerReason() = shot("L42_register_reason") { RegisterScreen(Resource(roster.copy(students = roster.students.take(6), needsReason = true, sheet = SheetCounts(4, 1, 1, 0, locked = true))), taken, "Came late", SaveState(), store.taleemerp.core.designsystem.Told("Attendance saved."), false, {}, {}, { _, _ -> }, {}, {}, {}) }
     @Test fun registerPicker() = shot("L43_register_picker") {
         RegisterPicker(Resource(TeacherHome("2026-12-10", registers = (1..4).map { Register(it.toLong(), "Class $it A", 30 + it, if (it == 2) SheetCounts(28, 2) else null) }, can = TeacherCan(attendance = true))), {}, {})
     }
@@ -185,6 +185,6 @@ class ListScreenshotTest {
         TeacherHomeworkScreen(Resource((1..8).map { TeacherHomework(it.toLong(), "Exercise $it, questions 1 to 10", null, 1, className = "Class 5", section = "A", subject = "Maths", dueOn = "2026-12-1$it", submissionType = if (it % 2 == 0) "any" else "none", done = it, waiting = it % 3, handedIn = it) }), true, null, {}, {}, {})
     }
     @Test fun teacherDiary() = shot("L45_teacher_diary") {
-        TeacherDiaryScreen(Resource((1..5).map { TeacherDiary(it.toLong(), 1, className = "Class 5", section = "A", subject = "Maths", date = "2026-12-0$it", title = if (it % 2 == 0) "Fractions" else null, body = "Exercise 3.$it done in class. Revise page 3$it at home.", status = listOf("published", "draft", "scheduled")[it % 3], author = "Imran Qureshi", canManage = it % 2 == 1) }), true, true, "Saved.", {}, {}, {}, {}, {}, {})
+        TeacherDiaryScreen(Resource((1..5).map { TeacherDiary(it.toLong(), 1, className = "Class 5", section = "A", subject = "Maths", date = "2026-12-0$it", title = if (it % 2 == 0) "Fractions" else null, body = "Exercise 3.$it done in class. Revise page 3$it at home.", status = listOf("published", "draft", "scheduled")[it % 3], author = "Imran Qureshi", canManage = it % 2 == 1) }), true, true, store.taleemerp.core.designsystem.Told("Saved."), {}, {}, {}, {}, {}, {})
     }
 }
