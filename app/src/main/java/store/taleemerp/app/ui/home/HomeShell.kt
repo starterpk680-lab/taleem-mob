@@ -4,11 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -17,82 +12,49 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.runtime.remember
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import store.taleemerp.core.designsystem.GroupLabel
-import store.taleemerp.core.designsystem.LocalTaleemColors
-import store.taleemerp.core.designsystem.Tk
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Assignment
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.AccountCircle
-import androidx.compose.material.icons.outlined.Badge
-import androidx.compose.material.icons.outlined.BarChart
-import androidx.compose.material.icons.outlined.Campaign
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Forum
-import androidx.compose.material.icons.outlined.EventBusy
-import androidx.compose.material.icons.outlined.Event
-import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
-import androidx.compose.material.icons.outlined.Verified
-import androidx.compose.material.icons.outlined.Inventory2
-import androidx.compose.material.icons.outlined.EventAvailable
-import androidx.compose.material.icons.outlined.Groups
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Notifications
-import androidx.compose.material.icons.outlined.Payments
-import androidx.compose.material.icons.outlined.Workspaces
-import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -100,84 +62,95 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import store.taleemerp.app.navigation.NavItem
+import store.taleemerp.app.navigation.RoleNav
 import store.taleemerp.app.push.OpenRequest
 import store.taleemerp.app.ui.notifications.NotificationsScreen
 import store.taleemerp.app.ui.notifications.NotificationsViewModel
 import store.taleemerp.app.ui.notifications.PushPrompt
-import store.taleemerp.app.navigation.RoleNav
 import store.taleemerp.app.ui.profile.ProfileScreen
+import store.taleemerp.core.designsystem.DarkCard
+import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.EmptyState
+import store.taleemerp.core.designsystem.GroupLabel
+import store.taleemerp.core.designsystem.IconTile
+import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.PrimaryButton
-import store.taleemerp.core.designsystem.SchoolLogo
-import androidx.compose.foundation.layout.PaddingValues
-import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.RowDivider
+import store.taleemerp.core.designsystem.SchoolLogo
 import store.taleemerp.core.designsystem.SearchField
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.outlined.AccountBalanceWallet
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.Wallet
-import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.IntOffset
+import store.taleemerp.core.designsystem.TCard
+import store.taleemerp.core.designsystem.TabLabel
+import store.taleemerp.core.designsystem.Tk
+import store.taleemerp.core.designsystem.TkIcons
 
 fun iconFor(key: String): ImageVector = when (key) {
     // Website pages ("web:<path>") get the icon of their area.
-    "admit" -> Icons.Outlined.PersonAdd
-    "collect" -> Icons.Outlined.Payments
-    "staff-attendance" -> Icons.Outlined.Badge
-    "receipts" -> Icons.AutoMirrored.Outlined.ReceiptLong
-    "expenses" -> Icons.Outlined.Wallet
-    "web:students/create", "web:students/promotion", "web:students/import" -> Icons.Outlined.Groups
-    "web:academics/sessions", "web:academics/subjects", "web:academics/class-subjects" -> Icons.AutoMirrored.Outlined.MenuBook
-    "web:academics/periods", "web:academics/timetable" -> Icons.Outlined.CalendarMonth
-    "web:attendance/periods", "web:attendance/staff", "web:attendance/reports" -> Icons.Outlined.EventAvailable
-    "web:question-papers" -> Icons.Outlined.WorkspacePremium
-    "web:diary" -> Icons.Outlined.EditNote
-    "web:homework" -> Icons.AutoMirrored.Outlined.Assignment
-    "web:users", "web:roles", "web:staff" -> Icons.Outlined.Badge
-    "web:settings", "web:branches", "web:settings/branding", "web:billing" -> Icons.Outlined.Settings
-    "home" -> Icons.Outlined.Home
-    "diary" -> Icons.Outlined.EditNote
-    "homework" -> Icons.AutoMirrored.Outlined.Assignment
-    "attendance" -> Icons.Outlined.EventAvailable
-    "results", "marks", "exams" -> Icons.Outlined.WorkspacePremium
-    "fees" -> Icons.Outlined.Payments
-    "notices" -> Icons.Outlined.Campaign
-    "timetable", "classes" -> Icons.Outlined.CalendarMonth
-    "students" -> Icons.Outlined.Groups
-    "staff" -> Icons.Outlined.Badge
-    "academics" -> Icons.AutoMirrored.Outlined.MenuBook
-    "reports" -> Icons.Outlined.BarChart
-    "profile" -> Icons.Outlined.AccountCircle
-    "notifications" -> Icons.Outlined.Notifications
-    "messages" -> Icons.Outlined.Forum
-    "leave" -> Icons.Outlined.EventBusy
-    "calendar" -> Icons.Outlined.Event
-    "library" -> Icons.AutoMirrored.Outlined.LibraryBooks
-    "certificates" -> Icons.Outlined.Verified
-    "inventory" -> Icons.Outlined.Inventory2
+    "admit" -> TkIcons.AddPerson
+    "collect" -> TkIcons.Cash // next to "Fees" in the tab bar, so not the same picture
+    "staff-attendance" -> TkIcons.Attendance
+    "receipts" -> TkIcons.Document
+    "expenses" -> TkIcons.Cash
+    "web:students/create", "web:students/promotion", "web:students/import" -> TkIcons.Students
+    "web:academics/sessions", "web:academics/subjects", "web:academics/class-subjects" -> TkIcons.Book
+    "web:academics/periods", "web:academics/timetable" -> TkIcons.Calendar
+    "web:attendance/periods", "web:attendance/staff", "web:attendance/reports" -> TkIcons.Attendance
+    "web:question-papers" -> TkIcons.Document
+    "web:diary" -> TkIcons.Diary
+    "web:homework" -> TkIcons.Book
+    "web:users", "web:roles", "web:staff" -> TkIcons.People
+    "web:settings", "web:branches", "web:settings/branding", "web:billing" -> TkIcons.Settings
+    "home" -> TkIcons.Home
+    "diary" -> TkIcons.Diary
+    "homework" -> TkIcons.Book
+    "attendance" -> TkIcons.Attendance
+    "results", "exams" -> TkIcons.Star
+    "marks" -> TkIcons.Pen
+    "fees" -> TkIcons.Wallet
+    "notices" -> TkIcons.Megaphone
+    "timetable", "classes" -> TkIcons.Calendar
+    "students" -> TkIcons.Students
+    "staff" -> TkIcons.People
+    "academics" -> TkIcons.Building
+    "reports" -> TkIcons.Bars
+    "profile" -> TkIcons.Person
+    "notifications" -> TkIcons.Bell
+    "messages" -> TkIcons.Chat
+    "leave" -> TkIcons.Leave
+    "calendar" -> TkIcons.Calendar
+    "library" -> TkIcons.Library
+    "certificates" -> TkIcons.Certificate
+    "inventory" -> TkIcons.Box
     else -> when {
-        key.startsWith("web:fees") || key.startsWith("web:accounts") -> Icons.Outlined.Payments
-        key.startsWith("web:communication") || key == "web:notices" || key == "web:chat" -> Icons.Outlined.Campaign
-        key.startsWith("web:payroll") || key == "web:leave" -> Icons.Outlined.AccountBalanceWallet
-        key.startsWith("web:") -> Icons.AutoMirrored.Outlined.OpenInNew
-        else -> Icons.Outlined.Workspaces
+        key.startsWith("web:fees") || key.startsWith("web:accounts") -> TkIcons.Cash
+        key.startsWith("web:communication") || key == "web:notices" || key == "web:chat" -> TkIcons.Megaphone
+        key.startsWith("web:payroll") || key == "web:leave" -> TkIcons.Wallet
+        key.startsWith("web:") -> TkIcons.OpenOutside
+        else -> TkIcons.Grid
     }
 }
 
@@ -370,6 +343,7 @@ fun ShellFrame(
     userRole: String? = null,
     content: @Composable (key: String, wide: Boolean) -> Unit,
 ) {
+    val c = LocalTaleemColors.current
     val navIcon: @Composable (String) -> Unit = { key ->
         val n = badges[key] ?: 0
         if (n > 0) BadgedBox(badge = { Badge { Text(if (n > 99) "99+" else n.toString()) } }) { Icon(iconFor(key), null) } else Icon(iconFor(key), null)
@@ -389,7 +363,7 @@ fun ShellFrame(
                 AnimatedVisibility(!online, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
                     Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
                         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(Icons.Outlined.CloudOff, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(TkIcons.CloudOff, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text("Offline — showing saved information", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
@@ -414,7 +388,7 @@ fun ShellFrame(
             Row(Modifier.fillMaxSize()) {
                 NavigationRail(
                     modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing),
-                    containerColor = Tk.Navy900, // like the website's sidebar
+                    containerColor = c.hero,
                     header = { schoolName?.let { SchoolLogo(it, schoolLogo, size = 40.dp, modifier = Modifier.padding(vertical = 8.dp)) } },
                 ) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -423,13 +397,13 @@ fun ShellFrame(
                                 selected = selected == item.key,
                                 onClick = { onSelect(item.key) },
                                 icon = { navIcon(item.key) },
-                                label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp)) },
+                                label = { Text(item.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TabLabel) },
                                 colors = NavigationRailItemDefaults.colors(
                                     selectedIconColor = Color.White,
-                                    selectedTextColor = Tk.Green300,
-                                    indicatorColor = Tk.Green600,
-                                    unselectedIconColor = Color(0xFF8A97AB),
-                                    unselectedTextColor = Color(0xFF8A97AB),
+                                    selectedTextColor = c.heroIcon,
+                                    indicatorColor = c.button,
+                                    unselectedIconColor = c.heroMuted,
+                                    unselectedTextColor = c.heroMuted,
                                 ),
                             )
                         }
@@ -441,7 +415,7 @@ fun ShellFrame(
         } else {
             val (primary, more) = RoleNav.split(items, maxPrimary = 4)
             val tabs = primary.map { TabSpec(it.key, it.label, iconFor(it.key), badges[it.key] ?: 0) } +
-                if (more.isNotEmpty()) listOf(TabSpec(MORE_KEY, "More", Icons.Outlined.GridView, more.sumOf { badges[it.key] ?: 0 })) else emptyList()
+                if (more.isNotEmpty()) listOf(TabSpec(MORE_KEY, "More", TkIcons.Grid, more.sumOf { badges[it.key] ?: 0 })) else emptyList()
             // Which bottom tab is lit: a screen opened from inside a tab (Fees → Receipts,
             // Students → Admit) keeps that tab lit; only screens opened from the More menu light More.
             val current = tabFor(selected, primary.map { it.key }, moreOpen, openedFromMore, lastTab)
@@ -507,7 +481,7 @@ data class TabSpec(val key: String, val label: String, val icon: ImageVector, va
 
 /**
  * Bottom tab bar (2026 refresh): a light bar with a thin top line and soft shadow. The active tab's
- * icon sits on a light-green pill that glides between tabs (soft spring), the icon gives a small
+ * icon sits on a light-grey pill that glides between tabs (soft spring), the icon gives a small
  * bounce, and the label turns green and bold. Every tab keeps its label: labels grow with the
  * phone's text size up to 1.3x, then shrink to fit, so they are never cut ("Ho…").
  * Follows the app's light/dark mode; [dark] is ignored (kept so older callers still build).
@@ -515,15 +489,13 @@ data class TabSpec(val key: String, val label: String, val icon: ImageVector, va
 @Composable
 fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, onSelect: (String) -> Unit) {
     val c = LocalTaleemColors.current
-    val night = c.dark
-    val bg = if (night) Tk.DarkSurface else Color.White
-    val line = if (night) Tk.DarkBorder else Tk.Border
-    val active = if (night) Tk.Green300 else Tk.Green600
-    val inactive = if (night) Tk.DarkMuted else Tk.Muted
-    val pill = if (night) Color(0xFF143D2E) else Tk.Green50
+    val bg = MaterialTheme.colorScheme.surface
+    val active = c.link
+    val inactive = MaterialTheme.colorScheme.onSurfaceVariant
+    val pill = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(0.85f)
-    // 10.5sp at normal size, at most 1.3x bigger on screen with very large phone text.
-    val labelMax = (10.5f * minOf(fontScale, 1.3f) / fontScale)
+    // 11.5sp at normal size, at most 1.3x bigger on screen with very large phone text.
+    val labelMax = (11.5f * minOf(fontScale, 1.3f) / fontScale)
     val labelMin = (8.5f / fontScale).coerceAtMost(labelMax)
     val index = tabs.indexOfFirst { it.key == selected }.coerceAtLeast(0)
     Column(
@@ -531,21 +503,21 @@ fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, o
             .shadow(12.dp, RectangleShape, clip = false, ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.10f))
             .background(bg),
     ) {
-        Box(Modifier.fillMaxWidth().height(1.dp).background(line))
+        Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(c.divider))
         BoxWithConstraints(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).height(66.dp)) {
             val w = maxWidth / tabs.size.coerceAtLeast(1)
             val pillWidth = minOf(58.dp, w - 8.dp)
             // One label size for every tab: the largest at which the longest label still fits.
             val measurer = androidx.compose.ui.text.rememberTextMeasurer()
             val density = androidx.compose.ui.platform.LocalDensity.current
-            val base = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold)
+            val base = TabLabel.copy(fontWeight = FontWeight.Bold)
             val labelSize = remember(tabs.map { it.label }, w, labelMax, labelMin) {
                 val room = with(density) { (w - 6.dp).toPx() }
                 var size = labelMax
                 while (size > labelMin && tabs.any { measurer.measure(it.label, base.copy(fontSize = size.sp), maxLines = 1).size.width > room }) size -= 0.25f
                 size
             }
-            val labelStyle = MaterialTheme.typography.labelSmall.copy(fontSize = labelSize.sp)
+            val labelStyle = TabLabel.copy(fontSize = labelSize.sp)
             val x = animateDpAsState(w * index, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "tabPill")
             // Gliding pill behind the active icon (moved while placing, so the bar is not rebuilt on every frame).
             Box(Modifier.offset { IntOffset((x.value + (w - pillWidth) / 2).roundToPx(), 9.dp.roundToPx()) }.size(width = pillWidth, height = 30.dp).clip(CircleShape).background(pill))
@@ -567,7 +539,7 @@ fun TaleemTabBar(tabs: List<TabSpec>, selected: String, dark: Boolean = false, o
                                 if (t.badge > 0) {
                                     Box(
                                         Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-3).dp).size(9.dp).clip(CircleShape)
-                                            .background(bg).padding(1.5.dp).clip(CircleShape).background(Tk.NotifDot),
+                                            .background(bg).padding(1.5.dp).clip(CircleShape).background(Tk.Problem),
                                     )
                                 }
                             }
@@ -612,21 +584,6 @@ fun menuGroups(items: List<NavItem>, query: String = ""): List<Pair<String, List
     return groups.filter { it.first != "Account" } + groups.filter { it.first == "Account" }
 }
 
-/** Colour of each menu group's icons, so groups are easy to tell apart. */
-@Composable
-private fun groupTone(group: String): Pair<Color, Color> {
-    val c = LocalTaleemColors.current
-    return when (group) {
-        "Overview", "Academics" -> c.blue to c.blueBg
-        "Students", "People", "My child", "My school day" -> c.success to c.successBg
-        "Fees & accounts", "HR & payroll" -> Tk.Amber700 to c.warningBg
-        "Attendance", "Examinations" -> c.purple to c.purpleBg
-        "Communication", "School" -> Tk.Green600 to c.successBg
-        "School life" -> c.blue to c.blueBg
-        else -> c.text2 to c.track
-    }
-}
-
 /**
  * The "More" screen: a profile card on top, then the rest of the menu as grouped lists
  * (the website's sidebar groups), with a search box. Website pages open inside the app.
@@ -642,9 +599,9 @@ fun MoreMenu(items: List<NavItem>, selected: String, badges: Map<String, Int>, u
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         // Profile card
-        TCard(onClick = { onSelect("profile") }, padding = PaddingValues(16.dp), color = Tk.Navy900, borderColor = Tk.Navy900, shape = RoundedCornerShape(20.dp)) {
+        DarkCard(onClick = { onSelect("profile") }) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.size(54.dp).clip(CircleShape).background(Tk.Green600), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(54.dp).clip(CircleShape).background(c.button), contentAlignment = Alignment.Center) {
                     Text(
                         (userName ?: "?").split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "?" },
                         color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -652,12 +609,12 @@ fun MoreMenu(items: List<NavItem>, selected: String, badges: Map<String, Int>, u
                 }
                 Column(Modifier.weight(1f)) {
                     Text(userName ?: "My profile", color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (userRole != null) Text(userRole, color = Tk.Green300, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))
-                    if (schoolName != null) Text(schoolName, color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (userRole != null) Text(userRole, color = Tk.HeroGreen, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))
+                    if (schoolName != null) Text(schoolName, color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("Profile", color = Color(0xFFAEB9CA), style = MaterialTheme.typography.labelSmall)
-                    Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = Color.White)
+                    Text("Profile", color = Tk.HeroMuted, style = MaterialTheme.typography.labelSmall)
+                    Icon(TkIcons.Forward, null, tint = Color.White)
                 }
             }
         }
@@ -668,11 +625,10 @@ fun MoreMenu(items: List<NavItem>, selected: String, badges: Map<String, Int>, u
         }
         groups.forEach { (group, rows) ->
             GroupLabel(group, Modifier.padding(start = 4.dp, top = 8.dp))
-            val (tint, tintBg) = groupTone(group)
             TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
                 rows.forEachIndexed { i, item ->
-                    if (i > 0) RowDivider(Modifier.padding(start = 62.dp))
-                    MenuRow(item, item.key == selected, badges[item.key] ?: 0, tint, tintBg) { onSelect(item.key) }
+                    if (i > 0) RowDivider(Modifier.padding(start = 74.dp))
+                    MenuRow(item, item.key == selected, badges[item.key] ?: 0) { onSelect(item.key) }
                 }
             }
         }
@@ -681,25 +637,23 @@ fun MoreMenu(items: List<NavItem>, selected: String, badges: Map<String, Int>, u
 }
 
 @Composable
-private fun MenuRow(item: NavItem, selected: Boolean, badge: Int, tint: Color, tintBg: Color, onClick: () -> Unit) {
+private fun MenuRow(item: NavItem, selected: Boolean, badge: Int, onClick: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .background(if (selected) LocalTaleemColors.current.successBg else Color.Transparent)
+        Modifier.fillMaxWidth().heightIn(min = Dimens.Row)
+            .background(if (selected) LocalTaleemColors.current.tile else Color.Transparent)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(tintBg), contentAlignment = Alignment.Center) {
-            Icon(iconFor(item.key), null, tint = tint, modifier = Modifier.size(18.dp))
-        }
-        Text(item.label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        IconTile(iconFor(item.key))
+        Text(item.label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         if (badge > 0) {
-            Box(Modifier.clip(RoundedCornerShape(50)).background(Tk.NotifDot).padding(horizontal = 7.dp, vertical = 2.dp)) {
+            Box(Modifier.clip(RoundedCornerShape(50)).background(Tk.Problem).padding(horizontal = 7.dp, vertical = 2.dp)) {
                 Text(if (badge > 99) "99+" else "$badge", color = Color.White, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold))
             }
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = LocalTaleemColors.current.subtle, modifier = Modifier.size(20.dp))
+        Icon(TkIcons.Forward, null, tint = LocalTaleemColors.current.subtle, modifier = Modifier.size(20.dp))
     }
 }
 

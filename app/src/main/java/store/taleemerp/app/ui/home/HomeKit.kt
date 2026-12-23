@@ -1,7 +1,6 @@
 package store.taleemerp.app.ui.home
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,11 +13,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Apartment
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,11 +29,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import store.taleemerp.core.designsystem.Avatar
 import store.taleemerp.core.designsystem.DotBadge
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.SchoolLogo
+import store.taleemerp.core.designsystem.Tk
+import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.softShadow
 
 /** Unread notifications, provided by the app frame so every home header can show the bell dot. */
 val LocalUnreadNotifications = androidx.compose.runtime.compositionLocalOf { 0 }
@@ -70,20 +66,20 @@ fun BrandHeader(schoolName: String?, campus: String?, unread: Boolean, onBell: (
             Text(
                 buildAnnotatedString {
                     append("Taleem")
-                    withStyle(SpanStyle(color = MaterialTheme.colorScheme.primary)) { append("ERP") }
+                    withStyle(SpanStyle(color = LocalTaleemColors.current.link)) { append("ERP") }
                 },
-                style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                style = MaterialTheme.typography.titleLarge,
             )
-            if (schoolName != null) Text(schoolName, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (schoolName != null) Text(schoolName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (campus != null) {
             Row(
-                Modifier.widthIn(max = 150.dp).clip(RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp, c.borderInput, RoundedCornerShape(9.dp)).padding(horizontal = 10.dp, vertical = 7.dp),
+                Modifier.widthIn(max = 150.dp).softShadow(CircleShape).clip(CircleShape).background(MaterialTheme.colorScheme.surface).padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Icon(Icons.Outlined.Apartment, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
-                Text(campus, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Icon(TkIcons.Building, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(14.dp))
+                Text(campus, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         if (onBell != null) Bell(unread, onBell)
@@ -96,7 +92,7 @@ fun GreetingHeader(caption: String, title: String, avatarName: String?, unread: 
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (avatarName != null) Avatar(avatarName, 42.dp)
         Column(Modifier.weight(1f)) {
-            Text(caption, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (onBell != null) Bell(unread, onBell)
@@ -109,7 +105,7 @@ private fun Bell(unread: Boolean, onClick: () -> Unit) {
         Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp).clip(CircleShape).clickable(onClick = onClick).semantics { contentDescription = if (unread) "Notifications, new" else "Notifications" },
         contentAlignment = Alignment.Center,
     ) {
-        DotBadge(unread) { Icon(Icons.Outlined.Notifications, null, Modifier.size(21.dp), tint = LocalTaleemColors.current.text2) }
+        DotBadge(unread) { Icon(TkIcons.Bell, null, Modifier.size(21.dp), tint = LocalTaleemColors.current.text2) }
     }
 }
 
@@ -117,15 +113,15 @@ private fun Bell(unread: Boolean, onClick: () -> Unit) {
 @Composable
 fun HeroGreeting(greeting: String, name: String?, role: String?) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.heightIn(min = 20.dp)) {
-        Icon(Icons.Outlined.AutoAwesome, null, tint = LocalTaleemColors.current.gold, modifier = Modifier.size(14.dp))
+        Icon(TkIcons.Spark, null, tint = LocalTaleemColors.current.gold, modifier = Modifier.size(14.dp))
         Text(
             buildAnnotatedString {
                 append("$greeting, ")
                 if (name != null) withStyle(SpanStyle(color = Color.White, fontWeight = FontWeight.Bold)) { append(name) }
                 if (role != null) append("  ·  $role")
             },
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.5.sp),
-            color = Color(0xFFCBD5E1),
+            style = MaterialTheme.typography.bodySmall,
+            color = Tk.HeroMuted,
         )
     }
 }

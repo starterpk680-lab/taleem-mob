@@ -1,6 +1,5 @@
 package store.taleemerp.app.ui.login
 
-import androidx.compose.runtime.Immutable
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.AnimatedContent
@@ -10,70 +9,60 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.layout.windowInsetsTopHeight
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.sp
-import store.taleemerp.core.designsystem.Hero
-import store.taleemerp.core.designsystem.HeroHeadline
-import store.taleemerp.core.designsystem.LocalTaleemColors
-import store.taleemerp.core.designsystem.SegmentedControl
-import store.taleemerp.core.designsystem.TextInput
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Visibility
-import androidx.compose.material.icons.outlined.VisibilityOff
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -83,12 +72,21 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import store.taleemerp.core.data.SessionRepository
 import store.taleemerp.core.data.SignInOutcome
-import store.taleemerp.core.network.SchoolChoice
-import androidx.compose.ui.text.withStyle
+import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.ErrorNote
+import store.taleemerp.core.designsystem.Hero
+import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.SchoolLogo
+import store.taleemerp.core.designsystem.SegmentedControl
+import store.taleemerp.core.designsystem.TextButton
+import store.taleemerp.core.designsystem.TextInput
+import store.taleemerp.core.designsystem.Tk
+import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.titleScaled
 import store.taleemerp.core.network.ApiError
 import store.taleemerp.core.network.School
+import store.taleemerp.core.network.SchoolChoice
 import store.taleemerp.core.util.LoginInput
 
 @Immutable
@@ -204,7 +202,7 @@ fun LoginContent(
                         SchoolLogo(school.name, school.logoUrl, size = 44.dp)
                         Column(Modifier.weight(1f)) {
                             Text(school.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = Color.White, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(listOfNotNull("School sign-in", school.city).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1))
+                            Text(listOfNotNull("School sign-in", school.city).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
                         }
                         Text(
                             "Any school",
@@ -220,16 +218,16 @@ fun LoginContent(
                                     append("Taleem")
                                     withStyle(androidx.compose.ui.text.SpanStyle(color = LocalTaleemColors.current.heroIcon)) { append("ERP") }
                                 },
-                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold, fontSize = 18.sp), color = Color.White,
+                                style = MaterialTheme.typography.titleLarge, color = Color.White,
                             )
-                            Text("School management", style = MaterialTheme.typography.bodySmall, color = Color(0xFFCBD5E1))
+                            Text("School management", style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
                         }
                     }
                 }
-                HeroHeadline("Welcome ", "back", ".", Modifier.padding(top = 18.dp))
+                Text("Welcome back", style = MaterialTheme.typography.headlineLarge.titleScaled(), color = Color.White, modifier = Modifier.padding(top = 18.dp))
                 Text(
                     if (school != null) "Sign in with the account your school gave you." else "Sign in with the account your school gave you. We open your school and the right dashboard for you.",
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal), color = Color(0xFFCBD5E1),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Normal), color = Tk.HeroMuted,
                 )
             }
 
@@ -267,14 +265,14 @@ fun LoginContent(
                         Text(
                             "Forgot?",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = LocalTaleemColors.current.link,
                             modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { forgot = true }.padding(horizontal = 4.dp, vertical = 4.dp),
                         )
                     },
                     error = s.passwordError,
                     trailing = {
                         IconButton(onClick = { show = !show }) {
-                            Icon(if (show) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility, if (show) "Hide password" else "Show password", tint = LocalTaleemColors.current.subtle)
+                            Icon(if (show) TkIcons.EyeOff else TkIcons.Eye, if (show) "Hide password" else "Show password", tint = LocalTaleemColors.current.subtle)
                         }
                     },
                     visualTransformation = if (show) VisualTransformation.None else PasswordVisualTransformation(),
@@ -286,23 +284,22 @@ fun LoginContent(
                 Button(
                     onClick = { focus.clearFocus(); onSubmit() },
                     enabled = !s.loading,
-                    shape = RoundedCornerShape(13.dp),
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button),
                 ) {
                     if (s.loading) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
                     } else {
                         Text("Log in", style = MaterialTheme.typography.labelLarge)
                         Spacer(Modifier.width(8.dp))
-                        Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(18.dp))
+                        Icon(TkIcons.Arrow, null, Modifier.size(18.dp))
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
                     Text("New school? ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         "Register your institution",
-                        style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
-                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = LocalTaleemColors.current.link,
                         modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable {
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(store.taleemerp.app.Site.base + "/register")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
                         }.padding(vertical = 10.dp, horizontal = 2.dp),
@@ -345,7 +342,7 @@ fun ChooseSchoolList(choices: List<SchoolChoice>, onChoose: (SchoolChoice) -> Un
                             Text(c.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(listOfNotNull(c.roleLabel, c.city).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Outlined.ArrowForward, null, tint = MaterialTheme.colorScheme.primary)
+                        Icon(TkIcons.Arrow, null, tint = MaterialTheme.colorScheme.primary)
                     }
                 }
             }

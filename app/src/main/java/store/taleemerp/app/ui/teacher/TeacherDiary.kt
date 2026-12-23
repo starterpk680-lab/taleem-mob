@@ -10,23 +10,17 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -40,19 +34,25 @@ import androidx.compose.ui.unit.dp
 import store.taleemerp.app.ui.parent.Attachments
 import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
+import store.taleemerp.app.ui.parent.LazyScreenFrame
+import store.taleemerp.app.ui.parent.LoadMoreNearEnd
 import store.taleemerp.app.ui.parent.NothingHere
+import store.taleemerp.app.ui.parent.Paging
 import store.taleemerp.app.ui.parent.Tone
+import store.taleemerp.app.ui.parent.parts
+import store.taleemerp.app.ui.parent.showMore
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.Dimens
+import store.taleemerp.core.designsystem.FilterChip
+import store.taleemerp.core.designsystem.LargeTitle
+import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TextButton
+import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.TeacherDiary
 import store.taleemerp.core.network.TeacherOptions
 import store.taleemerp.core.util.Formats
-import store.taleemerp.app.ui.parent.LazyScreenFrame
-import store.taleemerp.app.ui.parent.LoadMoreNearEnd
-import store.taleemerp.app.ui.parent.Paging
-import store.taleemerp.app.ui.parent.parts
-import store.taleemerp.app.ui.parent.showMore
-import androidx.compose.foundation.lazy.rememberLazyListState
 
 @Composable
 fun TeacherDiaryScreen(
@@ -73,10 +73,10 @@ fun TeacherDiaryScreen(
     LoadMoreNearEnd(list, paging, onMore = onMore)
     LazyScreenFrame(res, onRefresh, state = list, header = {
         NoticeStrip(notice)
-        Text("Diary", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        if (canWrite) Button(onClick = onNew, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Icon(Icons.Outlined.Add, null); Text("  Write today's diary") }
+        LargeTitle("Diary")
+        if (canWrite) Button(onClick = onNew, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Icon(TkIcons.Plus, null); Text("  Write today's diary") }
     }, empty = { it.isEmpty() }, emptyContent = {
-        NothingHere(Icons.Outlined.EditNote, "No diary yet", "Write what was done in class; parents see it in the app at once.")
+        NothingHere(TkIcons.Diary, "No diary yet", "Write what was done in class; parents see it in the app at once.")
     }) { items ->
         val today = Formats.today()
         parts(items, "diary", { it.id }) { d ->
@@ -84,7 +84,7 @@ fun TeacherDiaryScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(listOfNotNull(d.className?.let { c -> d.section?.let { "$c $it" } ?: c }, d.subject).joinToString(" · "), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(dayLabel(d.date, today) + (d.author?.let { " · $it" } ?: ""), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(dayLabel(d.date, today) + (d.author?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     when (d.status) {
                         "draft" -> Chip("Draft", Tone.Muted)
@@ -170,7 +170,7 @@ fun DiaryEditorForm(
         }
         ed.save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
         if (ed.save.saving) LinearProgressIndicator(Modifier.fillMaxWidth())
-        Button(onClick = { onSave(true) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Publish to parents") }
-        OutlinedButton(onClick = { onSave(false) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Save as draft") }
+        Button(onClick = { onSave(true) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Publish to parents") }
+        SoftButton(onClick = { onSave(false) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Save as draft") }
     }
 }

@@ -2,6 +2,7 @@ package store.taleemerp.gateway
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,31 +21,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BatteryAlert
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.outlined.Keyboard
-import androidx.compose.material.icons.outlined.PauseCircle
-import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.outlined.Bedtime
-import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.outlined.SimCard
-import androidx.compose.material.icons.outlined.Sms
-import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,8 +45,14 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TCard
+import store.taleemerp.core.designsystem.TextButton
+import store.taleemerp.core.designsystem.TkIcons
 
 /*
  * Plain Compose only (no pictures, no animations beyond a simple fade), so the
@@ -85,7 +75,7 @@ private fun Page(content: @Composable () -> Unit) {
 /** Round tinted icon used for the brand and for the big status. */
 @Composable
 private fun Badge(icon: ImageVector, tint: Color, size: Int = 48) {
-    Box(Modifier.size(size.dp).clip(CircleShape).background(tint.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(size.dp).clip(CircleShape).background(LocalTaleemColors.current.tile), contentAlignment = Alignment.Center) {
         Icon(icon, null, Modifier.size((size * 0.55).dp), tint = tint)
     }
 }
@@ -93,7 +83,7 @@ private fun Badge(icon: ImageVector, tint: Color, size: Int = 48) {
 @Composable
 private fun Brand(title: String, subtitle: String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Badge(Icons.Outlined.Sms, MaterialTheme.colorScheme.primary)
+        Badge(TkIcons.Chat, MaterialTheme.colorScheme.primary)
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -107,17 +97,13 @@ private fun Section(title: String) {
 }
 
 @Composable
-internal fun SoftCard(container: Color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), content: @Composable () -> Unit) {
-    Card(colors = CardDefaults.cardColors(containerColor = container), modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
-    }
-}
+internal fun SoftCard(content: @Composable () -> Unit) = TCard(Modifier.fillMaxWidth(), spacing = 10.dp) { content() }
 
 @Composable
 private fun NumberedStep(n: Int, text: String) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(24.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-            Text("$n", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+        Box(Modifier.size(24.dp).clip(CircleShape).background(LocalTaleemColors.current.button), contentAlignment = Alignment.Center) {
+            Text("$n", style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.Bold)
         }
         Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(top = 2.dp))
     }
@@ -127,12 +113,12 @@ private fun NumberedStep(n: Int, text: String) {
 private fun SimLines(sims: List<Sim>, chosen: Int?) {
     sims.forEach { s ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(Icons.Outlined.SimCard, null, Modifier.size(20.dp), tint = if (chosen == s.slot) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(TkIcons.Sim, null, Modifier.size(20.dp), tint = if (chosen == s.slot) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             Column(Modifier.weight(1f)) {
                 Text("SIM ${s.slot + 1}" + (s.carrier?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodyMedium, fontWeight = if (chosen == s.slot) FontWeight.SemiBold else FontWeight.Normal)
                 s.number?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
-            if (chosen == s.slot) Text("Sends", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+            if (chosen == s.slot) Text("Sends", style = MaterialTheme.typography.labelMedium, color = LocalTaleemColors.current.link)
         }
     }
 }
@@ -171,10 +157,10 @@ fun PairScreen(
             Text("   Connecting to your school…", style = MaterialTheme.typography.bodyLarge)
         }
     } else {
-        BigButton("Scan QR code", Icons.Outlined.QrCodeScanner, onScan)
+        BigButton("Scan QR code", TkIcons.Scan, onScan)
         if (!form.typing) {
-            TextButton(onClick = onType, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Icon(Icons.Outlined.Keyboard, null, Modifier.size(18.dp)); Text("  Type the code instead")
+            TextButton(onClick = onType, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) {
+                Icon(TkIcons.Keyboard, null, Modifier.size(18.dp)); Text("  Type the code instead")
             }
         }
     }
@@ -187,14 +173,14 @@ fun PairScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { onConnect() }),
             )
-            OutlinedButton(onClick = onConnect, enabled = form.code.length == 8, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Connect") }
+            SoftButton(onClick = onConnect, enabled = form.code.length == 8, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Connect") }
         }
     }
     form.error?.let { ErrorNote(it) }
     Section("This phone")
     SoftCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Icon(Icons.Outlined.Smartphone, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(TkIcons.Mobile, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Text("${device.brand} ${device.model} · Android ${device.android}", style = MaterialTheme.typography.bodyMedium)
         }
         SimLines(sims, null)
@@ -258,11 +244,11 @@ fun StatusScreen(
         else -> live.problem ?: s?.let(GatewayText::stateProblem)
     }
     val (icon, tint, title, line) = when {
-        stopped -> Quad(Icons.Outlined.PauseCircle, MaterialTheme.colorScheme.onSurfaceVariant, "Stopped on this phone", "SMS wait on the website until you start again.")
-        problem != null -> Quad(Icons.Outlined.ErrorOutline, colors.warning, "Needs your attention", problem)
-        saver && !live.running -> Quad(Icons.Outlined.Bedtime, colors.success, "Ready · asleep to save battery", "Wakes up by itself when the school sends SMS, then sleeps again. You can close the app.")
-        !live.running -> Quad(Icons.Outlined.PauseCircle, MaterialTheme.colorScheme.onSurfaceVariant, "Not running", "Tap Start sending.")
-        else -> Quad(Icons.Outlined.CheckCircle, colors.success, "Sending is on", GatewayText.summary(s, live.sentHere))
+        stopped -> Quad(TkIcons.Pause, MaterialTheme.colorScheme.onSurfaceVariant, "Stopped on this phone", "SMS wait on the website until you start again.")
+        problem != null -> Quad(TkIcons.Alert, colors.warning, "Needs your attention", problem)
+        saver && !live.running -> Quad(TkIcons.Moon, colors.success, "Ready · asleep to save battery", "Wakes up by itself when the school sends SMS, then sleeps again. You can close the app.")
+        !live.running -> Quad(TkIcons.Pause, MaterialTheme.colorScheme.onSurfaceVariant, "Not running", "Tap Start sending.")
+        else -> Quad(TkIcons.Done, colors.success, "Sending is on", GatewayText.summary(s, live.sentHere))
     }
     SoftCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -311,11 +297,11 @@ fun StatusScreen(
     }
 
     if ((live.running || saver) && !stopped) {
-        OutlinedButton(onClick = onStop, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Stop sending on this phone") }
+        SoftButton(onClick = onStop, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Stop sending on this phone") }
     } else {
         BigButton("Start sending", null, onStart)
     }
-    TextButton(onClick = onDisconnect, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Disconnect from school", color = MaterialTheme.colorScheme.error) }
+    TextButton(onClick = onDisconnect, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Disconnect from school", color = MaterialTheme.colorScheme.error) }
 
     if (confirmDisconnect) {
         AlertDialog(
@@ -385,7 +371,7 @@ private fun Notice(icon: ImageVector, tint: Color, title: String, body: String, 
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(title, style = MaterialTheme.typography.titleSmall)
                 Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedButton(onClick = onAction, modifier = Modifier.heightIn(min = 48.dp)) { Text(action) }
+                SoftButton(onClick = onAction, modifier = Modifier.heightIn(min = 48.dp)) { Text(action) }
             }
         }
     }
@@ -400,30 +386,30 @@ private fun Notice(icon: ImageVector, tint: Color, title: String, body: String, 
 fun SmsPermissionCard(school: String, helpOpen: Boolean, startBlocked: Boolean, onAllow: () -> Unit, onAppInfo: () -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val showHelp = open || helpOpen
-    SoftCard(container = MaterialTheme.colorScheme.errorContainer) {
+    SoftCard {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Outlined.Sms, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.error)
+            Icon(TkIcons.Chat, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.error)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Allow SMS permission", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onErrorContainer)
+                Text("Allow SMS permission", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.error)
                 Text(
                     if (startBlocked) "This phone cannot send SMS without this permission. Allow it first, then tap Start sending."
                     else "This phone is connected to ${school.ifBlank { "your school" }}, but Android has not allowed it to send SMS yet. No SMS will be sent until you allow it.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onErrorContainer,
+                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
         }
-        Button(onClick = onAllow, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) { Text("Allow SMS") }
+        Button(onClick = onAllow, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Allow SMS") }
         if (!showHelp) {
-            TextButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("“Allow” not showing or not working?") }
+            TextButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("“Allow” not showing or not working?") }
         } else {
             HorizontalDivider()
-            Text("If Allow is not visible or SMS stays off", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+            Text("If Allow is not visible or SMS stays off", style = MaterialTheme.typography.titleSmall)
             NumberedStep(1, "Tap Open app info below.")
             NumberedStep(2, "Tap the three dots ⋮ at the top-right corner and choose “Allow restricted settings”. Confirm with your phone's PIN or fingerprint if asked.")
             NumberedStep(3, "Go back to App info, tap Permissions → SMS → Allow.")
             NumberedStep(4, "Come back to this app. Sending starts by itself.")
-            OutlinedButton(onClick = onAppInfo, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Open app info") }
-            Text("Common reasons SMS is off", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onErrorContainer)
+            SoftButton(onClick = onAppInfo, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Open app info") }
+            Text("Common reasons SMS is off", style = MaterialTheme.typography.titleSmall)
             listOf(
                 "Android 13 and newer block SMS for apps installed from a website until “Allow restricted settings” is on (steps above). The ⋮ menu appears only after you have tried to allow SMS once.",
                 "“Don't allow” was tapped twice, so Android stopped asking. Allow it from App info → Permissions → SMS.",
@@ -431,8 +417,8 @@ fun SmsPermissionCard(school: String, helpOpen: Boolean, startBlocked: Boolean, 
                 "On some phones (Xiaomi, Oppo, Vivo, Realme) also allow “Send SMS” in the phone's own Security / Permissions app.",
             ).forEach { reason ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("•", color = MaterialTheme.colorScheme.onErrorContainer)
-                    Text(reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.weight(1f))
+                    Text("•")
+                    Text(reason, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                 }
             }
         }

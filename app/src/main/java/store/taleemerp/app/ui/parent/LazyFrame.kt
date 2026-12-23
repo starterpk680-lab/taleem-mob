@@ -1,6 +1,5 @@
 package store.taleemerp.app.ui.parent
 
-import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -17,20 +16,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
@@ -38,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.Skeleton
+import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.cardRow
 
 /*
@@ -52,8 +50,8 @@ data class ListSpacing(val gap: Dp = 14.dp, val maxWidth: Dp = 728.dp)
 
 private val FrameSpacing = ListSpacing()
 
-/** Screens with their own title bar (receipts, expenses…): tighter, and as wide as the screen. */
-val FullWidthSpacing = ListSpacing(gap = 10.dp, maxWidth = Dp.Unspecified)
+/** Screens with their own title bar (receipts, expenses…): as wide as the screen. */
+val FullWidthSpacing = ListSpacing(gap = 14.dp, maxWidth = Dp.Unspecified)
 
 /** [ScreenFrame] for lists: same loading, error, saved-copy, empty and pull-to-refresh behaviour, with a lazy body. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,7 +113,7 @@ fun <T> LazyListScope.cardRows(
     id: (T) -> Any?,
     spacing: ListSpacing = FrameSpacing,
     gap: Dp = spacing.gap,
-    padding: PaddingValues = PaddingValues(14.dp),
+    padding: PaddingValues = PaddingValues(16.dp),
     between: Dp = 6.dp,
     contentType: Any = name,
     divider: @Composable () -> Unit = { HorizontalDivider() },
@@ -194,15 +192,12 @@ fun LoadMoreNearEnd(state: LazyListState, paging: Paging, rowsBefore: Int = 10, 
 }
 
 /** The button at the end of a list that comes in pages: progress while loading, and the way to try again. */
-fun LazyListScope.showMore(paging: Paging, spacing: ListSpacing = FrameSpacing, label: String = "Show more", shape: Shape? = null, minHeight: Dp = Dp.Unspecified, onMore: () -> Unit) {
+fun LazyListScope.showMore(paging: Paging, spacing: ListSpacing = FrameSpacing, label: String = "Show more", minHeight: Dp = Dp.Unspecified, onMore: () -> Unit) {
     if (!paging.more) return
     part("frame:more", spacing) {
         val text: @Composable () -> Unit = { Text(if (paging.loading) "Loading…" else label) }
         val m = Modifier.fillMaxWidth().heightIn(min = minHeight)
-        if (shape != null) OutlinedButton(onClick = onMore, modifier = m, enabled = !paging.loading, shape = shape) { text() }
-        else OutlinedButton(onClick = onMore, modifier = m, enabled = !paging.loading) { text() }
+        SoftButton(onClick = onMore, modifier = m, enabled = !paging.loading) { text() }
     }
 }
 
-/** The rounder "Show more" button of the student list. */
-val SoftButtonShape: Shape = RoundedCornerShape(13.dp)

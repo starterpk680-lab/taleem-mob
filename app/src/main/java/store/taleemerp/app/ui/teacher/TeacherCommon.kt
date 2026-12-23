@@ -16,12 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CameraAlt
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Close
-import androidx.compose.material.icons.outlined.PhotoLibrary
-import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -30,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -49,11 +42,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
+import java.io.File
 import store.taleemerp.app.Discard
 import store.taleemerp.app.ui.parent.sizeLabel
 import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.designsystem.LocalTaleemColors
-import java.io.File
+import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TkIcons
 
 /** A labelled drop-down. Long names wrap inside the menu instead of being cut. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -78,14 +73,14 @@ fun <T> Picker(label: String, options: List<Pair<T, String>>, selected: T, enabl
     }
 }
 
-/** Green "saved" strip at the top of a screen. */
+/** "Saved" strip at the top of a screen. */
 @Composable
 fun NoticeStrip(message: String?) {
     if (message.isNullOrBlank()) return
     val c = LocalTaleemColors.current
-    Surface(shape = RoundedCornerShape(12.dp), color = c.success.copy(alpha = 0.12f), modifier = Modifier.fillMaxWidth()) {
+    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.CheckCircle, null, tint = c.success)
+            Icon(TkIcons.Done, null, tint = c.good)
             Text(message, style = MaterialTheme.typography.bodyMedium)
         }
     }
@@ -97,13 +92,13 @@ fun UploadRow(f: ApiWriter.Upload, enabled: Boolean, onRemove: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Box(Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
             if (f.mime.startsWith("image/")) AsyncImage(model = f.file, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp))
-            else Icon(Icons.Outlined.PictureAsPdf, null, tint = MaterialTheme.colorScheme.error)
+            else Icon(TkIcons.Document, null, tint = MaterialTheme.colorScheme.error)
         }
         Column(Modifier.weight(1f)) {
             Text(f.name, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-            Text(remember(f.file) { sizeLabel(f.file.length()) }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(remember(f.file) { sizeLabel(f.file.length()) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.semantics { contentDescription = "Remove ${f.name}" }) { Icon(Icons.Outlined.Close, null) }
+        IconButton(onClick = onRemove, enabled = enabled, modifier = Modifier.semantics { contentDescription = "Remove ${f.name}" }) { Icon(TkIcons.Close, null) }
     }
 }
 
@@ -129,14 +124,14 @@ fun AttachButtons(
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(3)) { onPhotos(it) }
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { onPdf?.invoke(it) } }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = { cameraTarget()?.let { (f, u) -> cameraPath = f.absolutePath; camera.launch(u) } }, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) {
-            Icon(Icons.Outlined.CameraAlt, null, Modifier.size(18.dp)); Text("  Camera")
+        SoftButton(onClick = { cameraTarget()?.let { (f, u) -> cameraPath = f.absolutePath; camera.launch(u) } }, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(TkIcons.Camera, null, Modifier.size(18.dp)); Text("  Camera")
         }
-        OutlinedButton(onClick = { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) {
-            Icon(Icons.Outlined.PhotoLibrary, null, Modifier.size(18.dp)); Text("  Photos")
+        SoftButton(onClick = { photos.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(TkIcons.Photo, null, Modifier.size(18.dp)); Text("  Photos")
         }
-        if (onPdf != null) OutlinedButton(onClick = { pdf.launch(arrayOf("application/pdf")) }, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) {
-            Icon(Icons.Outlined.PictureAsPdf, null, Modifier.size(18.dp)); Text("  PDF")
+        if (onPdf != null) SoftButton(onClick = { pdf.launch(arrayOf("application/pdf")) }, enabled = enabled, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(TkIcons.Document, null, Modifier.size(18.dp)); Text("  PDF")
         }
     }
 }

@@ -12,30 +12,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import store.taleemerp.core.data.OutboxItem
-import store.taleemerp.core.designsystem.LocalTaleemColors
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import store.taleemerp.core.data.OutboxItem
+import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TextButton
+import store.taleemerp.core.designsystem.TkIcons
 
 /** Thin strip under the top of every screen while saves are waiting on the phone. */
 @Composable
@@ -44,15 +42,15 @@ fun OutboxStrip(items: List<OutboxItem>, online: Boolean, onOpen: () -> Unit) {
     val refused = items.count { it.refused }
     val waiting = items.size - refused
     val warn = LocalTaleemColors.current.warning
-    Surface(color = if (refused > 0) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.clickable(onClick = onOpen)) {
+    Surface(color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.clickable(onClick = onOpen)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(if (refused > 0) Icons.Outlined.ErrorOutline else Icons.Outlined.CloudUpload, null, Modifier.size(18.dp), tint = if (refused > 0) MaterialTheme.colorScheme.error else warn)
+            Icon(if (refused > 0) TkIcons.Alert else TkIcons.Share, null, Modifier.size(18.dp), tint = if (refused > 0) MaterialTheme.colorScheme.error else warn)
             Text(
                 stripText(waiting, refused, online),
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.weight(1f),
             )
-            Text("View", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text("View", style = MaterialTheme.typography.labelLarge, color = LocalTaleemColors.current.link)
         }
     }
 }
@@ -91,7 +89,7 @@ fun OutboxList(items: List<OutboxItem>, onSendNow: () -> Unit, onRetry: (OutboxI
                 if (item.refused) {
                     Text("Not sent: ${item.lastError ?: "the school did not accept it."}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { onRetry(item) }) { Text("Try again") }
+                        SoftButton(onClick = { onRetry(item) }) { Text("Try again") }
                         TextButton(onClick = { onDelete(item) }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
                     }
                 } else {

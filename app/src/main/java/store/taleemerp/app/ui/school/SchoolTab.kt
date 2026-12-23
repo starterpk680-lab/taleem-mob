@@ -5,8 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,8 +15,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.ChildSwitcher
+import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
 import store.taleemerp.app.ui.parent.NothingHere
 import store.taleemerp.app.ui.parent.ParentViewModel
@@ -26,6 +24,8 @@ import store.taleemerp.app.ui.parent.ScreenFrame
 import store.taleemerp.app.ui.parent.Tone
 import store.taleemerp.app.ui.teacher.TeacherViewModel
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.LargeTitle
+import store.taleemerp.core.designsystem.TkIcons
 
 /** Tabs handled here (all roles; each screen shows only what the server allows). */
 val SCHOOL_KEYS = setOf("marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports")
@@ -119,9 +119,9 @@ fun TeacherClassesTab(teacherVm: TeacherViewModel, vm: SchoolViewModel) {
     }
     val periodMode = home.data?.attendanceMode?.let { it != "daily" } == true
     ScreenFrame(Resource(home.data?.periods, home.loading, home.error, home.savedAt, home.fromCache), teacherVm::loadHome, header = { store.taleemerp.app.ui.teacher.NoticeStrip(notice) }, empty = { it.isEmpty() }, emptyContent = {
-        NothingHere(Icons.Outlined.Schedule, "No periods today", "Your timetable periods for today appear here.")
+        NothingHere(TkIcons.Clock, "No periods today", "Your timetable periods for today appear here.")
     }) { periods ->
-        Text("Today's periods", style = MaterialTheme.typography.headlineSmall)
+        LargeTitle("Today's periods")
         if (periodMode) Text("Tap a period to take its attendance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         periods.forEach { t ->
             val tap = if (periodMode && t.sectionId != null && t.periodId != null) ({ vm.openPeriod(t.sectionId, t.periodId) }) else null
@@ -130,7 +130,7 @@ fun TeacherClassesTab(teacherVm: TeacherViewModel, vm: SchoolViewModel) {
                     Text(listOfNotNull(t.starts, t.ends).joinToString("–").ifBlank { t.period.orEmpty() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 88.dp))
                     Column(Modifier.weight(1f)) {
                         Text(listOfNotNull(t.className, t.subject).joinToString(" · ").ifBlank { "Period" }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        t.room?.takeIf { it.isNotBlank() }?.let { Text("Room $it", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        t.room?.takeIf { it.isNotBlank() }?.let { Text("Room $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     if (periodMode) Chip(if (t.taken) "Taken" else "Take", if (t.taken) Tone.Good else Tone.Warn)
                 }

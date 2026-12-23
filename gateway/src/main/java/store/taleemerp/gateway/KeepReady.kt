@@ -10,16 +10,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TextButton
+import store.taleemerp.core.designsystem.TkIcons
 
 /**
  * Phone makers' own "auto-start" / background screens. Xiaomi, Oppo, Vivo, TECNO, Infinix
@@ -162,12 +160,12 @@ internal fun KeepReadyCard(steps: List<ReadyStep>) {
                 )
             }
         }
-        LinearProgressIndicator(progress = { done / steps.size.toFloat() }, modifier = Modifier.heightIn(min = 6.dp), color = if (done == steps.size) colors.success else colors.warning)
+        LinearProgressIndicator(progress = { done / steps.size.toFloat() }, modifier = Modifier.heightIn(min = 6.dp), color = if (done == steps.size) colors.good else colors.attention, trackColor = colors.track, drawStopIndicator = {})
         if (open) {
             steps.forEach { step ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Icon(
-                        if (step.done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+                        if (step.done) TkIcons.Done else TkIcons.Ring,
                         contentDescription = if (step.done) "Done" else "Not done",
                         tint = if (step.done) colors.success else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(22.dp),
@@ -176,7 +174,7 @@ internal fun KeepReadyCard(steps: List<ReadyStep>) {
                         Text(step.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
                         if (!step.done) Text(step.body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            if (step.action != null && !step.done) OutlinedButton(onClick = step.onAction, modifier = Modifier.heightIn(min = 44.dp)) { Text(step.action) }
+                            if (step.action != null && !step.done) SoftButton(onClick = step.onAction, modifier = Modifier.heightIn(min = 44.dp)) { Text(step.action) }
                             step.onMark?.let { mark ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Checkbox(checked = step.done, onCheckedChange = mark)

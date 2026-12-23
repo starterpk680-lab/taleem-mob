@@ -1,7 +1,5 @@
 package store.taleemerp.app.ui.profile
 
-import kotlinx.coroutines.launch
-
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,16 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.Logout
-import androidx.compose.material.icons.outlined.Add
-import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.Alarm
-import androidx.compose.material.icons.outlined.Key
-import androidx.compose.material.icons.outlined.NotificationsActive
-import androidx.compose.material.icons.outlined.NotificationsOff
-import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -33,11 +23,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Text
-import androidx.compose.ui.semantics.Role
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Switch
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -46,14 +33,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import store.taleemerp.app.BuildConfig
 import store.taleemerp.app.ui.home.HomeViewModel
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.InitialsAvatar
+import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.SchoolLogo
+import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.ThemeMode
+import store.taleemerp.core.designsystem.TkIcons
 
 @Composable
 fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: () -> Unit, onSignedOut: (Boolean) -> Unit) {
@@ -73,7 +65,7 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
                         InitialsAvatar(m.user.name, size = 56.dp)
                         Column(Modifier.weight(1f)) {
                             Text(m.user.name, style = MaterialTheme.typography.titleLarge)
-                            Text(m.user.roleLabel, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
+                            Text(m.user.roleLabel, style = MaterialTheme.typography.bodyMedium, color = LocalTaleemColors.current.link)
                             listOfNotNull(m.user.phone, m.user.email, m.user.username).firstOrNull()?.let {
                                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
@@ -88,7 +80,7 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
                         headlineContent = { Text(a.schoolName) },
                         supportingContent = { Text("${a.userName} · ${a.roleLabel}") },
                         leadingContent = { SchoolLogo(a.schoolName, a.schoolLogo, size = 40.dp) },
-                        trailingContent = { if (a.key == activeKey) Icon(Icons.Outlined.CheckCircle, "Active", tint = MaterialTheme.colorScheme.primary) },
+                        trailingContent = { if (a.key == activeKey) Icon(TkIcons.Done, "Active", tint = MaterialTheme.colorScheme.primary) },
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                         modifier = Modifier.clickable(enabled = a.key != activeKey) { vm.switchTo(a.key) {} },
                     )
@@ -96,7 +88,7 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
                 ListItem(
                     headlineContent = { Text("Add another school") },
                     supportingContent = { Text("For parents with children in more than one school") },
-                    leadingContent = { Icon(Icons.Outlined.Add, null, tint = MaterialTheme.colorScheme.primary) },
+                    leadingContent = { Icon(TkIcons.Plus, null, tint = MaterialTheme.colorScheme.primary) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.clickable(onClick = onAddSchool),
                 )
@@ -127,7 +119,7 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
                             },
                         )
                     },
-                    leadingContent = { Icon(if (problem == null) Icons.Outlined.NotificationsActive else Icons.Outlined.NotificationsOff, null) },
+                    leadingContent = { Icon(if (problem == null) TkIcons.Bell else TkIcons.BellOff, null) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.clickable { store.taleemerp.app.ui.notifications.openAppNotificationSettings(context) },
                 )
@@ -146,7 +138,7 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
             Section("Security") {
                 ListItem(
                     headlineContent = { Text("Change password") },
-                    leadingContent = { Icon(Icons.Outlined.Key, null) },
+                    leadingContent = { Icon(TkIcons.Key, null) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.clickable(onClick = onChangePassword),
                 )
@@ -157,7 +149,7 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
                     ListItem(
                         headlineContent = { Text(d.deviceModel ?: d.name) },
                         supportingContent = { Text(listOfNotNull(d.osVersion, d.appVersion?.let { "App $it" }, if (d.push) "Notifications on" else null, if (d.current) "This phone" else null).joinToString(" · ")) },
-                        leadingContent = { Icon(Icons.Outlined.PhoneAndroid, null) },
+                        leadingContent = { Icon(TkIcons.Mobile, null) },
                         trailingContent = { if (!d.current) TextButton(onClick = { vm.signOutDevice(d.id) }) { Text("Sign out") } },
                         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                     )
@@ -167,7 +159,7 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
             Section(null) {
                 ListItem(
                     headlineContent = { Text("Sign out of ${me?.school?.name ?: "this school"}", color = MaterialTheme.colorScheme.error) },
-                    leadingContent = { Icon(Icons.AutoMirrored.Outlined.Logout, null, tint = MaterialTheme.colorScheme.error) },
+                    leadingContent = { Icon(TkIcons.LogOut, null, tint = MaterialTheme.colorScheme.error) },
                     colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
                     modifier = Modifier.clickable { confirmSignOut = true },
                 )
@@ -180,7 +172,7 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
             Column(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("TaleemERP ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (updater != null) {
-                    androidx.compose.material3.TextButton(onClick = { scope.launch { updater.check(force = true) } }, enabled = upd !is store.taleemerp.core.update.UpdateState.Checking) {
+                    TextButton(onClick = { scope.launch { updater.check(force = true) } }, enabled = upd !is store.taleemerp.core.update.UpdateState.Checking) {
                         Text(
                             when (upd) {
                                 is store.taleemerp.core.update.UpdateState.Checking -> "Checking…"
@@ -220,7 +212,7 @@ private fun ReminderSwitch(title: String, subtitle: String, checked: Boolean, on
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = { Text(subtitle) },
-        leadingContent = { Icon(Icons.Outlined.Alarm, null) },
+        leadingContent = { Icon(TkIcons.Clock, null) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),

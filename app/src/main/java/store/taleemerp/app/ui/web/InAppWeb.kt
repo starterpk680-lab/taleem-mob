@@ -29,8 +29,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -49,6 +47,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.ScreenHeader
+import store.taleemerp.core.designsystem.TkIcons
 
 /**
  * A website page shown as an app screen. The school's site opens in "app mode" (no website
@@ -170,7 +169,7 @@ fun InAppWebScreen(title: String, url: String?, allowedHost: String, onBack: () 
             if (failed) {
                 Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
                     EmptyState(
-                        icon = Icons.Outlined.CloudOff,
+                        icon = TkIcons.CloudOff,
                         title = "Couldn't open $title",
                         message = "Check the internet connection and try again.",
                         modifier = Modifier.padding(top = 48.dp),

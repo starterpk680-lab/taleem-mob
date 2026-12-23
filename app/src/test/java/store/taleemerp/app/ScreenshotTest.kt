@@ -5,10 +5,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,7 +27,6 @@ import store.taleemerp.app.ui.home.HomeContent
 import store.taleemerp.app.ui.home.HomeUi
 import store.taleemerp.app.ui.home.ShellFrame
 import store.taleemerp.app.ui.login.LoginContent
-import androidx.compose.material.icons.outlined.GridView
 import store.taleemerp.app.ui.parent.AttendanceScreen
 import store.taleemerp.app.ui.parent.ChildSwitcher
 import store.taleemerp.app.ui.parent.DiaryScreen
@@ -113,6 +118,7 @@ class ScreenshotTest {
                 }
             }
         }
+        compose.assertAmountsWhole(name)
         compose.onRoot().captureRoboImage("screenshots/$name.png")
     }
 
@@ -360,10 +366,40 @@ class ScreenshotTest {
         teacherFrame("attendance") { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}) }
     }
 
-    /** Smallest common phone with the biggest text: buttons wrap, names stay whole. */
+    @Composable
+    private fun RegisterPicture(save: store.taleemerp.app.ui.teacher.SaveState) =
+        teacherFrame("attendance") { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", save, null, true, {}, {}, { _, _ -> }, {}, {}, {}) }
+
+    /** Smallest common phone with the biggest text: buttons wrap, names stay whole, students stay visible. */
     @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
-    fun teacher_register_smallPhone_largestText() = shot("22_register_small_phone_text_200", fontScale = 2f) {
-        teacherFrame("attendance") { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", store.taleemerp.app.ui.teacher.SaveState(error = "Mark every student before saving (1 left)."), null, true, {}, {}, { _, _ -> }, {}, {}, {}) }
+    fun teacher_register_smallPhone_largestText() {
+        shot("22_register_small_phone_text_200", fontScale = 2f) {
+            RegisterPicture(store.taleemerp.app.ui.teacher.SaveState(error = "Mark every student before saving (1 left)."))
+        }
+        totalsInOneRow()
+        val error = compose.onNodeWithText("Mark every student before saving (1 left).").getUnclippedBoundsInRoot()
+        val button = compose.onNodeWithText("Save attendance").getUnclippedBoundsInRoot()
+        assertTrue("the bottom bar takes ${button.bottom - error.top}", button.bottom - error.top <= 110.dp)
+        // The first student is there with all buttons, above the bar.
+        compose.onNodeWithText("Ahmed Raza").assertIsDisplayed()
+        val marks = compose.onNodeWithContentDescription("Ahmed Raza: Present").getUnclippedBoundsInRoot()
+        assertTrue("the first student's buttons end at ${marks.bottom}, the bar starts at ${error.top}", marks.bottom <= error.top)
+    }
+
+    /** The same text size on a common phone while marking. */
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun teacher_register_largestText() {
+        shot("22b_register_text_200", fontScale = 2f) { RegisterPicture(store.taleemerp.app.ui.teacher.SaveState()) }
+        totalsInOneRow()
+        val button = compose.onNodeWithText("Save attendance").getUnclippedBoundsInRoot()
+        val second = compose.onNodeWithText("Ayesha Siddiqa Chaudhry").getUnclippedBoundsInRoot()
+        assertTrue("two students are visible", second.bottom <= button.top)
+    }
+
+    private fun totalsInOneRow() {
+        val labels = listOf("Present", "Absent", "Late").map { compose.onNodeWithText(it, useUnmergedTree = true).getUnclippedBoundsInRoot() }
+        labels.forEach { assertTrue("the totals are not in one row: $labels", it.top - labels[0].top in (-1).dp..1.dp) }
+        labels.zipWithNext { a, b -> assertTrue("the totals overlap: $labels", a.right <= b.left) }
     }
 
     @Test @Config(qualifiers = "w891dp-h411dp-night-xxhdpi")
@@ -477,8 +513,8 @@ class ScreenshotTest {
         )), "Al-Noor Public School")
     }
 
-    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun admin_fees() = shot("34_fees_board") {
+    @Composable
+    private fun FeesBoardPicture() {
         adminFrame("fees") {
             store.taleemerp.app.ui.admin.FeesBoardScreen(Resource(store.taleemerp.core.network.FeesBoard(
                 dash.fees,
@@ -487,6 +523,16 @@ class ScreenshotTest {
             )), "Al-Noor Public School", {})
         }
     }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun admin_fees() = shot("34_fees_board") { FeesBoardPicture() }
+
+    /** A million rupees on a 360 dp phone: one line, at normal and at the largest text. */
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun admin_fees_smallPhone() = shot("34b_fees_board_small_phone") { FeesBoardPicture() }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun admin_fees_smallPhone_largestText() = shot("34c_fees_board_small_phone_text_200", fontScale = 2f) { FeesBoardPicture() }
 
     @Test @Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
     fun admin_notice_editor_dark() = shot("35_post_notice_dark", dark = true) {
@@ -620,7 +666,7 @@ class ScreenshotTest {
     fun more_menu() = shot("70_more_menu") {
         val (primary, more) = RoleNav.split(adminItems, maxPrimary = 4)
         val tabs = primary.map { store.taleemerp.app.ui.home.TabSpec(it.key, it.label, store.taleemerp.app.ui.home.iconFor(it.key), 0) } +
-            store.taleemerp.app.ui.home.TabSpec("__more", "More", androidx.compose.material.icons.Icons.Outlined.GridView, 0)
+            store.taleemerp.app.ui.home.TabSpec("__more", "More", store.taleemerp.core.designsystem.TkIcons.Grid, 0)
         androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
             store.taleemerp.app.ui.home.MoreMenu(more, "", mapOf("messages" to 1), "Ayesha Khan", "Owner", "Al-Noor Public School", Modifier.weight(1f)) {}
             store.taleemerp.app.ui.home.TaleemTabBar(tabs, "__more", dark = true) {}

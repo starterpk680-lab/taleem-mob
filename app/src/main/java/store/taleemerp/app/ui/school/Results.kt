@@ -1,6 +1,5 @@
 package store.taleemerp.app.ui.school
 
-import androidx.compose.runtime.Immutable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,37 +14,37 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.WorkspacePremium
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import store.taleemerp.app.ui.parent.FullWidthSpacing
+import store.taleemerp.app.ui.parent.cardRows
+import store.taleemerp.app.ui.parent.part
 import store.taleemerp.core.designsystem.ChipRow
+import store.taleemerp.core.designsystem.DarkCard
+import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.GroupLabel
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.RowDivider
 import store.taleemerp.core.designsystem.ScreenHeader
-import store.taleemerp.core.designsystem.TCard
+import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.Tk
+import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.ExamResultsPage
-import store.taleemerp.core.util.Formats
-import store.taleemerp.app.ui.parent.cardRows
-import store.taleemerp.app.ui.parent.part
-import store.taleemerp.app.ui.parent.FullWidthSpacing
-import androidx.compose.foundation.lazy.LazyColumn
 import store.taleemerp.core.network.ResultRow
+import store.taleemerp.core.util.Formats
 
 @Immutable
 data class ResultsState(
@@ -78,31 +77,31 @@ fun ExamResultsScreen(
         when {
             p == null && s.loading -> store.taleemerp.core.designsystem.SkeletonList()
             p == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                EmptyState(Icons.Outlined.WorkspacePremium, "Couldn't open the results", s.error ?: "Check the internet connection.", Modifier.padding(top = 40.dp), action = { PrimaryButton("Try again", onRetry, Modifier.padding(horizontal = 24.dp)) })
+                EmptyState(TkIcons.Star, "Couldn't open the results", s.error ?: "Check the internet connection.", Modifier.padding(top = 40.dp), action = { PrimaryButton("Try again", onRetry, Modifier.padding(horizontal = 24.dp)) })
             }
             else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp)) {
                 part("summary", FullWidthSpacing, gap = 0.dp) {
                     if (p.classes.size > 1) ChipRow(p.classes.map { it.id }, p.classId, { id -> p.classes.first { it.id == id }.name }, onClass)
                     val sm = p.summary
-                    TCard(Modifier.fillMaxWidth(), padding = PaddingValues(16.dp), spacing = 6.dp, color = Tk.Navy900, borderColor = Tk.Navy900) {
+                    DarkCard(spacing = 6.dp) {
                         if (sm.students == 0) {
                             Text("No results yet", color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
-                            Text("Enter the marks, then tap Calculate results.", color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall)
+                            Text("Enter the marks, then tap Calculate results.", color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall)
                         } else {
                             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                                 Stat("Students", sm.students.toString(), Color.White)
-                                Stat("Passed", sm.pass.toString(), Tk.Green300)
-                                Stat("Failed", sm.fail.toString(), Color(0xFFF87171))
-                                if (sm.incomplete > 0) Stat("Incomplete", sm.incomplete.toString(), Tk.Gold400)
+                                Stat("Passed", sm.pass.toString(), Tk.HeroGreen)
+                                Stat("Failed", sm.fail.toString(), Tk.HeroRed)
+                                if (sm.incomplete > 0) Stat("Incomplete", sm.incomplete.toString(), Tk.FillGold)
                             }
-                            Text("Average ${pct(sm.average)} · highest ${pct(sm.highest)}" + (sm.calculatedAt?.let { " · worked out " + Formats.ago(Formats.isoMillis(it)) } ?: ""), color = Color(0xFFAEB9CA), style = MaterialTheme.typography.bodySmall)
+                            Text("Average ${pct(sm.average)} · highest ${pct(sm.highest)}" + (sm.calculatedAt?.let { " · worked out " + Formats.ago(Formats.isoMillis(it)) } ?: ""), color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall)
                         }
                     }
                     // Actions
                     val ex = p.exam
                     if (!ex.published && p.can.calculate) PrimaryButton(if (sm.students == 0) "Calculate results" else "Calculate again", { onAction("calculate") }, Modifier.fillMaxWidth(), loading = s.busy && s.confirm == null, enabled = !s.busy)
-                    if (!ex.published && p.can.publish && sm.students > 0) OutlinedButton(onClick = { onAsk("publish") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(13.dp), enabled = !s.busy) { Text("Publish to parents") }
-                    if (ex.published && p.can.publish) OutlinedButton(onClick = { onAsk("unpublish") }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = RoundedCornerShape(13.dp), enabled = !s.busy) { Text("Unpublish to change marks") }
+                    if (!ex.published && p.can.publish && sm.students > 0) SoftButton(onClick = { onAsk("publish") }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button), enabled = !s.busy) { Text("Publish to parents") }
+                    if (ex.published && p.can.publish) SoftButton(onClick = { onAsk("unpublish") }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button), enabled = !s.busy) { Text("Unpublish to change marks") }
                     s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                     s.message?.let { Text(it, color = c.success, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)) }
                 }
@@ -137,9 +136,9 @@ fun ExamResultsScreen(
 private fun ResultLine(r: ResultRow) {
     val c = LocalTaleemColors.current
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(r.positionClass?.toString() ?: "–", modifier = Modifier.width(30.dp), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = if ((r.positionClass ?: 99) <= 3) Tk.Amber700 else c.subtle)
+        Text(r.positionClass?.toString() ?: "–", modifier = Modifier.width(30.dp), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = if ((r.positionClass ?: 99) <= 3) c.warning else c.subtle)
         Column(Modifier.weight(1f)) {
-            Text(r.name ?: "—", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(r.name ?: "—", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(listOfNotNull(r.section?.let { "Section $it" }, r.rollNo?.let { "Roll $it" }, r.obtained?.let { o -> r.total?.let { t -> "${Formats.number(o)}/${Formats.number(t)}" } }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = c.subtle)
         }
         Column(horizontalAlignment = Alignment.End) {
@@ -147,9 +146,9 @@ private fun ResultLine(r: ResultRow) {
             val (label, color) = when (r.result) {
                 "pass" -> "Pass" to c.success
                 "fail" -> "Fail" + (r.failedSubjects?.takeIf { it > 0 }?.let { " ($it)" } ?: "") to c.danger
-                else -> "Incomplete" to Tk.Amber700
+                else -> "Incomplete" to c.warning
             }
-            Text(label, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = color)
+            Text(label, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = color)
         }
     }
 }
@@ -157,7 +156,7 @@ private fun ResultLine(r: ResultRow) {
 @Composable
 private fun Stat(label: String, value: String, color: Color) {
     Column {
-        Text(value, color = color, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
-        Text(label, color = Color(0xFFAEB9CA), style = MaterialTheme.typography.labelSmall)
+        Text(value, color = color, style = MaterialTheme.typography.headlineSmall)
+        Text(label, color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall)
     }
 }

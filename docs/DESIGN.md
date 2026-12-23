@@ -1,32 +1,76 @@
 # App design (TaleemERP mobile)
 
-The app follows the design handoff "TaleemERP Mobile" (`03-design-system.md`). The tokens and shared
-building blocks live in `core/.../designsystem`:
+The approved design is the prototype that came with `TaleemERP_App_Brief_v2.md`. It is being built in steps; the shared parts live in `core/.../designsystem`.
 
-- `Theme.kt` — exact colours (light and dark), the type scale and corner radii. `Tk` holds the raw
-  tokens with the handoff's names (`Green600`, `Navy900`, `Gold400` …); `LocalTaleemColors` holds the
-  extra colours Material has no slot for (success/warning/danger backgrounds, borders, gold, hero).
-- `Kit.kt` — the components every screen is built from: `TCard` (white, 1px border, radius 16, no
-  shadow), `Hero` (navy with grid and teal glow) + `HeroHeadline` (gold serif accent), `QuickTile`,
-  `StatCard`, `Pill` (badges), `ChipRow`/`SelectChip` (navy when selected), `MarkToggle` (P/A/L),
-  `SegmentedControl` (sliding thumb), `SegmentTile`, `StickyBar`, `LargeTitle`, `ScreenHeader`,
-  `Avatar`, `DashedCard`, `DarkSummary`, `TextInput`, `SearchField`, `DayTile`.
-- App frame (`app/.../home/HomeShell.kt`): `TaleemTabBar` (5 columns; a green pill glides under the
-  active tab, the icon bounces, colours cross-fade; pages slide in from the side of the tapped tab) and
-  `MoreMenu` (the rest of the menu as a dark grid, grouped like the website sidebar).
+| File | What is in it |
+|---|---|
+| `Theme.kt` | Colours (light and dark), fonts, type sizes, corners, `Dimens` |
+| `Icons.kt` | `TkIcons` (the app's own icons), `IconTile`, `TwoToneIcon`, `Accent` |
+| `Buttons.kt` | `Button`, `SoftButton`, `TextButton`, `PrimaryButton`, `FilterChip` |
+| `Kit.kt` | Cards, dark header, status, chips, selector, attendance marks, inputs, titles |
+| `Components.kt` | Photos, logo, loading placeholders, empty and error states |
 
-Motion: presses scale to 0.98 in 120 ms; chips, toggles and tiles cross-fade colours (160–200 ms);
-the tab pill and segmented thumb use a soft spring; counts roll when they change.
+Every token and part is drawn in the screenshots `D01…D05` (light, dark, small phone with 200% text, icons).
 
-Honesty rules still apply: no figure is shown that the server did not send (e.g. the student list shows
-the father's name, not an invented fee status), and features the backend does not have (one-time code
-sign-in, online fee payment) are not drawn.
+## Colour
+
+**Colour must mean something.** No pastel blocks, and no different colour for each subject or card.
+
+| Token | Light | Dark | In code |
+|---|---|---|---|
+| Page | `#F4F6FB` | `#0B1220` | `colorScheme.background` |
+| Card | `#FFFFFF` | `#151F31` | `colorScheme.surface` |
+| Text | `#101B2E` | `#EAF0F8` | `colorScheme.onSurface` |
+| Muted text | `#5A6880` | `#9DABC0` | `colorScheme.onSurfaceVariant` |
+| Divider (0.6 dp, 70%) | `#C3CCD9` | `#3B4A66` | `divider`, `RowDivider` |
+| Green buttons | `#0B7A5C` | `#0F8867` | `button` |
+| Green text and links | `#07604A` | `#5FE0B2` | `link`, `success` |
+| Light green button | `#DDF3EA` | `#123B30` | `soft` |
+| Header gradient, 160° | `#0D1B2E` → `#0E4A44` | `#060C16` → `#0A332E` | `Hero`, `DarkCard`, `heroGradient()` |
+| Icon tile | `#F0F3F6` | `#1F2B41` | `tile` |
+| Selector track / thumb | `#E6EAF1` / `#FFFFFF` | `#1A2438` / `#3A4966` | `selectorTrack`, `selectorThumb` |
+| Red text | `#BE2B1E` | `#FF9C90` | `danger`, `colorScheme.error` |
+
+(Names without `colorScheme` are in `LocalTaleemColors.current`.)
+
+- **Status** is an 8 dp dot and plain text (`Pill`): good `#16A877`, attention `#F0A21B`, problem `#E5402F`, information `#3D74F0`. Only a problem colours the text.
+- **Attendance marks** are solid when on: green, red, gold, blue. Off is grey.
+- In dark mode buttons and links are different greens, so use the app's `Button`, never Material's.
+- Two boxes with the same colour must have the same text colour: Material finds the text colour by the colour of the box. `DesignTokensTest` checks this too.
+- `DesignTokensTest` checks that every text colour can be read on every background (4.5:1). One exception comes from the approved palette: white on the dark-mode button green is 4.43:1.
+
+## Icons
+
+One style: 1.8 dp rounded lines with one filled part. Two ways to draw them:
+
+- `Icon(TkIcons.Home, …)`: one colour, the filled part at 20%. For tabs, buttons, back.
+- `IconTile(TkIcons.Home, accent = …)`: text-coloured lines, and the filled part in green (normal), gold (needs attention) or red (problem), moved by 1.4 dp.
+
+34 icons come from the prototype. 31 more were drawn in the same style for things it does not show (camera, clock, box…). To add one, copy a line in `TkIcons`.
+
+## Type
+
+- **Inter** 400, 500, 600, 700. **Instrument Serif Italic** only for the accent words of the home banner.
+- Large title 34 bold · section title 18 bold · row title 15.5 semibold · body 15 · small text 13.5 · tab label 11.5 · buttons 16 semibold · typed text 16.
+- Headings have −0.024 em letter spacing. All text uses tabular numbers, so money, marks and times line up.
+- Large titles grow only up to 120% with very large phone text (`titleScaled`), so a word never breaks in two. Everything else grows as the person asked.
+- Labels in narrow tiles use `Modifier.wholeWords()`: a word that is too wide is drawn a little smaller instead of being broken in two.
+- **Money never wraps and is never cut.** `Formats.money` puts a space that never breaks after "Rs", and an amount on its own is drawn with `MoneyText`: when the box is too narrow, the whole amount becomes a little smaller. A sentence with an amount in it uses `Modifier.wholeWords()`. Text that leaves the app (WhatsApp) goes through `Formats.plain`. Every screenshot test checks this (`assertAmountsWhole`), and `MoneyTest` checks five widths and four text sizes.
+- What is always on the screen stays small: text in `StickyBar` grows only up to 130%, so with very large phone text the list above it still has room. The register's totals are always one row.
+
+## Shape and size
+
+Cards 22 dp · sheet corners 28 dp · inputs 16 dp · buttons 54 dp high and fully rounded (`Dimens.Button`) · rows at least 66 dp (`Dimens.Row`) · side padding 16 dp · 14 dp between cards · touch targets at least 44 dp. The shadow under cards is very soft in light mode; dark mode has none.
+
+A grouped card in a long list (`cardRows`) has a thin edge instead of a shadow, because a shadow cannot be drawn in pieces.
+
+## Honesty
+
+No figure is shown that the server did not send, and features the server does not have are not drawn.
 
 ## Fonts
 
-Bundled in `core/src/main/res/font` (no download at start):
+Bundled in `core/src/main/res/font` (no download at start), Latin characters only. Urdu falls back to the phone's own font.
 
-- Plus Jakarta Sans 400/500/600/700 — © The Plus Jakarta Sans Project Authors, SIL Open Font License 1.1.
-- Instrument Serif Italic — © The Instrument Serif Project Authors, SIL Open Font License 1.1.
-
-Only the Latin subset is bundled; Urdu text falls back to the phone's own font.
+- Inter 4.1: © 2016 The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1.
+- Instrument Serif Italic: © The Instrument Serif Project Authors, SIL Open Font License 1.1.

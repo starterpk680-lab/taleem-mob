@@ -9,26 +9,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ErrorOutline
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -46,31 +40,13 @@ import coil.compose.AsyncImage
 import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 
-/** Main action button with a built-in loading state (no fake delays). */
-@Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, loading: Boolean = false, enabled: Boolean = true) {
-    Button(
-        onClick = onClick,
-        enabled = enabled && !loading,
-        modifier = modifier.fillMaxWidth().heightIn(min = 50.dp), // grows with large text instead of cutting it
-        shape = RoundedCornerShape(13.dp),
-        colors = androidx.compose.material3.ButtonDefaults.buttonColors(disabledContainerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.4f), disabledContentColor = androidx.compose.ui.graphics.Color.White),
-    ) {
-        if (loading) {
-            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-        } else {
-            Text(text, style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-/** A friendly inline error, e.g. "No internet connection". */
+/** A friendly inline error, e.g. "No internet connection": a card with a red icon. */
 @Composable
 fun ErrorNote(message: String, modifier: Modifier = Modifier) {
-    Surface(color = MaterialTheme.colorScheme.errorContainer, shape = MaterialTheme.shapes.small, modifier = modifier.fillMaxWidth()) {
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
-            Text(message, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
+    TCard(modifier.fillMaxWidth(), padding = PaddingValues(14.dp), shape = MaterialTheme.shapes.medium) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(TkIcons.Alert, contentDescription = null, tint = LocalTaleemColors.current.danger)
+            Text(message, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -91,9 +67,9 @@ fun RoundPhoto(url: Any, size: Dp, modifier: Modifier = Modifier) {
 @Composable
 fun SchoolLogo(name: String, logoUrl: String?, size: Dp = 44.dp, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(size * 0.26f)
-    Box(modifier.size(size).clip(shape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+    Box(modifier.size(size).clip(shape).background(LocalTaleemColors.current.button), contentAlignment = Alignment.Center) {
         val fallback: @Composable () -> Unit = {
-            Icon(Icons.AutoMirrored.Outlined.MenuBook, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(size * 0.5f))
+            Icon(TkIcons.Book, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(size * 0.5f))
         }
         if (logoUrl.isNullOrBlank()) {
             fallback()
@@ -110,18 +86,18 @@ fun SchoolLogo(name: String, logoUrl: String?, size: Dp = 44.dp, modifier: Modif
     }
 }
 
-/** Initials avatar for people (green-50 circle, green initials). */
+/** Initials for people without a photo. */
 @Composable
-fun InitialsAvatar(name: String, size: Dp = 40.dp, modifier: Modifier = Modifier) = Avatar(name, size, modifier)
+fun InitialsAvatar(name: String, size: Dp = 46.dp, modifier: Modifier = Modifier) = Avatar(name, size, modifier)
 
 /** Lightweight skeleton block: a gentle pulse, cheap on low-end phones. */
 @Composable
 fun Skeleton(modifier: Modifier = Modifier) {
     val t = rememberInfiniteTransition(label = "skeleton")
     val a = t.animateFloat(0.45f, 0.9f, infiniteRepeatable(tween(800), RepeatMode.Reverse), label = "alpha")
-    // The border shade: clearly visible on the page background in light and dark.
+    // The selector grey: clearly visible on the page background in light and dark.
     // The pulse is read inside graphicsLayer, so a loading screen is not rebuilt 60 times a second.
-    Box(modifier.graphicsLayer { alpha = a.value }.clip(RoundedCornerShape(16.dp)).background(LocalTaleemColors.current.border))
+    Box(modifier.graphicsLayer { alpha = a.value }.clip(RoundedCornerShape(16.dp)).background(LocalTaleemColors.current.selectorTrack))
 }
 
 /** Placeholder for a list screen: a summary card, then rows (circle + two lines), so it never looks stuck. */
@@ -130,12 +106,12 @@ fun SkeletonList(modifier: Modifier = Modifier, rows: Int = 6, summary: Boolean 
     Column(modifier.fillMaxWidth().padding(horizontal = sidePadding, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (summary) Skeleton(Modifier.fillMaxWidth().height(96.dp))
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(16.dp),
+            Modifier.fillMaxWidth().clip(CardShape).background(MaterialTheme.colorScheme.surface).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             repeat(rows) { i ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Skeleton(Modifier.size(36.dp).clip(RoundedCornerShape(50)))
+                    Skeleton(Modifier.size(46.dp).clip(RoundedCornerShape(50)))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Skeleton(Modifier.fillMaxWidth(if (i % 2 == 0) 0.62f else 0.48f).height(13.dp))
                         Skeleton(Modifier.fillMaxWidth(if (i % 2 == 0) 0.4f else 0.55f).height(10.dp))
@@ -154,12 +130,12 @@ fun SkeletonForm(modifier: Modifier = Modifier, sections: Int = 3) {
         repeat(sections) { sIdx ->
             Skeleton(Modifier.width(90.dp).height(11.dp))
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(14.dp),
+                Modifier.fillMaxWidth().clip(CardShape).background(MaterialTheme.colorScheme.surface).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 repeat(if (sIdx == 0) 3 else 2) {
                     Skeleton(Modifier.width(110.dp).height(10.dp))
-                    Skeleton(Modifier.fillMaxWidth().height(48.dp))
+                    Skeleton(Modifier.fillMaxWidth().height(Dimens.Button))
                 }
             }
         }
@@ -177,7 +153,7 @@ fun SkeletonPage(modifier: Modifier = Modifier) {
         }
         Skeleton(Modifier.fillMaxWidth().height(44.dp))
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surface).padding(14.dp),
+            Modifier.fillMaxWidth().clip(CardShape).background(MaterialTheme.colorScheme.surface).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             repeat(7) { i ->
@@ -195,9 +171,7 @@ fun SkeletonPage(modifier: Modifier = Modifier) {
 @Composable
 fun EmptyState(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, message: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     Column(modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Box(Modifier.size(56.dp).clip(RoundedCornerShape(16.dp)).background(LocalTaleemColors.current.track), contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(26.dp))
-        }
+        IconTile(icon, size = 58.dp)
         Text(title, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
         Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp))
         action?.invoke()

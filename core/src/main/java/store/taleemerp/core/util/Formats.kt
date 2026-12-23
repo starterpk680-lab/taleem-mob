@@ -31,6 +31,9 @@ object Formats {
     /** "2026-12-10" → "10 Dec 2026". */
     fun date(ymd: String?): String = ymd?.let { d -> parseDate(d)?.let { fmt("d MMM yyyy").format(it.time) } } ?: ""
 
+    /** "2026-12-10" → "10 Dec", where the year is clear. */
+    fun dayMonth(ymd: String): String = parseDate(ymd)?.let { fmt("d MMM").format(it.time) } ?: ymd
+
     /** "2026-12-10" → "Thu, 10 Dec". */
     fun dayShort(ymd: String): String = parseDate(ymd)?.let { fmt("EEE, d MMM").format(it.time) } ?: ymd
 
@@ -81,12 +84,18 @@ object Formats {
         else -> if (d > 1) "Due in $d days" else "Was due ${-d} days ago"
     }
 
-    /** 3750.0 → "Rs 3,750"; keeps paisa only when present. */
+    /**
+     * 3750.0 → "Rs 3,750"; keeps paisa only when present. The space is one that never breaks, so an
+     * amount always stays on one line. Use [plain] for text that leaves the app.
+     */
     fun money(amount: Double): String {
         val nf = amounts.get()!!
         nf.maximumFractionDigits = if (amount % 1.0 == 0.0) 0 else 2
-        return "Rs " + nf.format(amount)
+        return "Rs\u00A0" + nf.format(amount)
     }
+
+    /** The same text with ordinary spaces, for messages to parents. */
+    fun plain(text: String): String = text.replace('\u00A0', ' ')
 
     fun percent(p: Double?): String = p?.let { if (it % 1.0 == 0.0) "${it.toInt()}%" else "${"%.1f".format(Locale.ENGLISH, it)}%" } ?: "—"
 

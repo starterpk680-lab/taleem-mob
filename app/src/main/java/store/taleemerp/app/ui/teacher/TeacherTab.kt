@@ -1,14 +1,13 @@
 package store.taleemerp.app.ui.teacher
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import store.taleemerp.app.ui.parent.ScreenFrame
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.TeacherPeriod
 
 /** Screens the teacher app shows itself (the rest open "coming to the app"). */
@@ -30,7 +29,7 @@ fun TeacherTab(vm: TeacherViewModel, key: String, name: String?, onOpenTab: (Str
         "classes" -> {
             LaunchedEffect(Unit) { vm.loadHome() }
             ScreenFrame(Resource(home.data?.periods, home.loading, home.error, home.savedAt, home.fromCache), vm::loadHome, empty = { it.isEmpty() }, emptyContent = {
-                store.taleemerp.app.ui.parent.NothingHere(Icons.Outlined.Schedule, "No periods today", "Your timetable periods for today appear here.")
+                store.taleemerp.app.ui.parent.NothingHere(TkIcons.Clock, "No periods today", "Your timetable periods for today appear here.")
             }) { periods: List<TeacherPeriod> ->
                 androidx.compose.material3.Text("Today's periods", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
                 store.taleemerp.app.ui.parent.InfoCard { periods.forEach { p -> androidx.compose.material3.Text(listOfNotNull(listOfNotNull(p.starts, p.ends).joinToString("–"), p.className, p.subject, p.room?.let { "Room $it" }).filter { it.isNotBlank() }.joinToString(" · ")) } }

@@ -1,6 +1,7 @@
 package store.taleemerp.core.designsystem
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -13,6 +14,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -24,222 +27,292 @@ import androidx.compose.ui.unit.sp
 import store.taleemerp.core.R
 
 /**
- * Design tokens. Colours are the TaleemERP website's own (resources/css/app.css), so the
- * app and the website look like one product: green #0b7a5c, amber accent, navy sidebar
- * #0b1324 and the same greys; dark mode uses the website's dark values.
+ * Design tokens (docs/DESIGN.md). Raw values only: screens use [MaterialTheme] and
+ * [LocalTaleemColors], which pick the light or the dark one.
+ *
+ * Colour must mean something: green is good or "tap here", gold needs attention, red is a
+ * problem, blue is information. No pastel blocks, no colour just to tell cards apart.
  */
 object Tk {
-    val Navy900 = Color(0xFF0B1324)
-    val Navy950 = Color(0xFF070C17)
-    val Green600 = Color(0xFF0B7A5C)
-    val Green700 = Color(0xFF086049)
-    val Green50 = Color(0xFFE7F3EE)
-    val Green200 = Color(0xFFB5DCCB)
-    val Green300 = Color(0xFF22C58B)
-    val Gold400 = Color(0xFFF59E0B)
-    val Cream100 = Color(0xFFF5EFD6)
-    val Bg = Color(0xFFF6F8FA)
-    val Surface = Color.White
-    val Border = Color(0xFFE3E8EF)
-    val BorderInput = Color(0xFFDCE3EB)
-    val Divider = Color(0xFFEEF2F6)
-    val Text = Color(0xFF0F172A)
-    val Text2 = Color(0xFF334155)
-    val Text3 = Color(0xFF475569)
-    val Muted = Color(0xFF5B6B80)
-    val Subtle = Color(0xFF94A3B8)
-    val Dash = Color(0xFFCBD5E1)
-    val Track = Color(0xFFEEF2F6)
-    val Red600 = Color(0xFFC2412D)
-    val Red50 = Color(0xFFFDECEA)
-    val Red200 = Color(0xFFF5C2BA)
-    val Amber700 = Color(0xFFA16207)
-    val Amber50 = Color(0xFFFDF3DC)
-    val Amber200 = Color(0xFFF1D79A)
-    val Purple700 = Color(0xFF6D28D9)
-    val Purple50 = Color(0xFFEFE9FD)
-    val Blue600 = Color(0xFF2563EB)
-    val Blue50 = Color(0xFFE7F0FB)
-    val NotifDot = Color(0xFFE85D4A)
-    val HeroGlow = Color(0xFF0F3B33)
+    val Bg = Color(0xFFF4F6FB)
+    val Card = Color(0xFFFFFFFF)
+    val Ink = Color(0xFF101B2E)
+    val Ink2 = Color(0xFF46546C)
+    val Muted = Color(0xFF5A6880)
+    val Hairline = Color(0xFFC3CCD9)
+    val Line = Color(0xFFE8ECF3)
+    val Green = Color(0xFF0B7A5C)
+    val GreenText = Color(0xFF07604A)
+    val GreenSoft = Color(0xFFDDF3EA)
+    val HeroStart = Color(0xFF0D1B2E)
+    val HeroEnd = Color(0xFF0E4A44)
+    val Tile = Color(0xFFF0F3F6)
+    val Track = Color(0xFFEDF0F6)
+    val SelectorTrack = Color(0xFFE6EAF1)
+    val SelectorThumb = Color(0xFFFFFFFF)
+    val RedText = Color(0xFFBE2B1E)
+    val AmberText = Color(0xFF8F5200)
+    val BlueText = Color(0xFF2450C8)
+    /** Only so that Material can tell an error box from a quiet one; the app draws errors on a white card. */
+    val RedSoft = Color(0xFFFFE4E1)
 
-    // Dark mode
-    val DarkBg = Color(0xFF0A101D)
-    val DarkSurface = Color(0xFF111A2B)
-    val DarkBorder = Color(0xFF1F2B44) // website dark border
-    val DarkText = Color(0xFFE5EAF2)
-    val DarkMuted = Color(0xFF93A1B6)
+    val DarkBg = Color(0xFF0B1220)
+    val DarkCard = Color(0xFF151F31)
+    val DarkInk = Color(0xFFEAF0F8)
+    val DarkInk2 = Color(0xFFB9C5D8)
+    val DarkMuted = Color(0xFF9DABC0)
+    val DarkHairline = Color(0xFF3B4A66)
+    val DarkLine = Color(0xFF233049)
+    val DarkGreen = Color(0xFF0F8867)
+    val DarkGreenText = Color(0xFF5FE0B2)
+    val DarkGreenSoft = Color(0xFF123B30)
+    val DarkHeroStart = Color(0xFF060C16)
+    val DarkHeroEnd = Color(0xFF0A332E)
+    val DarkTile = Color(0xFF1F2B41)
+    val DarkTrack = Color(0xFF202C42)
+    val DarkSelectorTrack = Color(0xFF1A2438)
+    val DarkSelectorThumb = Color(0xFF3A4966)
+    val DarkRedText = Color(0xFFFF9C90)
+    val DarkAmberText = Color(0xFFFFC766)
+    val DarkBlueText = Color(0xFF9DBBFF)
+    val DarkRedSoft = Color(0xFF43201D)
+
+    // Status dots, the same in light and dark
+    val Good = Color(0xFF16A877)
+    val Attention = Color(0xFFF0A21B)
+    val Problem = Color(0xFFE5402F)
+    val Information = Color(0xFF3D74F0)
+
+    // Solid marks (attendance letters, calendar days)
+    val MarkRed = Color(0xFFD23B2C)
+    val MarkGold = Color(0xFFF5B23B)
+    val OnMarkGold = Color(0xFF3A2600)
+
+    // The filled part of an icon
+    val FillGreen = Color(0xFF6FDDB2)
+    val FillGold = Color(0xFFFFC95C)
+    val FillRed = Color(0xFFFF9D8F)
+    val DarkFillGreen = Color(0xFF16805F)
+    val DarkFillGold = Color(0xFF94681A)
+    val DarkFillRed = Color(0xFF9A4036)
+
+    // On the dark header, the same in light and dark
+    val HeroMuted = Color(0xFFB9CFD2)
+    val HeroGreen = Color(0xFF5FE0B2)
+    val HeroRed = Color(0xFFFF9C90)
+    val Cream = Color(0xFFFFF6DF)
 }
 
-/** TaleemERP brand colours (kept for older code; the same green as the design handoff). */
-object Brand {
-    val Primary = Tk.Green600
-    val PrimaryDark = Tk.Green300
-    val Secondary = Color(0xFF4F46E5)
-    val SecondaryDark = Color(0xFF818CF8)
-    val Accent = Tk.Gold400
-    val Navy = Tk.Navy900
-    val Success = Tk.Green600
-    val Warning = Tk.Amber700
-    val Danger = Tk.Red600
-}
-
-private val Light = lightColorScheme(
-    primary = Tk.Green600,
+internal val Light = lightColorScheme(
+    primary = Tk.Green,
     onPrimary = Color.White,
-    primaryContainer = Tk.Green50,
-    onPrimaryContainer = Tk.Green700,
-    secondary = Tk.Navy900,
+    primaryContainer = Tk.GreenSoft,
+    onPrimaryContainer = Tk.GreenText,
+    secondary = Tk.Ink,
     onSecondary = Color.White,
-    secondaryContainer = Tk.Green50,
-    onSecondaryContainer = Tk.Green700,
-    tertiary = Tk.Gold400,
-    onTertiary = Tk.Navy900,
+    secondaryContainer = Tk.GreenSoft,
+    onSecondaryContainer = Tk.GreenText,
+    tertiary = Tk.BlueText,
+    onTertiary = Color.White,
     background = Tk.Bg,
-    onBackground = Tk.Text,
-    surface = Tk.Surface,
-    onSurface = Tk.Text,
-    surfaceVariant = Tk.Track,
+    onBackground = Tk.Ink,
+    surface = Tk.Card,
+    onSurface = Tk.Ink,
+    surfaceVariant = Tk.Tile,
     onSurfaceVariant = Tk.Muted,
-    surfaceContainerLowest = Tk.Surface,
-    surfaceContainerLow = Tk.Surface,
-    surfaceContainer = Tk.Surface,
-    surfaceContainerHigh = Tk.Surface,
-    surfaceContainerHighest = Tk.Surface,
-    surfaceBright = Tk.Surface,
-    outline = Tk.BorderInput,
-    outlineVariant = Tk.Border,
-    error = Tk.Red600,
+    surfaceContainerLowest = Tk.Card,
+    surfaceContainerLow = Tk.Card,
+    surfaceContainer = Tk.Card,
+    surfaceContainerHigh = Tk.Card,
+    surfaceContainerHighest = Tk.SelectorTrack,
+    surfaceBright = Tk.Card,
+    outline = Tk.Hairline,
+    outlineVariant = Tk.Hairline.copy(alpha = 0.7f),
+    error = Tk.RedText,
     onError = Color.White,
-    errorContainer = Tk.Red50,
-    onErrorContainer = Tk.Red600,
-    inverseSurface = Tk.Navy900,
+    errorContainer = Tk.RedSoft,
+    onErrorContainer = Tk.RedText,
+    surfaceTint = Tk.Card, // raised bars stay white instead of turning greenish
+    inverseSurface = Tk.HeroStart,
     inverseOnSurface = Color.White,
-    scrim = Color(0x990C1424),
+    scrim = Color(0xFF060C16),
 )
 
-private val Dark = darkColorScheme(
-    primary = Tk.Green300,
-    onPrimary = Color(0xFF0B1220),
-    primaryContainer = Color(0xFF143D2E),
-    onPrimaryContainer = Tk.Green300,
-    secondary = Tk.Green300,
-    onSecondary = Tk.Navy900,
-    secondaryContainer = Color(0xFF143D2E),
-    onSecondaryContainer = Tk.Green300,
-    tertiary = Tk.Gold400,
-    onTertiary = Tk.Navy900,
+/**
+ * In dark mode [ColorScheme.primary] is the light green for text, links and icons. Filled buttons
+ * use [TaleemColors.button], a darker green with white text.
+ */
+internal val Dark = darkColorScheme(
+    primary = Tk.DarkGreenText,
+    onPrimary = Tk.DarkBg,
+    primaryContainer = Tk.DarkGreenSoft,
+    onPrimaryContainer = Tk.DarkGreenText,
+    secondary = Tk.DarkInk,
+    onSecondary = Tk.DarkCard,
+    secondaryContainer = Tk.DarkGreenSoft,
+    onSecondaryContainer = Tk.DarkGreenText,
+    tertiary = Tk.DarkBlueText,
+    onTertiary = Tk.DarkBg,
     background = Tk.DarkBg,
-    onBackground = Tk.DarkText,
-    surface = Tk.DarkSurface,
-    onSurface = Tk.DarkText,
-    surfaceVariant = Color(0xFF18233A),
+    onBackground = Tk.DarkInk,
+    surface = Tk.DarkCard,
+    onSurface = Tk.DarkInk,
+    surfaceVariant = Tk.DarkTile,
     onSurfaceVariant = Tk.DarkMuted,
-    surfaceContainerLowest = Tk.DarkSurface,
-    surfaceContainerLow = Tk.DarkSurface,
-    surfaceContainer = Tk.DarkSurface,
-    surfaceContainerHigh = Color(0xFF15203A),
-    surfaceContainerHighest = Color(0xFF15203A),
-    surfaceBright = Color(0xFF15203A),
-    outline = Color(0x24FFFFFF),
-    outlineVariant = Tk.DarkBorder,
-    error = Color(0xFFF07A66),
-    onError = Tk.Navy900,
-    errorContainer = Color(0xFF3B1A16),
-    onErrorContainer = Color(0xFFF5C2BA),
-    inverseSurface = Tk.DarkText,
-    inverseOnSurface = Tk.Navy900,
-    scrim = Color(0xCC000000),
+    surfaceContainerLowest = Tk.DarkCard,
+    surfaceContainerLow = Tk.DarkCard,
+    surfaceContainer = Tk.DarkCard,
+    surfaceContainerHigh = Tk.DarkCard,
+    surfaceContainerHighest = Tk.DarkSelectorTrack,
+    surfaceBright = Tk.DarkTile,
+    outline = Tk.DarkHairline,
+    outlineVariant = Tk.DarkHairline.copy(alpha = 0.7f),
+    error = Tk.DarkRedText,
+    onError = Tk.DarkBg,
+    errorContainer = Tk.DarkRedSoft,
+    onErrorContainer = Tk.DarkRedText,
+    surfaceTint = Tk.DarkCard,
+    inverseSurface = Tk.DarkInk,
+    inverseOnSurface = Tk.DarkCard,
+    scrim = Color(0xFF060C16),
 )
 
-/** Extra colours Material 3 has no slot for. New fields go last (older code builds this by position). */
+/** Colours Material 3 has no slot for. */
 @Immutable
 data class TaleemColors(
+    // Coloured text
     val success: Color,
     val warning: Color,
+    val danger: Color,
+    val blue: Color,
+    // Buttons and links
+    val button: Color,
+    val onButton: Color,
+    val soft: Color,
+    val link: Color,
+    // Dark header
     val hero: Color,
-    val onHero: Color,
-    val successBg: Color = Tk.Green50,
-    val successBorder: Color = Tk.Green200,
-    val warningBg: Color = Tk.Amber50,
-    val warningBorder: Color = Tk.Amber200,
-    val danger: Color = Tk.Red600,
-    val dangerBg: Color = Tk.Red50,
-    val dangerBorder: Color = Tk.Red200,
-    val border: Color = Tk.Border,
-    val borderInput: Color = Tk.BorderInput,
-    val divider: Color = Tk.Divider,
-    val text2: Color = Tk.Text2,
-    val subtle: Color = Tk.Subtle,
-    val dash: Color = Tk.Dash,
-    val track: Color = Tk.Track,
-    val gold: Color = Tk.Gold400,
-    val cream: Color = Tk.Cream100,
-    val heroIcon: Color = Tk.Green300,
-    val purple: Color = Tk.Purple700,
-    val purpleBg: Color = Tk.Purple50,
-    val blue: Color = Tk.Blue600,
-    val blueBg: Color = Tk.Blue50,
-    val dot: Color = Tk.NotifDot,
-    val selected: Color = Tk.Navy900,
-    val onSelected: Color = Color.White,
-    val pressed: Color = Tk.Bg,
-    val dark: Boolean = false,
+    val heroEnd: Color,
+    // Lines and quiet areas
+    val border: Color,
+    val cardEdge: Color,
+    val divider: Color,
+    val dash: Color,
+    val track: Color,
+    val tile: Color,
+    val selectorTrack: Color,
+    val selectorThumb: Color,
+    val text2: Color,
+    val subtle: Color,
+    // The filled part of an icon
+    val fillGreen: Color,
+    val fillGold: Color,
+    val fillRed: Color,
+    val dark: Boolean,
+    // The same in light and dark
+    val onHero: Color = Color.White,
+    val heroMuted: Color = Tk.HeroMuted,
+    val heroIcon: Color = Tk.HeroGreen,
+    val gold: Color = Tk.FillGold,
+    val cream: Color = Tk.Cream,
+    val good: Color = Tk.Good,
+    val attention: Color = Tk.Attention,
+    val problem: Color = Tk.Problem,
+    val information: Color = Tk.Information,
 )
 
-private val LightExtra = TaleemColors(success = Tk.Green600, warning = Tk.Amber700, hero = Tk.Navy900, onHero = Color.White)
+internal val LightExtra = TaleemColors(
+    success = Tk.GreenText, warning = Tk.AmberText, danger = Tk.RedText, blue = Tk.BlueText,
+    button = Tk.Green, onButton = Color.White, soft = Tk.GreenSoft, link = Tk.GreenText,
+    hero = Tk.HeroStart, heroEnd = Tk.HeroEnd,
+    border = Tk.Line, cardEdge = Tk.Line, divider = Tk.Hairline.copy(alpha = 0.7f), dash = Tk.Hairline, track = Tk.Track, tile = Tk.Tile,
+    selectorTrack = Tk.SelectorTrack, selectorThumb = Tk.SelectorThumb, text2 = Tk.Ink2, subtle = Tk.Muted,
+    fillGreen = Tk.FillGreen, fillGold = Tk.FillGold, fillRed = Tk.FillRed, dark = false,
+)
 
-private val DarkExtra = TaleemColors(
-    success = Tk.Green300, warning = Color(0xFFE9B949), hero = Color(0xFF0A1220), onHero = Color.White,
-    successBg = Color(0xFF143D2E), successBorder = Color(0xFF1F5C44),
-    warningBg = Color(0xFF3A2C0E), warningBorder = Color(0xFF6B5216),
-    danger = Color(0xFFF07A66), dangerBg = Color(0xFF3B1A16), dangerBorder = Color(0xFF6E2C22),
-    border = Tk.DarkBorder, borderInput = Color(0x24FFFFFF), divider = Color(0x0FFFFFFF),
-    text2 = Color(0xFFCBD5E1), subtle = Color(0xFF7C8AA0), dash = Color(0x33FFFFFF), track = Color(0xFF18233A),
-    purple = Color(0xFFB79CFB), purpleBg = Color(0xFF2A2145), blue = Color(0xFF8AB4F8), blueBg = Color(0xFF16284A),
-    selected = Tk.Green600, onSelected = Color.White, pressed = Color(0xFF15203A), dark = true,
+internal val DarkExtra = TaleemColors(
+    success = Tk.DarkGreenText, warning = Tk.DarkAmberText, danger = Tk.DarkRedText, blue = Tk.DarkBlueText,
+    button = Tk.DarkGreen, onButton = Color.White, soft = Tk.DarkGreenSoft, link = Tk.DarkGreenText,
+    hero = Tk.DarkHeroStart, heroEnd = Tk.DarkHeroEnd,
+    border = Tk.DarkLine, cardEdge = Tk.DarkCard, divider = Tk.DarkHairline.copy(alpha = 0.7f), dash = Tk.DarkHairline, track = Tk.DarkTrack, tile = Tk.DarkTile,
+    selectorTrack = Tk.DarkSelectorTrack, selectorThumb = Tk.DarkSelectorThumb, text2 = Tk.DarkInk2, subtle = Tk.DarkMuted,
+    fillGreen = Tk.DarkFillGreen, fillGold = Tk.DarkFillGold, fillRed = Tk.DarkFillRed, dark = true,
 )
 
 val LocalTaleemColors = staticCompositionLocalOf { LightExtra }
 
-/** Plus Jakarta Sans (bundled, no download). Urdu falls back to the phone's own font. */
-val Jakarta = FontFamily(
-    Font(R.font.jakarta_400, FontWeight.Normal),
-    Font(R.font.jakarta_500, FontWeight.Medium),
-    Font(R.font.jakarta_600, FontWeight.SemiBold),
-    Font(R.font.jakarta_700, FontWeight.Bold),
+/** Sizes every screen shares. */
+object Dimens {
+    val Side = 16.dp
+    val Gap = 14.dp
+    val Button = 54.dp
+    val Row = 66.dp
+    val Touch = 44.dp
+    val Hairline = 0.6.dp
+}
+
+val CardShape = RoundedCornerShape(22.dp)
+val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+val InputShape = RoundedCornerShape(16.dp)
+val ButtonShape: Shape = CircleShape
+
+/** Inter (bundled, no download). Urdu falls back to the phone's own font. */
+val Inter = FontFamily(
+    Font(R.font.inter_400, FontWeight.Normal),
+    Font(R.font.inter_500, FontWeight.Medium),
+    Font(R.font.inter_600, FontWeight.SemiBold),
+    Font(R.font.inter_700, FontWeight.Bold),
 )
 
-/** Instrument Serif Italic: only for the gold accent words in hero headlines. */
+/** Instrument Serif Italic: only for the accent words in the home banner. */
 val InstrumentSerif = FontFamily(Font(R.font.instrument_serif_italic, FontWeight.Normal, FontStyle.Italic))
 
+/** Tabular numbers everywhere: money, marks and times line up and do not jump when they change. */
 private fun s(size: Float, weight: FontWeight, line: Float, spacing: Float = 0f) =
-    TextStyle(fontFamily = Jakarta, fontSize = size.sp, fontWeight = weight, lineHeight = line.sp, letterSpacing = spacing.em)
+    TextStyle(fontFamily = Inter, fontSize = size.sp, fontWeight = weight, lineHeight = line.sp, letterSpacing = spacing.em, fontFeatureSettings = "tnum")
 
-/** Type scale from the handoff, mapped onto Material slots. */
+private const val TIGHT = -0.024f
+
+/** Type scale, mapped onto Material's names. */
 val AppTypography = Typography(
-    displaySmall = s(27f, FontWeight.Bold, 29f, -0.02f), // hero headline
-    headlineLarge = s(28f, FontWeight.Bold, 34f, -0.02f), // big number (dark summary)
-    headlineMedium = s(24f, FontWeight.Bold, 30f, -0.01f), // large screen title
-    headlineSmall = s(24f, FontWeight.SemiBold, 30f), // stat value
-    titleLarge = s(18f, FontWeight.Bold, 24f), // header title
-    titleMedium = s(15f, FontWeight.SemiBold, 20f), // card title, names
-    titleSmall = s(14f, FontWeight.SemiBold, 19f),
-    bodyLarge = s(15f, FontWeight.Medium, 21f), // inputs
-    bodyMedium = s(14f, FontWeight.Medium, 20f), // row titles
-    bodySmall = s(12.5f, FontWeight.Normal, 17f), // captions, subtitles
-    labelLarge = s(15f, FontWeight.SemiBold, 20f), // buttons
-    labelMedium = s(13f, FontWeight.SemiBold, 17f), // chips, links
-    labelSmall = s(11.5f, FontWeight.SemiBold, 15f), // badges, tile labels
+    displaySmall = s(22f, FontWeight.Bold, 27f, TIGHT), // home banner
+    headlineLarge = s(34f, FontWeight.Bold, 38f, TIGHT), // large title of a screen
+    headlineMedium = s(26f, FontWeight.Bold, 31f, TIGHT), // big amount, title of a form
+    headlineSmall = s(24f, FontWeight.Bold, 29f, TIGHT), // number in a card
+    titleLarge = s(18f, FontWeight.Bold, 23f, TIGHT), // section title
+    titleMedium = s(15.5f, FontWeight.SemiBold, 21f), // row title
+    titleSmall = s(15f, FontWeight.SemiBold, 20f),
+    bodyLarge = s(15f, FontWeight.Normal, 21.5f), // body
+    bodyMedium = s(15f, FontWeight.Normal, 21.5f), // body
+    bodySmall = s(13.5f, FontWeight.Normal, 18.5f), // small text
+    labelLarge = s(16f, FontWeight.SemiBold, 21f), // buttons
+    labelMedium = s(14f, FontWeight.SemiBold, 19f), // chips, links
+    labelSmall = s(12.5f, FontWeight.Medium, 16.5f), // counters, times
 )
+
+/** Labels under the bottom tabs. */
+val TabLabel = s(11.5f, FontWeight.SemiBold, 14f)
+
+/** Text that is typed in. */
+val InputText = s(16f, FontWeight.Normal, 22f)
 
 val AppShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp), // small icon buttons
-    small = RoundedCornerShape(12.dp), // inputs, search field
-    medium = RoundedCornerShape(13.dp), // buttons, segment tiles
-    large = RoundedCornerShape(16.dp), // cards, quick tiles
-    extraLarge = RoundedCornerShape(20.dp), // hero, bottom sheets
+    extraSmall = RoundedCornerShape(14.dp), // menus, plain text fields
+    small = RoundedCornerShape(16.dp), // inputs, notes inside a card
+    medium = RoundedCornerShape(18.dp),
+    large = CardShape,
+    extraLarge = RoundedCornerShape(28.dp), // sheets, dialogs
 )
+
+/**
+ * Titles are large already. With very large phone text they grow only a little more, so a word such
+ * as "Certificates" never breaks in two on a small phone. Everything else grows as the person asked.
+ */
+@Composable
+fun TextStyle.titleScaled(most: Float = 1.2f): TextStyle {
+    val scale = LocalDensity.current.fontScale
+    return if (scale <= most) this else copy(fontSize = fontSize * (most / scale), lineHeight = lineHeight * (most / scale))
+}
 
 enum class ThemeMode { System, Light, Dark }
 

@@ -2,12 +2,6 @@ package store.taleemerp.app
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Alignment
@@ -24,6 +18,7 @@ import org.robolectric.annotation.GraphicsMode
 import store.taleemerp.app.ui.home.TabSpec
 import store.taleemerp.app.ui.home.TaleemTabBar
 import store.taleemerp.core.designsystem.TaleemTheme
+import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.ThemeMode
 
 /** The bottom menu alone: light, dark, and the largest phone text on a small phone. */
@@ -35,11 +30,11 @@ class TabBarScreenshotTest {
     val compose = createComposeRule()
 
     private val parentTabs = listOf(
-        TabSpec("home", "Home", Icons.Outlined.Home, 0),
-        TabSpec("homework", "Homework", Icons.AutoMirrored.Outlined.MenuBook, 2),
-        TabSpec("attendance", "Attendance", Icons.Outlined.CalendarMonth, 0),
-        TabSpec("fees", "Fees", Icons.Outlined.Payments, 0),
-        TabSpec("__more", "More", Icons.Outlined.GridView, 1),
+        TabSpec("home", "Home", TkIcons.Home, 0),
+        TabSpec("homework", "Homework", TkIcons.Book, 2),
+        TabSpec("attendance", "Attendance", TkIcons.Attendance, 0),
+        TabSpec("fees", "Fees", TkIcons.Wallet, 0),
+        TabSpec("__more", "More", TkIcons.Grid, 1),
     )
 
     private fun shot(name: String, selected: String, dark: Boolean = false, fontScale: Float = 1f) {
