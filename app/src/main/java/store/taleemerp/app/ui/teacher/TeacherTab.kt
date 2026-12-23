@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import store.taleemerp.app.ui.home.LocalOpenable
 import store.taleemerp.app.ui.motion.OpenOver
 import store.taleemerp.app.ui.parent.ScreenFrame
 import store.taleemerp.core.data.Resource
@@ -53,12 +54,13 @@ fun TeacherTab(vm: TeacherViewModel, key: String, name: String?, onOpenTab: (Str
             // One register only: open it straight away.
             LaunchedEffect(registers.size, section) { if (section == null && registers.size == 1) vm.openRegister(registers.first().sectionId) }
             val register: @Composable (OpenRegister, Boolean) -> Unit = { r, fromList ->
-                RegisterScreen(r.sheet, r.marks, r.reason, r.save, notice, fromList, { vm.openRegister(null) }, { vm.openRegister(r.section) }, vm::mark, vm::markRestPresent, { vm.reason.value = it }, vm::saveAttendance)
+                RegisterScreen(r.sheet, r.marks, r.reason, r.save, notice, fromList, { vm.openRegister(null) }, { vm.openRegister(r.section) }, vm::mark, vm::markRestPresent, { vm.reason.value = it }, vm::saveAttendance, label = registers.firstOrNull { it.sectionId == r.section }?.label)
             }
+            val staff: (() -> Unit)? = if (LocalOpenable.current?.contains("staff-attendance") == true) ({ onOpenTab("staff-attendance") }) else null
             val open = section?.let { OpenRegister(it, reg, marks, reason, save) }
             // The only register is the tab itself; one of several slides over the list of classes.
             if (open != null && registers.size == 1) register(open, false)
-            else OpenOver(open, onBack = { vm.openRegister(null) }, Modifier.fillMaxSize(), name = "register", under = { RegisterPicker(home, vm::loadHome, vm::openRegister) }) { register(it, registers.size > 1) }
+            else OpenOver(open, onBack = { vm.openRegister(null) }, Modifier.fillMaxSize(), name = "register", under = { RegisterPicker(home, vm::loadHome, staff, vm::openRegister) }) { register(it, registers.size > 1) }
         }
         "diary" -> {
             val list by vm.diary.collectAsStateWithLifecycle()

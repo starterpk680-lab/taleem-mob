@@ -49,6 +49,9 @@ object Formats {
 
     fun today(): String = fmt("yyyy-MM-dd").format(Calendar.getInstance(tz).time)
 
+    /** "2026-02" → "2026-02-28". */
+    fun monthEnd(ym: String): String = addDays(shiftMonth(ym, 1) + "-01", -1)
+
     /** Minutes since midnight in Pakistan time (e.g. 9:15 → 555). */
     fun minutesNow(): Int = Calendar.getInstance(tz).let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
 
@@ -135,6 +138,12 @@ object Formats {
             base - offset
         }.getOrNull()
     }
+
+    /** Server time to the clock in Pakistan: "9:41 am". */
+    fun time(iso: String): String? = isoMillis(iso)?.let { fmt("h:mm a").format(it).lowercase(Locale.ENGLISH) }
+
+    /** The day (2026-12-24) in Pakistan at this moment. */
+    fun dayOf(millis: Long): String = fmt("yyyy-MM-dd").format(millis)
 
     /** "Updated 5 min ago" style text for saved data. */
     fun ago(millis: Long?, now: Long = System.currentTimeMillis()): String {

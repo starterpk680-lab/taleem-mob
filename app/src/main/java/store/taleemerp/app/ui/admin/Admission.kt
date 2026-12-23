@@ -65,6 +65,7 @@ import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.ticking
 import store.taleemerp.core.network.AdmissionForm
 import store.taleemerp.core.network.AdmittedStudent
+import store.taleemerp.core.util.Formats
 
 /** One fee of the new student (filled from the class fee structure; can be changed). */
 data class FeeLine(val headId: Long, val name: String, val monthly: Boolean, val charge: Boolean, val amount: String)
@@ -284,7 +285,7 @@ private fun FieldError(text: String) = Text(text, color = MaterialTheme.colorSch
 @Composable
 private fun OptionalDate(label: String, value: String, error: String?, onPick: (String) -> Unit) {
     if (value.isBlank()) {
-        SoftButton(onClick = { onPick(java.time.LocalDate.now().minusYears(5).toString()) }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Add $label (optional)") }
+        SoftButton(onClick = { onPick(Formats.shiftMonth(Formats.thisMonth(), -60) + "-01") }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Add $label (optional)") }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { DateButton(label, value, onPick) }

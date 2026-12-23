@@ -15,6 +15,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -94,6 +98,45 @@ fun AbovePageBottom(content: @Composable () -> Unit) {
     val room = LocalPageBottom.current
     // As an inset, so a keyboard that comes up does not add to it.
     Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets(bottom = room))) { CompositionLocalProvider(LocalPageBottom provides 0.dp, content = content) }
+}
+
+/**
+ * A page with [bar] at its end ("Save"): the bar stands above the floating tab bar, or above the
+ * keyboard. Without a bar the page itself reaches the end of the screen.
+ */
+@Composable
+fun PageWithBar(bar: (@Composable RowScope.() -> Unit)?, modifier: Modifier = Modifier, page: @Composable () -> Unit) {
+    val room = LocalPageBottom.current
+    Column(modifier.fillMaxSize().then(if (bar != null) Modifier.windowInsetsPadding(WindowInsets(bottom = room)) else Modifier).imePadding()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) { CompositionLocalProvider(LocalPageBottom provides if (bar != null) 0.dp else room, content = page) }
+        if (bar != null) StickyBar(content = bar)
+    }
+}
+
+/**
+ * A page to fill in: the title always small in the bar, the fields below it, the button at the end
+ * ([bar]). A form is short, so all of it is built at once.
+ */
+@Composable
+fun FormPage(
+    title: String,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = LocalGoBack.current,
+    action: (@Composable () -> Unit)? = null,
+    bar: (@Composable RowScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) = PageWithBar(bar, modifier.background(MaterialTheme.colorScheme.background)) {
+    Column(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).height(TopBarHeight)) {
+            BarInside(title, dark = false, onBack, action)
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                Modifier.widthIn(max = PageWidth + Dimens.Side * 2).fillMaxWidth().padding(start = Dimens.Side, end = Dimens.Side, bottom = Dimens.Side + LocalPageBottom.current),
+                verticalArrangement = Arrangement.spacedBy(Dimens.Gap), content = content,
+            )
+        }
+    }
 }
 
 /**
@@ -240,29 +283,33 @@ private fun TopBar(
         Modifier.fillMaxWidth().frosted(backdrop, tint, RectangleShape, solidity) { there.value }
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).height(TopBarHeight),
     ) {
-        // On a tablet as wide as the content below it.
-        val inside = Modifier.align(Alignment.Center).widthIn(max = PageWidth + Dimens.Side * 2).fillMaxSize().padding(horizontal = Dimens.Side)
         if (bar != null) TextScaleAtMost(1.3f) {
-            Row(inside, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), content = bar)
-        } else Box(inside) {
-            if (onBack != null) BarButton(TkIcons.Back, "Back", onBack, dark, Modifier.align(Alignment.CenterStart))
-            TextScaleAtMost(1.3f) {
-                Text(
-                    title,
-                    Modifier.align(Alignment.Center).padding(horizontal = 56.dp).then(
-                        if (dark) Modifier.semantics { heading() }
-                        // The large title is read already.
-                        else Modifier.graphicsLayer { alpha = there.value; translationY = 8.dp.toPx() * (1f - there.value) }.clearAndSetSemantics { },
-                    ),
-                    color = if (dark) Color.White else MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
-                    textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (action != null) Box(Modifier.align(Alignment.CenterEnd)) { action() }
-        }
+            Row(barWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), content = bar)
+        } else BarInside(title, dark, onBack, action, if (dark) null else ({ there.value }))
         if (!dark) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(Dimens.Hairline).graphicsLayer { alpha = there.value }.background(line))
     }
+}
+
+/** On a tablet as wide as the content below it. */
+private fun BoxScope.barWidth() = Modifier.align(Alignment.Center).widthIn(max = PageWidth + Dimens.Side * 2).fillMaxSize().padding(horizontal = Dimens.Side)
+
+/** Back button, small title in the middle, button on the right. [share]: how much of the title is there; its large copy is read already. */
+@Composable
+private fun BoxScope.BarInside(title: String, dark: Boolean, onBack: (() -> Unit)?, action: (@Composable () -> Unit)?, share: (() -> Float)? = null) = Box(barWidth()) {
+    if (onBack != null) BarButton(TkIcons.Back, "Back", onBack, dark, Modifier.align(Alignment.CenterStart))
+    TextScaleAtMost(1.3f) {
+        Text(
+            title,
+            Modifier.align(Alignment.Center).padding(horizontal = 56.dp).then(
+                if (share == null) Modifier.semantics { heading() }
+                else Modifier.graphicsLayer { alpha = share(); translationY = 8.dp.toPx() * (1f - share()) }.clearAndSetSemantics { },
+            ),
+            color = if (dark) Color.White else MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
+            textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+    }
+    if (action != null) Box(Modifier.align(Alignment.CenterEnd)) { action() }
 }
 
 /** Round button in a top bar, 44 dp: white on a light page, see-through white on a dark header. */

@@ -101,26 +101,26 @@ class ListScreenshotTest {
 
     @Test fun staffDay() = shot("L11_staff_attendance") {
         val rows = (1..12).map { StaffDay(it.toLong(), name(it), designation = if (it % 3 == 0) null else "Teacher", isTeacher = it % 2 == 0, status = listOf("present", "absent", "late", "half_day", "leave")[it % 5], checkIn = if (it % 2 == 0) "07:5${it % 10}" else null) }
-        StaffAttendanceScreen(StaffDayState(date = "2026-12-12", page = StaffAttendancePage("2026-12-12", "2026-12-12", true, rows, marked = true, canMark = true), rows = rows.associateBy { it.id }, message = "Attendance saved."), {}, { _, _ -> }, {}, {}, {}, {})
+        StaffAttendanceScreen(StaffDayState(date = "2026-12-12", page = StaffAttendancePage("2026-12-12", "2026-12-12", true, rows, marked = true, canMark = true), rows = rows.associateBy { it.id }, message = "Attendance saved."), {}, { _, _ -> }, {}, {}, {})
     }
 
     @Test fun feesBoard() = shot("L12_fees_board") {
         FeesBoardScreen(
             Resource(FeesBoard(FeesSummary(48500.0, 1235000.0, 386750.0), (1..6).map { TodayReceipt("RCP-22%02d".format(it), name(it), 2500.0 * it, "Cash") }, (1..4).map { OverdueFamily(it.toLong(), name(it), "ADM-$it", "Class $it B", 5000.0 * it, "2026-10-10", 2, "Imran Khan", "0333-444556$it") })),
-            "Al-Noor Public School", {}, listOf("collect" to "Collect fee", "receipts" to "Receipts"), {}, {},
+            "Al-Noor Public School", {}, listOf("collect" to "Collect", "receipts" to "Receipts"), {}, {},
         )
     }
 
     private val receipts = (1..13).map { PaymentRow(it.toLong(), "RCP-%06d".format(it), "RCP-%06d".format(it), "2026-12-12", 1250.5 * it, 0.0, "Cash", status = if (it == 3) "reversed" else "valid", reverseReason = if (it == 3) "Wrong student" else null, student = PaymentStudent(it.toLong(), name(it))) }
     private val receiptsPage = ReceiptsState(page = PaymentsPage(WebPage(receipts, 1, 3, 90), PaymentTotals(72000.0, 500.0, 13), ReverseCan(true)), rows = receipts)
-    @Test fun receipts() = shot("L13_receipts") { ReceiptsScreen(receiptsPage, noFees, {}) }
-    @Test fun receiptsDark() = shot("L14_receipts_dark", dark = true) { ReceiptsScreen(receiptsPage, noFees, {}) }
-    @Test fun receiptsOne() = shot("L15_receipts_one_row") { ReceiptsScreen(receiptsPage.copy(page = receiptsPage.page!!.copy(items = WebPage(receipts.take(1))), rows = receipts.take(1)), noFees, {}) }
-    @Test fun receiptsNone() = shot("L16_receipts_none") { ReceiptsScreen(ReceiptsState(page = PaymentsPage()), noFees, {}) }
+    @Test fun receipts() = shot("L13_receipts") { ReceiptsScreen(receiptsPage, noFees) }
+    @Test fun receiptsDark() = shot("L14_receipts_dark", dark = true) { ReceiptsScreen(receiptsPage, noFees) }
+    @Test fun receiptsOne() = shot("L15_receipts_one_row") { ReceiptsScreen(receiptsPage.copy(page = receiptsPage.page!!.copy(items = WebPage(receipts.take(1))), rows = receipts.take(1)), noFees) }
+    @Test fun receiptsNone() = shot("L16_receipts_none") { ReceiptsScreen(ReceiptsState(page = PaymentsPage()), noFees) }
 
     @Test fun expenses() = shot("L17_expenses") {
         val rows = (1..9).map { ExpenseRow(it.toLong(), "2026-12-%02d".format(it), 900.0 * it, listOf("Stationery", "Electricity", "Transport")[it % 3], "Shop $it", "Cash", description = if (it % 2 == 0) "Bill for the month" else null, status = listOf("approved", "pending", "rejected")[it % 3], by = "Sana Riaz") }
-        ExpensesScreen(ExpensesState(page = ExpensesPage(WebPage(rows, 1, 2, 40), ExpenseTotals(15000.0, 8200.0), listOf(CategoryTotal("Stationery", 1500.0)), can = ExpenseCan(create = true, approve = true)), rows = rows), noFees, {})
+        ExpensesScreen(ExpensesState(page = ExpensesPage(WebPage(rows, 1, 2, 40), ExpenseTotals(15000.0, 8200.0), listOf(CategoryTotal("Transport", 9000.0), CategoryTotal("Stationery", 6000.0)), can = ExpenseCan(create = true, approve = true)), rows = rows), noFees)
     }
 
     @Test fun findStudent() = shot("L18_find_student") {

@@ -371,6 +371,20 @@ class ScreenshotTest {
         teacherFrame("attendance") { Pushed { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}) } }
     }
 
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun register_picker() = shot("21b_attendance") {
+        adminFrame("attendance") { Pushed { store.taleemerp.app.ui.teacher.RegisterPicker(Resource(tHome), {}, {}) {} } }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-night-xhdpi")
+    fun register_picker_dark_largestText() = shot("21c_attendance_dark_text_200", dark = true, fontScale = 2f) {
+        adminFrame("attendance") { Pushed { store.taleemerp.app.ui.teacher.RegisterPicker(Resource(tHome), {}, {}) {} } }
+    }
+
+    /** The most common width: the name keeps its room, so the picture goes. */
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun teacher_register_360() = shot("21d_register_360") { RegisterPicture(store.taleemerp.app.ui.teacher.SaveState()) }
+
     @Composable
     private fun RegisterPicture(save: store.taleemerp.app.ui.teacher.SaveState) =
         teacherFrame("attendance") { Pushed { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", save, null, true, {}, {}, { _, _ -> }, {}, {}, {}) } }
@@ -548,9 +562,17 @@ class ScreenshotTest {
                 dash.fees,
                 listOf(store.taleemerp.core.network.TodayReceipt("RCP-2201", "Ahmed Raza", 5000.0, "Cash"), store.taleemerp.core.network.TodayReceipt("RCP-2202", "Sara Ali, Hamza Ali", 9500.0, "Bank transfer")),
                 listOf(store.taleemerp.core.network.OverdueFamily(3, "Bilal Khan", "ADM-0044", "Class 5 B", 15000.0, "2026-10-10", 3, "Imran Khan", "0333-4445566")),
-            )), "Al-Noor Public School", {})
+            )), "Al-Noor Public School", {}, listOf("collect" to "Collect", "receipts" to "Receipts", "expenses" to "Expenses", "reports" to "Reports"), {}, {}, Resource(sixMonths))
         }
     }
+
+    private val sixMonths = listOf(980000.0, 1040000.0, 1115000.0, 1090000.0, 1180000.0, 1235000.0).mapIndexed { i, a -> store.taleemerp.core.designsystem.MonthAmount("2026-%02d".format(7 + i), a) }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
+    fun admin_fees_dark() = shot("34d_fees_board_dark", dark = true) { FeesBoardPicture() }
+
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun admin_fees_tablet() = shot("34e_fees_board_tablet") { FeesBoardPicture() }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun admin_fees() = shot("34_fees_board") { FeesBoardPicture() }
@@ -789,10 +811,34 @@ class ScreenshotTest {
         can = store.taleemerp.core.network.CollectCan(discount = true),
     )
 
-    @Test @Config(qualifiers = "w360dp-h1200dp-xhdpi")
+    /** One child, cash: what the office sees most of the day. */
+    @Composable
+    private fun CollectPicture(change: (store.taleemerp.app.ui.admin.CollectState) -> store.taleemerp.app.ui.admin.CollectState = { it }) = store.taleemerp.app.ui.admin.CollectFeeScreen(
+        change(store.taleemerp.app.ui.admin.CollectState(studentId = 1, page = family.copy(family = family.family.take(1), can = store.taleemerp.core.network.CollectCan()), direct = true, paidOn = "2026-12-12", lines = mapOf(11L to store.taleemerp.app.ui.admin.LineInput("3000")))),
+        noFeeActions, {}, {}, "Al-Noor Public School",
+    )
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun fees_collect_one() = shot("80a_collect_one_child") { Pushed { CollectPicture() } }
+
+    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
+    fun fees_collect_one_smallPhone() = shot("80b_collect_small_phone") { Pushed { CollectPicture() } }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun fees_collect_largestText() = shot("80c_collect_text_200", fontScale = 2f) { Pushed { CollectPicture() } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
+    fun fees_collect_dark_noAnswer() = shot("80d_collect_no_answer_dark", dark = true) {
+        Pushed { CollectPicture { it.copy(error = "No internet connection. Check your mobile data or Wi-Fi and try again. We can't tell whether the payment arrived. Send it again as it is: the school counts it only once.") } }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun fees_collect_sending() = shot("80e_collect_sending") { Pushed { CollectPicture { it.copy(busy = true) } } }
+
+    @Test @Config(qualifiers = "w360dp-h1400dp-xhdpi")
     fun fees_collect() = shot("80_collect_fee") {
         store.taleemerp.app.ui.admin.CollectFeeScreen(
-            store.taleemerp.app.ui.admin.CollectState(studentId = 1, page = family, method = "jazzcash", paidOn = "2026-12-12",
+            store.taleemerp.app.ui.admin.CollectState(studentId = 1, page = family, direct = true, method = "jazzcash", paidOn = "2026-12-12",
                 lines = mapOf(11L to store.taleemerp.app.ui.admin.LineInput("3000"), 12L to store.taleemerp.app.ui.admin.LineInput("1700")),
                 errors = mapOf("reference" to "Enter the transaction ID / cheque number.")),
             noFeeActions, {}, {},
@@ -802,10 +848,26 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
     fun fees_received() = shot("81_fee_received") {
         store.taleemerp.app.ui.admin.CollectFeeScreen(
-            store.taleemerp.app.ui.admin.CollectState(done = store.taleemerp.core.network.CollectedReceipt("RCP-000412", 4700.0, 0.0, 1, "Ahmed Raza", "2026-12-12", 0.0, "https://x/receipt.pdf"), doneStudentId = 1),
+            store.taleemerp.app.ui.admin.CollectState(done = store.taleemerp.core.network.CollectedReceipt("RCP-000412", 4700.0, 0.0, 1, "Ahmed Raza", "2026-12-12", 0.0, "https://x/receipt.pdf"), doneStudentId = 1, doneMethod = "Cash"),
             noFeeActions, {}, {},
         )
     }
+
+    @Test @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun fees_received_smallPhone_largestText() = shot("81b_fee_received_text_200", fontScale = 2f) {
+        store.taleemerp.app.ui.admin.CollectFeeScreen(
+            store.taleemerp.app.ui.admin.CollectState(done = store.taleemerp.core.network.CollectedReceipt("RCP-000412", 1235000.0, 0.0, 1, "Ahmed Raza", "2026-12-12", 3000.0, "https://x/receipt.pdf"), doneStudentId = 1, doneMethod = "JazzCash"),
+            noFeeActions, {}, {},
+        )
+    }
+
+    private val receipt = store.taleemerp.app.ui.admin.ReceiptView("RCP-000412", "Ahmed Raza", "ADM-0101", 4700.0, 300.0, "JazzCash", "77120", "2026-12-12", "Sana Riaz", balance = 3000.0, pdfUrl = "https://x/receipt.pdf")
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun receipt_page() = shot("82b_receipt") { Pushed { store.taleemerp.app.ui.admin.ReceiptPage(receipt, "Al-Noor Public School", noFeeActions, onRemind = {}) } }
+
+    @Test @Config(qualifiers = "w360dp-h900dp-night-xhdpi")
+    fun receipt_page_reversed_dark() = shot("82c_receipt_reversed_dark", dark = true) { Pushed { store.taleemerp.app.ui.admin.ReceiptPage(receipt.copy(reversed = true, reverseReason = "Wrong student", balance = null), "Al-Noor Public School", noFeeActions) } }
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
     fun fees_receipts() = shot("82_receipts") {
@@ -816,7 +878,7 @@ class ScreenshotTest {
         )
         store.taleemerp.app.ui.admin.ReceiptsScreen(
             store.taleemerp.app.ui.admin.ReceiptsState(page = store.taleemerp.core.network.PaymentsPage(store.taleemerp.core.network.WebPage(rows), store.taleemerp.core.network.PaymentTotals(7200.0, 0.0, 2), store.taleemerp.core.network.ReverseCan(true)), rows = rows),
-            noFeeActions, {},
+            noFeeActions,
         )
     }
 
@@ -832,7 +894,7 @@ class ScreenshotTest {
                 listOf(store.taleemerp.core.network.CategoryTotal("Stationery", 1500.0)),
                 can = store.taleemerp.core.network.ExpenseCan(create = true, approve = true),
             ), rows = rows),
-            noFeeActions, {},
+            noFeeActions,
         )
     }
 
@@ -847,7 +909,7 @@ class ScreenshotTest {
         val page = store.taleemerp.core.network.StaffAttendancePage("2026-12-12", "2026-12-12", true, staff, mapOf("present" to "Present"), marked = true, canMark = true)
         store.taleemerp.app.ui.admin.StaffAttendanceScreen(
             store.taleemerp.app.ui.admin.StaffDayState(date = "2026-12-12", page = page, rows = staff.associateBy { it.id }),
-            {}, { _, _ -> }, {}, {}, {}, {},
+            {}, { _, _ -> }, {}, {}, {},
         )
     }
 
@@ -877,7 +939,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
     fun loading_receipts() = shot("87_loading_receipts") {
-        store.taleemerp.app.ui.admin.ReceiptsScreen(store.taleemerp.app.ui.admin.ReceiptsState(loading = true), noFeeActions, {})
+        store.taleemerp.app.ui.admin.ReceiptsScreen(store.taleemerp.app.ui.admin.ReceiptsState(loading = true), noFeeActions)
     }
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")

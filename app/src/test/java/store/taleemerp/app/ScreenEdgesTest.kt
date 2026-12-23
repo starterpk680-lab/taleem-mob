@@ -104,7 +104,7 @@ class ScreenEdgesTest {
 
     @Composable
     private fun Shell(selected: String, body: @Composable () -> Unit) =
-        ShellFrame(items, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> body() }
+        ShellFrame(items, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, edgeToEdge = { it == "attendance" }) { _, _ -> body() }
 
     private val roster = RegisterSheet("2026-12-23", section = IdLabel(1, "Class 1 A"), students = (1..5).map { RosterStudent(it.toLong(), "Student $it", it, "Father $it") }, canMark = true)
 
@@ -131,7 +131,7 @@ class ScreenEdgesTest {
         assertTrue("$gap between Save and the tabs", gap in 8.dp..24.dp)
         // The capsule floats 12 dp above them; a tab starts 5 dp inside it.
         assertTrue("the tabs float above the phone's buttons", screen.bottom - tab("Home").bottom - bottom in 16.dp..18.dp)
-        assertTrue("the title is below the status bar", compose.onNodeWithText("Take attendance").getUnclippedBoundsInRoot().top >= 30.dp)
+        assertTrue("the title is below the status bar", compose.onNodeWithText("Class 1 A").getUnclippedBoundsInRoot().top >= 30.dp)
     }
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")

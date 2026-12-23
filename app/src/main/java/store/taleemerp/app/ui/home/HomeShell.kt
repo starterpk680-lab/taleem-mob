@@ -147,7 +147,6 @@ fun HomeShell(
             ?: listOf(NavItem("home", "Home", 1, ""), NavItem("profile", "Profile", 1, ""))
     }
     val openable = remember(items) { items.map { it.key }.toSet() }
-    val isAdmin = me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } == store.taleemerp.app.navigation.Layout.Admin
     val actions = remember(me, items) { me?.let { RoleNav.quickActions(it.user.userType, it.user.isOwner, it.permissions, items) } ?: emptyList() }
     if (items.none { it.key == selected }) selected = "home"
     // Website pages open in the browser, already signed in; everything else is an app screen.
@@ -218,7 +217,7 @@ fun HomeShell(
         userName = me?.user?.name,
         userRole = me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) },
         actions = actions,
-        edgeToEdge = { key -> key == "students" || (key == "home" && isAdmin) },
+        edgeToEdge = { key -> me?.let { drawsItsOwnTop(key, RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions)) } == true },
         topShown = waiting.isNotEmpty() || upd.showsCard,
         top = {
             store.taleemerp.app.outbox.OutboxStrip(waiting, online) { outboxOpen = true }
@@ -261,6 +260,13 @@ fun HomeShell(
         )
     }
     }
+}
+
+/** Screens with a large title or a dark header: they draw behind the phone's clock themselves. All others start below it. */
+fun drawsItsOwnTop(key: String, layout: store.taleemerp.app.navigation.Layout): Boolean = when (hostFor(key, layout)) {
+    ScreenHost.Admin -> key in setOf("home", "students", "attendance", "staff-attendance", "fees", "collect", "receipts", "expenses")
+    ScreenHost.Teacher -> key == "attendance"
+    else -> false
 }
 
 /** Which part of the app draws a menu item's screen. */

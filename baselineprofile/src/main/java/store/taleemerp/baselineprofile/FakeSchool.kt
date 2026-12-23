@@ -34,8 +34,12 @@ class FakeSchool {
             path == "admin/students" -> json(students(url.queryParameter("page")?.toIntOrNull() ?: 1))
             path.matches(Regex("admin/students/\\d+")) -> json(student(path.substringAfterLast('/').toInt()))
             path == "teacher/home" -> json(REGISTERS)
+            path.matches(Regex("teacher/attendance/\\d+")) -> json(REGISTER)
+            path == "admin/reports/fee-collection" -> json(MONTHS)
+            path == "admin/fees/payments" -> json(PAYMENTS)
             path == "admin/fees" -> json(FEES)
             path == "admin/fees/collect/search" -> json("""{"students":[${(1..8).joinToString(",") { """{"id":$it,"name":"${name(it)}","admission_no":"${admission(it)}","class":"Class 5 A","balance":2500}""" }}]}""")
+            path == "admin/fees/collect" && request.method == "POST" -> json("""{"message":"Payment received","receipt":{"group":"RCP-000900","amount":2500,"student_id":3,"student":"Student 3","paid_on":"2026-12-23","balance":0,"pdf_url":"http://127.0.0.1:$PORT/receipt.pdf"}}""").setResponseCode(201).setBodyDelay(700, java.util.concurrent.TimeUnit.MILLISECONDS)
             path == "admin/fees/collect" -> json(collect(url.queryParameter("student")?.toIntOrNull()))
             path == "admin/expenses" -> json("""{"items":{"data":[{"id":1,"spent_on":"2026-12-22","amount":4500,"category":"Electricity","payee":"K-Electric","status":"pending","by":"Test Clerk"}],"current_page":1,"last_page":1,"total":1},"totals":{"approved":0,"pending":4500},"approval":true,"can":{"create":true,"approve":true}}""")
             path == "notifications" -> json("""{"data":[],"unread":0}""")
@@ -79,6 +83,14 @@ class FakeSchool {
             "can":{"students":true,"staff":true,"attendance":true,"mark_attendance":true,"fees":true,"notices":true,"post_notice":true}}"""
 
         private val REGISTERS = """{"date":"2026-12-23","registers":[${(1..12).joinToString(",") { """{"section_id":$it,"label":"Class $it A","strength":34}""" }}],"can":{"attendance":true}}"""
+
+        private val REGISTER = """{"date":"2026-12-23","working_day":true,"section":{"id":1,"label":"Class 1 A"},"can_mark":true,"allow_late":true,
+            "students":[${(1..34).joinToString(",") { """{"id":$it,"name":"Student $it","roll_no":$it,"father_name":"Father $it"}""" }}]}"""
+
+        private val MONTHS = """{"report":{"key":"fee-collection","title":"Fee collection"},"result":{"columns":[],"rows":[${listOf("Jul" to 980000, "Aug" to 1040000, "Sep" to 1115000, "Oct" to 1090000, "Nov" to 1180000, "Dec" to 1250000).joinToString(",") { """{"period":"${it.first} 2026","receipts":300,"amount":${it.second}}""" }}]}}"""
+
+        private val PAYMENTS = """{"items":{"data":[${(1..30).joinToString(",") { """{"id":$it,"receipt_no":"RCP-$it","receipt_group":"RCP-$it","paid_on":"2026-12-23","amount":3500,"discount":0,"method":"Cash","status":"valid","student":{"id":$it,"name":"Student $it","admission_no":"ADM-$it"},"by":"Test Clerk"}""" }}],"current_page":1,"last_page":1,"total":30},
+            "totals":{"amount":105000,"discount":0,"count":30},"can":{"reverse":true}}"""
 
         private val FEES = """{"summary":{"today":48500,"month":1250000,"outstanding":380000,"overdueStudents":64},
             "today":[${(1..12).joinToString(",") { """{"receipt_no":"RCP-$it","student":"Student $it","amount":3500,"method":"Cash","at":"2026-12-23T09:00:00+05:00"}""" }}],

@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -202,6 +203,70 @@ class PartsTest {
         assertEquals(1, closed)
     }
 
+    /* ------------------------------------------------------------ Slide to receive */
+
+    private fun slide(far: Float) = compose.onNodeWithContentDescription("Slide to receive").performTouchInput { down(Offset(30f, centerY)); repeat(10) { moveBy(Offset(width * far / 10, 0f)) }; up() }
+
+    @Test
+    fun one_slide_asks_once_and_the_control_stays_locked_until_the_answer() {
+        var asked = 0
+        var sending by mutableStateOf(false)
+        show { SlideToConfirm("Slide to receive", { asked++; sending = true }, sending, reader = false) }
+        compose.onNodeWithContentDescription("Slide to receive").performClick()
+        compose.waitForIdle()
+        assertEquals("a tap only shows what to do", 0, asked)
+        slide(0.5f)
+        compose.waitForIdle()
+        assertEquals("half way was not meant", 0, asked)
+        slide(1f)
+        repeat(4) { slide(1f) }
+        compose.waitForIdle()
+        assertEquals("while it is sent nothing can be sent again", 1, asked)
+        sending = false // it was refused
+        compose.waitForIdle()
+        slide(1f)
+        compose.waitForIdle()
+        assertEquals("back at the start: it can be tried again", 2, asked)
+    }
+
+    @Test
+    fun a_slide_that_sends_nothing_comes_back() {
+        var asked = 0
+        show { SlideToConfirm("Slide to receive", { asked++ }, sending = false, reader = false) } // the transaction ID is missing
+        repeat(2) { slide(1f); compose.waitForIdle() }
+        assertEquals(2, asked)
+    }
+
+    @Test
+    fun a_disabled_slide_does_nothing() {
+        var asked = 0
+        show { SlideToConfirm("Slide to receive", { asked++ }, sending = false, enabled = false, reader = false) }
+        slide(1f)
+        compose.waitForIdle()
+        assertEquals(0, asked)
+    }
+
+    @Test
+    fun with_a_screen_reader_it_is_an_ordinary_button() {
+        var asked = 0
+        var sending by mutableStateOf(false)
+        show { SlideToConfirm("Slide to receive", { asked++; sending = true }, sending, button = "Receive", reader = true) }
+        compose.onNodeWithText("Receive").performClick()
+        compose.waitForIdle()
+        assertEquals(1, asked)
+        assertEquals("locked while it is sent", 0, compose.onAllNodesWithText("Receive").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun the_app_notices_when_talkback_is_turned_on() {
+        val manager = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getSystemService(android.view.accessibility.AccessibilityManager::class.java)
+        shadowOf(manager).setTouchExplorationEnabled(true)
+        try {
+            show { SlideToConfirm("Slide to receive", {}, sending = false, button = "Receive") }
+            compose.onNodeWithText("Receive").assertIsDisplayed()
+        } finally { shadowOf(manager).setTouchExplorationEnabled(false) }
+    }
+
     /* ------------------------------------------------------------ Selector, vibration */
 
     @Test
@@ -226,7 +291,7 @@ class PartsTest {
         show {
             Column {
                 Selector(listOf("Cash", "Bank"), 0, {})
-                MarkToggle("P", false, MarkKind.Good, {}, "Present")
+                MarkTrack(listOf(Mark("present", "P", "Present", MarkKind.Good)), null, "Ahmed", {})
             }
         }
         fun last() = shadowOf(view).lastHapticFeedbackPerformed()
@@ -235,7 +300,7 @@ class PartsTest {
         compose.onNodeWithText("Bank").performClick()
         assertEquals(HapticFeedbackConstants.SEGMENT_TICK, last())
         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        compose.onNodeWithContentDescription("Present").performClick()
+        compose.onNodeWithContentDescription("Ahmed: Present").performClick()
         assertEquals(HapticFeedbackConstants.SEGMENT_TICK, last())
     }
 

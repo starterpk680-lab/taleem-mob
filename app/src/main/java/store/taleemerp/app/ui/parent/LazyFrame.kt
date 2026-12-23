@@ -101,7 +101,8 @@ private fun <T> LazyListScope.frame(
         data == null && error != null -> part("frame:error") { ErrorNote(error) }
         data == null -> part("frame:loading") { repeat(4) { Skeleton(Modifier.fillMaxWidth().height(if (it == 0) 120.dp else 76.dp)) } }
         else -> {
-            if (error != null) part("frame:saved") { SavedNote(resource.savedAt) }
+            // Money is always asked fresh: there is no saved copy to speak of, only what went wrong.
+            if (error != null) part("frame:saved") { if (resource.savedAt != null || resource.fromCache) SavedNote(resource.savedAt) else ErrorNote(error) }
             if (empty(data)) part("frame:empty") { emptyContent() } else content(data)
         }
     }

@@ -39,10 +39,7 @@ import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
 import store.taleemerp.app.ui.parent.LazyScreenFrame
 import store.taleemerp.app.ui.parent.NothingHere
-import store.taleemerp.app.ui.parent.SectionTitle
 import store.taleemerp.app.ui.parent.Tone
-import store.taleemerp.app.ui.parent.cardRows
-import store.taleemerp.app.ui.parent.part
 import store.taleemerp.app.ui.parent.parts
 import store.taleemerp.app.ui.teacher.NoticeStrip
 import store.taleemerp.app.ui.teacher.Picker
@@ -54,20 +51,14 @@ import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.FilterChip
 import store.taleemerp.core.designsystem.LargeTitle
-import store.taleemerp.core.designsystem.MoneyText
-import store.taleemerp.core.designsystem.MoneyTotal
-import store.taleemerp.core.designsystem.ResponsiveGrid
 import store.taleemerp.core.designsystem.SearchField
-import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.designsystem.ticking
 import store.taleemerp.core.network.Attachment
-import store.taleemerp.core.network.FeesBoard
 import store.taleemerp.core.network.NoticesBoard
 import store.taleemerp.core.network.StaffRow
-import store.taleemerp.core.util.Formats
 
 /** Round photo, or initials when there is none (never stretched). */
 @Composable
@@ -97,78 +88,6 @@ fun StaffScreen(res: Resource<List<StaffRow>>, onRefresh: () -> Unit) {
                     s.today?.let { Chip(it.replace('_', ' ').replaceFirstChar { c -> c.uppercase() }, if (it == "absent") Tone.Bad else if (it == "present") Tone.Good else Tone.Warn) }
                 }
                 ContactButtons(s.phone)
-            }
-        }
-    }
-}
-
-/* ------------------------------------------------------------ Fees */
-
-@Composable
-fun FeesBoardScreen(
-    res: Resource<FeesBoard>,
-    schoolName: String?,
-    onRefresh: () -> Unit,
-    actions: List<Pair<String, String>> = emptyList(),
-    onAction: (String) -> Unit = {},
-    onCollectFor: ((Long) -> Unit)? = null,
-) {
-    LazyScreenFrame(res, onRefresh, header = { LargeTitle("Fees") }) { b ->
-        if (actions.isNotEmpty()) part("actions") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                actions.forEachIndexed { i, (key, label) ->
-                    if (i == 0) Button(onClick = { onAction(key) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp)) { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
-                    else SoftButton(onClick = { onAction(key) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 6.dp)) { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge) }
-                }
-            }
-        }
-        b.summary?.let { f -> part("summary") {
-            // The month's amount is the longest, so it gets the full width; a tablet has room for all three in a row.
-            val tile: @Composable (String, Double, Modifier) -> Unit = { label, amount, m ->
-                InfoCard(m) {
-                    Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    MoneyTotal(amount)
-                }
-            }
-            androidx.compose.foundation.layout.BoxWithConstraints {
-                val rest = listOf("Today" to f.today, "Owed" to f.outstanding)
-                if (maxWidth >= 480.dp) Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-                    (listOf("This month" to f.month) + rest).forEach { (l, a) -> tile(l, a, Modifier.weight(1f)) }
-                } else Column(verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-                    tile("This month", f.month, Modifier)
-                    ResponsiveGrid(rest.size, minItemWidth = 130.dp, maxPerRow = 2, spacing = Dimens.Gap) { i, m -> tile(rest[i].first, rest[i].second, m) }
-                }
-            }
-        } }
-        part("today-title") {
-            SectionTitle("Received today")
-            if (b.today.isEmpty()) Text("No fees received yet today.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        cardRows(b.today, "today", { it.receiptNo }) { r ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Column(Modifier.weight(1f)) {
-                    Text(r.student ?: "—", style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(listOfNotNull(r.receiptNo, r.method).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                MoneyText(remember(r.amount) { Formats.money(r.amount) }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-            }
-        }
-        part("overdue-title") {
-            SectionTitle("Fees past the due date")
-            if (b.overdue.isEmpty()) Text("Nobody is overdue.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        parts(b.overdue, "overdue", { it.studentId }) { o ->
-            InfoCard {
-                val owed = remember(o.balance) { Formats.money(o.balance) }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Column(Modifier.weight(1f)) {
-                        Text(o.name ?: "Student", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(listOfNotNull(o.className, o.guardian, o.oldestDue?.let { "since " + Formats.date(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    MoneyText(owed, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.error)
-                }
-                if (onCollectFor != null) TextButton(onClick = { onCollectFor(o.studentId) }) { Text("Collect fee") }
-                ContactButtons(o.phone, "Assalam-o-Alaikum${o.guardian?.let { " $it" } ?: ""}, a reminder from ${schoolName ?: "the school"}: the fee of ${o.name ?: "your child"} (${Formats.plain(owed)}) is past the due date. Please pay at the school office. Thank you.")
             }
         }
     }

@@ -162,14 +162,17 @@ class BigListTest {
     }
 
     @Test
-    fun an_opened_receipt_stays_open_and_a_thousand_receipts_stay_light() {
+    fun a_thousand_receipts_stay_light_and_one_opens_as_a_page() {
         val rows = (1..1000).map { PaymentRow(it.toLong(), "RCP-$it", "RCP-$it", "2026-12-12", 100.0 * it, student = PaymentStudent(it.toLong(), "Student $it")) }
-        show { ReceiptsScreen(ReceiptsState(page = PaymentsPage(WebPage(rows)), rows = rows), object : FeeActions {}, {}) }
+        show { ReceiptsScreen(ReceiptsState(page = PaymentsPage(WebPage(rows)), rows = rows), object : FeeActions {}) }
         assertTrue(compose.onAllNodesWithText("RCP-", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size < 30)
-        compose.onNodeWithText("Student 2").performClick()
-        compose.onNodeWithText("Share").assertIsDisplayed()
         list.performScrollToNode(hasText("Student 900"))
-        list.performScrollToIndex(0)
-        compose.onNodeWithText("Share").assertIsDisplayed()
+        compose.onNodeWithText("Student 900").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Received from").assertIsDisplayed()
+        compose.onNodeWithText("RCP-900").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Student 900").assertIsDisplayed() // back at the same place in the list
     }
 }

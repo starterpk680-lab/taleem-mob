@@ -4,14 +4,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import store.taleemerp.app.ui.motion.OpenOver
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import store.taleemerp.core.designsystem.LocalGoBack
 import store.taleemerp.app.ui.teacher.TeacherTab
 import store.taleemerp.app.ui.teacher.TeacherViewModel
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Tell
+import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.designsystem.LocalMessages
 
 /** Screens the owner/admin app shows itself (the rest open "coming to the app"). */
@@ -59,22 +62,25 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
         "staff-attendance" -> {
             val s by vm.staffDay.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.openStaffDay() }
-            StaffAttendanceScreen(s, vm::staffShift, vm::staffStatus, vm::staffAll, vm::saveStaffDay, { vm.openStaffDay() }, onBack = { back("home") })
+            Tell(remember(s.message) { s.message?.let { Told(it) } })
+            StaffAttendanceScreen(s, vm::staffShift, vm::staffStatus, vm::staffAll, vm::saveStaffDay, { vm.openStaffDay() })
         }
         "collect" -> {
             val s by vm.money.collect.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.money.openCollect() }
-            CollectFeeScreen(s, vm.money, openUrl, onBack = { back(if (has("fees")) "fees" else "home") })
+            // Left while a payment is on its way: the answer is then told as a message.
+            DisposableEffect(Unit) { vm.money.collectShown = true; onDispose { vm.money.collectShown = false } }
+            CollectFeeScreen(s, vm.money, openUrl, onBack = { back(if (has("fees")) "fees" else "home") }, schoolName)
         }
         "receipts" -> {
             val s by vm.money.receipts.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.money.loadReceipts() }
-            ReceiptsScreen(s, vm.money, onBack = { back(if (has("fees")) "fees" else "home") })
+            ReceiptsScreen(s, vm.money, schoolName)
         }
         "expenses" -> {
             val s by vm.money.expenses.collectAsStateWithLifecycle()
             LaunchedEffect(Unit) { vm.money.loadExpenses() }
-            ExpensesScreen(s, vm.money, onBack = { back(if (has("fees")) "fees" else "home") })
+            ExpensesScreen(s, vm.money)
         }
         "admit" -> {
             val s by vm.admission.collectAsStateWithLifecycle()
@@ -98,12 +104,15 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
         "attendance" -> if (teacherVm != null) TeacherTab(teacherVm, "attendance", name, onOpenTab)
         "fees" -> {
             val f by vm.fees.collectAsStateWithLifecycle()
-            LaunchedEffect(Unit) { vm.loadFees() }
+            val months by vm.feeMonths.collectAsStateWithLifecycle()
+            val reports = has("reports")
+            LaunchedEffect(Unit) { vm.loadFees(reports) }
             FeesBoardScreen(
-                f, schoolName, vm::loadFees,
-                actions = listOf("collect" to "Collect fee", "receipts" to "Receipts", "expenses" to "Expenses").filter { has(it.first) },
+                f, schoolName, { vm.loadFees(reports) },
+                actions = listOf("collect" to "Collect", "receipts" to "Receipts", "expenses" to "Expenses", "reports" to "Reports").filter { has(it.first) },
                 onAction = onOpenTab,
                 onCollectFor = if (has("collect")) ({ id -> vm.money.openCollect(id); onOpenTab("collect") }) else null,
+                months = months.takeIf { reports },
             )
         }
         "notices" -> {

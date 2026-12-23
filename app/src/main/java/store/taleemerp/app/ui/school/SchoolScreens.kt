@@ -38,9 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -73,14 +71,12 @@ import store.taleemerp.core.designsystem.FilterChip
 import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.MarkKind
-import store.taleemerp.core.designsystem.ResponsiveGrid
 import store.taleemerp.core.designsystem.ScreenHeader
 import store.taleemerp.core.designsystem.SearchField
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.Told
-import store.taleemerp.core.designsystem.solid
 import store.taleemerp.core.designsystem.ticking
 import store.taleemerp.core.designsystem.wholeWords
 import store.taleemerp.core.network.AdminExamsPage
@@ -100,6 +96,8 @@ import store.taleemerp.core.network.ReportPage
 import store.taleemerp.core.network.ReportsIndex
 import store.taleemerp.core.network.TeacherExams
 import store.taleemerp.core.util.Formats
+import store.taleemerp.core.designsystem.Mark
+import store.taleemerp.core.designsystem.MarkTrack
 
 private fun range(from: String?, to: String?): String = when {
     from == null -> ""
@@ -200,8 +198,8 @@ private fun MarkRow(s: MarksStudent, e: MarkEntry?, locked: Boolean, outOf: Stri
 
 /* ------------------------------------------------------------ Period attendance */
 
-private val STATUSES = listOf("present", "absent", "late", "leave")
-private val WITHOUT_LATE = STATUSES - "late"
+private val STATUSES = listOf(Mark("present", "Present", "Present", MarkKind.Good), Mark("absent", "Absent", "Absent", MarkKind.Bad), Mark("late", "Late", "Late", MarkKind.Warn), Mark("leave", "Leave", "Leave", MarkKind.Info))
+private val WITHOUT_LATE = STATUSES.filterNot { it.key == "late" }
 private fun label(s: String) = s.replaceFirstChar { it.uppercase() }
 
 @Composable
@@ -226,28 +224,14 @@ fun PeriodRegisterScreen(res: Resource<PeriodSheet>, ui: PeriodUi, onBack: () ->
 }
 
 @Composable
-private fun PeriodMarkRow(s: PeriodStudent, mark: String?, statuses: List<String>, canMark: Boolean, onMark: (String) -> Unit) {
-    val c = LocalTaleemColors.current
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+private fun PeriodMarkRow(s: PeriodStudent, mark: String?, statuses: List<Mark>, canMark: Boolean, onMark: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(s.rollNo?.toString() ?: "—", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 28.dp))
-            Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            Text(s.rollNo?.toString() ?: "—", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 32.dp))
+            Text(s.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             s.daily?.let { Chip("Day: ${label(it)}", if (it == "absent") Tone.Bad else Tone.Muted) }
         }
-        ResponsiveGrid(statuses.size, minItemWidth = 68.dp, maxPerRow = 4, spacing = 6.dp) { idx, m ->
-            val st = statuses[idx]
-            val kind = when (st) { "present" -> MarkKind.Good; "absent" -> MarkKind.Bad; "late" -> MarkKind.Warn; else -> MarkKind.Info }
-            val on = mark == st
-            val (bg, fg) = if (on) kind.solid() else c.selectorTrack to MaterialTheme.colorScheme.onSurfaceVariant
-            Surface(
-                onClick = { if (canMark) onMark(st) }, enabled = canMark, shape = androidx.compose.foundation.shape.CircleShape, color = bg, contentColor = fg,
-                modifier = m.heightIn(min = 44.dp).semantics { contentDescription = "${s.name}: ${label(st)}"; role = Role.RadioButton; selected = on },
-            ) {
-                Box(Modifier.padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-                    Text(label(st), style = MaterialTheme.typography.labelMedium, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 1, modifier = Modifier.wholeWords())
-                }
-            }
-        }
+        MarkTrack(statuses, mark, s.name, onMark, enabled = canMark, fill = true)
     }
 }
 

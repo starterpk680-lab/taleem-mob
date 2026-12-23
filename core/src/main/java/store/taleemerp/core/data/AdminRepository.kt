@@ -11,6 +11,7 @@ import store.taleemerp.core.network.AdmitResult
 import store.taleemerp.core.network.FeesBoard
 import store.taleemerp.core.network.ListOf
 import store.taleemerp.core.network.NoticesBoard
+import store.taleemerp.core.network.ReportPage
 import store.taleemerp.core.network.SaveResult
 import store.taleemerp.core.network.StaffRow
 import store.taleemerp.core.network.StudentProfile
@@ -117,6 +118,9 @@ class AdminRepository(private val portal: PortalRepository, private val writer: 
             })
         }, store.taleemerp.core.network.StaffSaved.serializer(), key)
     fun fees() = portal.load("api/v1/admin/fees", FeesBoard.serializer())
+
+    /** The website's report "Fee collection": one row per month for a range longer than two months. */
+    fun feeReport(from: String, to: String) = portal.load("api/v1/admin/reports/fee-collection?from=$from&to=$to", ReportPage.serializer())
     fun notices() = portal.load("api/v1/admin/notices", NoticesBoard.serializer())
 
     fun noticeRequest(n: NoticeDraft) = OutboxRequest(
