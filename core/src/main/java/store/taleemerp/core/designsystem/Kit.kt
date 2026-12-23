@@ -196,6 +196,11 @@ fun Modifier.cardRow(
         .drawWithContent {
             drawContent()
             val line = ceil(1.dp.toPx())
+            if (!first && !last) { // most rows of a long list: two straight lines are enough
+                drawRect(borderColor, size = Size(line, size.height))
+                drawRect(borderColor, topLeft = Offset(size.width - line, 0f), size = Size(line, size.height))
+                return@drawWithContent
+            }
             val r = radius.toPx()
             // The whole card's outline, reaching past this row where the card goes on; only this row's part of it shows.
             val above = if (first) 0f else r * 2
