@@ -46,13 +46,14 @@ import store.taleemerp.core.designsystem.HeroHeadline
 import store.taleemerp.core.designsystem.IconTile
 import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.ListDivider
+import store.taleemerp.core.designsystem.ListRow
 import store.taleemerp.core.designsystem.MarkKind
 import store.taleemerp.core.designsystem.MarkToggle
 import store.taleemerp.core.designsystem.Pill
 import store.taleemerp.core.designsystem.PillTone
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.QuickTile
-import store.taleemerp.core.designsystem.RowDivider
 import store.taleemerp.core.designsystem.ScreenHeader
 import store.taleemerp.core.designsystem.SearchField
 import store.taleemerp.core.designsystem.SectionHeader
@@ -121,15 +122,8 @@ class DesignSheetTest {
             SectionHeader("Section title", link = "Link", onLink = {})
             TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
                 listOf(Triple("Ahmed Raza", "Paid", PillTone.Good), Triple("Ayesha Khan", "Waiting", PillTone.Warn), Triple("Bilal Hussain", "Rs 5,000", PillTone.Bad), Triple("Fatima Noor", "On trial", PillTone.Info), Triple("Hamza Ali", "ADM-0005", PillTone.Muted)).forEachIndexed { i, (name, status, tone) ->
-                    if (i > 0) RowDivider(Modifier.padding(start = 74.dp))
-                    Row(Modifier.fillMaxWidth().heightIn(min = Dimens.Row).padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        store.taleemerp.core.designsystem.Avatar(name)
-                        Column(Modifier.weight(1f)) {
-                            Text(name, style = MaterialTheme.typography.titleMedium)
-                            Text("Class 5 – A, Roll ${i + 1}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Pill(status, tone)
-                    }
+                    if (i > 0) ListDivider()
+                    ListRow(name, text = "Class 5 – A, Roll ${i + 1}", picture = { store.taleemerp.core.designsystem.Avatar(name) }) { Pill(status, tone) }
                 }
             }
             SearchField("", {}, "Search 412 students")

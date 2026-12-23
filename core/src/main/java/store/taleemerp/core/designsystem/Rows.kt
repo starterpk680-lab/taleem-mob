@@ -89,7 +89,7 @@ fun ListRow(
             Modifier.weight(1f),
             {
                 Column {
-                    Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
                     if (!text.isNullOrBlank()) Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
             },
@@ -98,7 +98,10 @@ fun ListRow(
     }
 }
 
-/** Title and end beside each other while the title keeps at least half the room, else below each other. */
+/**
+ * Title and end beside each other while the title keeps at least half the room, else below each other.
+ * With large text only while the title needs no second line for it.
+ */
 @Composable
 private fun TitleAndEnd(modifier: Modifier, title: @Composable () -> Unit, end: (@Composable () -> Unit)?) = Layout(
     { Box(Modifier.layoutId("title")) { title() }; if (end != null) Box(Modifier.layoutId("end")) { end() } },
@@ -114,7 +117,7 @@ private fun TitleAndEnd(modifier: Modifier, title: @Composable () -> Unit, end: 
         return@Layout layout(width, p.height) { p.placeRelative(0, 0) }
     }
     val left = width - e.width - gap
-    val beside = left >= t.maxIntrinsicWidth(Constraints.Infinity) || (left >= width / 2 && left >= t.minIntrinsicWidth(Constraints.Infinity))
+    val beside = left >= t.maxIntrinsicWidth(Constraints.Infinity) || (fontScale <= 1.3f && left >= width / 2 && left >= t.minIntrinsicWidth(Constraints.Infinity))
     val p = t.measure(if (beside) Constraints(maxWidth = left) else loose)
     if (beside) {
         val h = maxOf(p.height, e.height)

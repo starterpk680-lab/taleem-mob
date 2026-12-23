@@ -644,6 +644,8 @@ fun ScreenHeader(title: String, subtitle: String? = null, onBack: (() -> Unit)? 
 @Composable
 fun Avatar(name: String, size: Dp = 46.dp, modifier: Modifier = Modifier, selected: Boolean = false) {
     val c = LocalTaleemColors.current
+    // The circle does not grow with the text, so the letters grow only a little.
+    val letters = with(LocalDensity.current) { (size * 0.32f * fontScale.coerceIn(0.85f, 1.25f)).toSp() }
     val initials = name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "?" }
     Box(
         modifier.size(size).clip(CircleShape).background(if (selected) c.button else c.soft),
@@ -652,7 +654,7 @@ fun Avatar(name: String, size: Dp = 46.dp, modifier: Modifier = Modifier, select
         Text(
             initials,
             color = if (selected) c.onButton else c.link,
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = (size.value * 0.32f).sp, fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = letters, fontWeight = FontWeight.Bold),
         )
     }
 }

@@ -90,15 +90,21 @@ fun Modifier.frosted(backdrop: Backdrop, tint: Color, shape: Shape, solidity: Fl
         // A little more than the bar, so the blur has something to work with at the edges.
         val edge = ceil(radius * 2)
         val offset = if (from != null && at != null) from.localPositionOf(at, Offset.Zero) else Offset.Zero
+        // Never past the end of the content: there the blur would mix in nothing and become see-through.
+        val left = (offset.x - edge).coerceAtLeast(0f)
+        val top = (offset.y - edge).coerceAtLeast(0f)
+        val right = (offset.x + size.width + edge).coerceAtMost(from?.size?.width?.toFloat() ?: Float.MAX_VALUE)
+        val bottom = (offset.y + size.height + edge).coerceAtMost(from?.size?.height?.toFloat() ?: Float.MAX_VALUE)
+        if (right <= left || bottom <= top) return@drawBehind
         blurred.renderEffect = BlurEffect(radius, radius, TileMode.Clamp)
         blurred.alpha = s
-        blurred.record(size = IntSize(ceil(size.width + edge * 2).toInt(), ceil(size.height + edge * 2).toInt())) {
-            translate(edge - offset.x, edge - offset.y) { drawLayer(source) }
+        blurred.record(size = IntSize(ceil(right - left).toInt(), ceil(bottom - top).toInt())) {
+            translate(-left, -top) { drawLayer(source) }
         }
         path.rewind()
         path.addOutline(shape.createOutline(size, layoutDirection, this))
         clipPath(path) {
-            translate(-edge, -edge) { drawLayer(blurred) }
+            translate(left - offset.x, top - offset.y) { drawLayer(blurred) }
             drawRect(tint, alpha = solidity * s)
         }
     }

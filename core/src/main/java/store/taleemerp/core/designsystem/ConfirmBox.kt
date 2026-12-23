@@ -93,7 +93,7 @@ fun ConfirmContent(
         if (content != null) Column(Modifier.fillMaxWidth().padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
 
         val yes: @Composable (Modifier) -> Unit = { BoxButton(confirm, if (danger) Tk.MarkRed else c.button, Color.White, busy, enabled && !busy, onConfirm, it) }
-        val no: @Composable (Modifier) -> Unit = { m -> cancel?.let { BoxButton(it, c.selectorTrack, MaterialTheme.colorScheme.onSurface, false, !busy, onDismiss, m) } }
+        val no: @Composable (Modifier) -> Unit = { m -> cancel?.let { BoxButton(it, if (c.dark) c.selectorThumb else c.selectorTrack, MaterialTheme.colorScheme.onSurface, false, !busy, onDismiss, m) } }
         // Side by side; with very large text below each other, the safe one last, under the thumb.
         if (cancel == null) yes(Modifier.fillMaxWidth().padding(top = 20.dp))
         else if (LocalDensity.current.fontScale > 1.4f) Column(Modifier.fillMaxWidth().padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { yes(Modifier.fillMaxWidth()); no(Modifier.fillMaxWidth()) }
