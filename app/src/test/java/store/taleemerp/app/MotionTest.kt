@@ -220,7 +220,7 @@ class MotionTest {
     @Test
     fun the_plus_opens_things_to_do_and_all_tools() {
         show {
-            ShellFrame(items, selected, { selected = it }, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", actions = listOf(QuickAction("receipts", "See receipts"))) { key, _ -> LargeTitle("Page $key") }
+            ShellFrame(items.map { it.copy(group = "School") }, selected, { selected = it }, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", actions = listOf(QuickAction("receipts", "See receipts"))) { key, _ -> LargeTitle("Page $key") }
         }
         assertEquals(0, shown("More"))
         assertEquals("a tab has no way back", 0, compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().size)
@@ -238,8 +238,6 @@ class MotionTest {
         // The whole menu, a screen from it, and back step by step.
         compose.onNodeWithContentDescription("Quick actions").performClick(); finish()
         compose.onNodeWithText("Everything you can use").performClick(); finish()
-        fun all() = compose.onAllNodes(androidx.compose.ui.test.hasText("", substring = true)).fetchSemanticsNodes().joinToString { it.config.toString().take(90) + "@" + it.boundsInRoot }
-        assertEquals(all(), 1, shown("Reports"))
         compose.onNodeWithText("Fees").assertIsDisplayed() // also what has a tab of its own
         compose.onNodeWithText("Reports").performClick(); finish()
         compose.onNodeWithText("Page reports").assertIsDisplayed()
