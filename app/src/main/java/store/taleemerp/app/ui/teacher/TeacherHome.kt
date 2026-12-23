@@ -52,6 +52,7 @@ import store.taleemerp.core.designsystem.StatCard
 import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.network.Register
 import store.taleemerp.core.network.TeacherHome
 import store.taleemerp.core.network.TeacherPeriod
@@ -89,7 +90,7 @@ fun slotsFor(periods: List<TeacherPeriod>, now: Int): List<Slot> {
 fun TeacherHomeScreen(
     res: Resource<TeacherHome>,
     name: String?,
-    notice: String?,
+    notice: Told?,
     onRefresh: () -> Unit,
     onRegister: (Long) -> Unit,
     onOpen: (String) -> Unit,

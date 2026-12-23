@@ -1,0 +1,259 @@
+package store.taleemerp.core.designsystem
+
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.view.Window
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import java.util.WeakHashMap
+
+/** Height of the top bar of a page, below the phone's status bar. */
+val TopBarHeight = 64.dp
+
+/**
+ * A page with a large title that scrolls away while the same title, small and centred, fades into a
+ * frosted top bar. The bar costs nothing while the page has not been scrolled. [bottom] is the room to
+ * leave at the end of the list (the tab bar).
+ */
+@Composable
+fun LargeTitlePage(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onBack: (() -> Unit)? = null,
+    action: (@Composable () -> Unit)? = null,
+    state: LazyListState = rememberLazyListState(),
+    bottom: Dp = Dimens.Side,
+    content: LazyListScope.() -> Unit,
+) {
+    val page = MaterialTheme.colorScheme.background
+    val backdrop = rememberBackdrop()
+    // The large title is gone when the list has moved by most of its height.
+    val scrolled by remember(state) {
+        derivedStateOf {
+            val first = state.layoutInfo.visibleItemsInfo.firstOrNull()
+            state.firstVisibleItemIndex > 0 || (first != null && state.firstVisibleItemScrollOffset > first.size * 0.6f)
+        }
+    }
+    BarOver(
+        modifier.fillMaxSize().background(page),
+        bar = { TopBar(title, scrolled, backdrop, page, onBack = onBack, action = action) },
+    ) { top ->
+        LazyColumn(Modifier.fillMaxSize().under(backdrop).background(page), state, PaddingValues(start = Dimens.Side, end = Dimens.Side, top = top, bottom = bottom)) {
+            item(TITLE, TITLE) {
+                Column(Modifier.padding(start = 4.dp, end = 4.dp, bottom = 12.dp)) {
+                    Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineLarge.titleScaled(), color = MaterialTheme.colorScheme.onSurface)
+                    if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            content()
+        }
+    }
+}
+
+/**
+ * A page with a dark header ([hero]) over which a rounded sheet with the content scrolls. The header
+ * stays where it is and is covered; the back button always stays visible, and when the header is
+ * covered the bar gets the title.
+ */
+@Composable
+fun HeroPage(
+    title: String,
+    modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
+    action: (@Composable () -> Unit)? = null,
+    state: LazyListState = rememberLazyListState(),
+    bottom: Dp = Dimens.Side,
+    hero: @Composable ColumnScope.() -> Unit,
+    content: LazyListScope.() -> Unit,
+) {
+    val page = MaterialTheme.colorScheme.background
+    val c = LocalTaleemColors.current
+    val backdrop = rememberBackdrop()
+    val covered by remember(state) {
+        derivedStateOf {
+            val first = state.layoutInfo.visibleItemsInfo.firstOrNull()
+            state.firstVisibleItemIndex > 0 || (first != null && state.firstVisibleItemScrollOffset > first.size * 0.5f)
+        }
+    }
+    WhiteStatusIcons()
+    BarOver(
+        modifier.fillMaxSize().background(page),
+        bar = { TopBar(title, covered, backdrop, c.heroEnd, dark = true, solidity = 0.82f, onBack = onBack, action = action) },
+    ) { top ->
+        LazyColumn(Modifier.fillMaxSize().under(backdrop).background(page), state, PaddingValues(bottom = bottom)) {
+            item(TITLE, TITLE) {
+                Column(
+                    Modifier.fillMaxWidth()
+                        // Stays in its place while the list moves on, and is drawn only down to the edge of the sheet.
+                        .graphicsLayer { translationY = scrolledBy(state).toFloat() }
+                        .drawWithContent { clipRect(bottom = size.height - scrolledBy(state)) { this@drawWithContent.drawContent() } }
+                        .heroGradient()
+                        .padding(top = top, start = 20.dp, end = 20.dp, bottom = SheetEdge + 20.dp),
+                    content = hero,
+                )
+            }
+            // The round top of the sheet lies over the lowest part of the header.
+            item(SHEET, SHEET) {
+                Box(
+                    Modifier.fillMaxWidth().layout { measurable, constraints ->
+                        val h = SheetEdge.roundToPx()
+                        val p = measurable.measure(constraints.copy(minHeight = h, maxHeight = h))
+                        layout(p.width, 0) { p.place(0, -h) }
+                    }.clip(SheetShape).background(page),
+                )
+            }
+            content()
+        }
+    }
+}
+
+private fun scrolledBy(state: LazyListState): Int = if (state.firstVisibleItemIndex == 0) state.firstVisibleItemScrollOffset else 0
+
+private val SheetEdge = 28.dp
+private const val TITLE = "page:title"
+private const val SHEET = "page:sheet"
+
+/** [page] with [bar] on top of it; the page is told how high the bar is, so its content starts below it. */
+@Composable
+private fun BarOver(modifier: Modifier, bar: @Composable () -> Unit, page: @Composable (top: Dp) -> Unit) = SubcomposeLayout(modifier) { constraints ->
+    val b = subcompose("bar", bar).map { it.measure(constraints.copy(minHeight = 0)) }
+    val top = b.maxOf { it.height }.toDp()
+    val p = subcompose("page") { page(top) }.map { it.measure(constraints) }
+    layout(constraints.maxWidth, constraints.maxHeight) {
+        p.forEach { it.place(0, 0) }
+        b.forEach { it.place(0, 0) }
+    }
+}
+
+@Composable
+private fun TopBar(
+    title: String,
+    shown: Boolean,
+    backdrop: Backdrop,
+    tint: Color,
+    dark: Boolean = false,
+    solidity: Float = 0.78f,
+    onBack: (() -> Unit)?,
+    action: (@Composable () -> Unit)?,
+) {
+    val there = animateFloatAsState(if (shown) 1f else 0f, Motion.quick(), label = "topBar")
+    val line = LocalTaleemColors.current.divider
+    Box(
+        Modifier.fillMaxWidth().frosted(backdrop, tint, RectangleShape, solidity) { there.value }
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).height(TopBarHeight),
+    ) {
+        if (onBack != null) BarButton(TkIcons.Back, "Back", onBack, dark, Modifier.align(Alignment.CenterStart).padding(start = Dimens.Side))
+        TextScaleAtMost(1.3f) {
+            Text(
+                title,
+                Modifier.align(Alignment.Center).padding(horizontal = 72.dp).graphicsLayer { alpha = there.value; translationY = 8.dp.toPx() * (1f - there.value) }
+                    // The large title is read already.
+                    .clearAndSetSemantics { },
+                color = if (dark) Color.White else MaterialTheme.colorScheme.onSurface,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 17.sp, fontWeight = FontWeight.SemiBold),
+                textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (action != null) Box(Modifier.align(Alignment.CenterEnd).padding(end = Dimens.Side)) { action() }
+        if (!dark) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(Dimens.Hairline).graphicsLayer { alpha = there.value }.background(line))
+    }
+}
+
+/** Round button in a top bar, 44 dp: white on a light page, see-through white on a dark header. */
+@Composable
+fun BarButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit, dark: Boolean, modifier: Modifier = Modifier) {
+    if (!dark) { RoundIconButton(icon, description, onClick, modifier = modifier); return }
+    val press = remember { MutableInteractionSource() }
+    Box(
+        modifier.pressable(press).size(Dimens.Touch).clip(CircleShape).background(Color.White.copy(alpha = 0.14f))
+            .clickable(press, null, role = Role.Button, onClick = onClick).semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) { Icon(icon, null, tint = Color.White, modifier = Modifier.size(22.dp)) }
+}
+
+/* ------------------------------------------------------------ Status bar */
+
+private val darkTops = WeakHashMap<Window, Int>()
+
+/**
+ * The clock and battery are white while a page with a dark top is on the screen. Counted, because
+ * two such pages are there at once while one slides over the other.
+ */
+@Composable
+fun WhiteStatusIcons() {
+    val window = LocalContext.current.activity()?.window ?: return
+    val view = LocalView.current
+    val darkTheme = LocalTaleemColors.current.dark
+    DisposableEffect(window, darkTheme) {
+        val icons = WindowCompat.getInsetsController(window, view)
+        darkTops[window] = (darkTops[window] ?: 0) + 1
+        icons.isAppearanceLightStatusBars = false
+        onDispose {
+            val left = (darkTops[window] ?: 1) - 1
+            darkTops[window] = left
+            if (left == 0) icons.isAppearanceLightStatusBars = !darkTheme
+        }
+    }
+}
+
+private tailrec fun Context.activity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.activity()
+    else -> null
+}

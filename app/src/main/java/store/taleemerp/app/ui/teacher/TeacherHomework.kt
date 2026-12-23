@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -59,6 +58,7 @@ import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.data.HomeworkDraft
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.FilterChip
 import store.taleemerp.core.designsystem.LargeTitle
@@ -66,6 +66,8 @@ import store.taleemerp.core.designsystem.ScreenHeader
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.Told
+import store.taleemerp.core.designsystem.ticking
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.CheckData
 import store.taleemerp.core.network.CheckStudent
@@ -80,7 +82,7 @@ import store.taleemerp.core.util.HandInRules
 fun TeacherHomeworkScreen(
     res: Resource<List<TeacherHomework>>,
     canSet: Boolean,
-    notice: String?,
+    notice: Told?,
     onRefresh: () -> Unit,
     onNew: () -> Unit,
     onCheck: (Long) -> Unit,
@@ -131,7 +133,7 @@ fun CheckScreen(
     res: Resource<CheckData>,
     edits: Map<Long, String?>,
     save: SaveState,
-    notice: String?,
+    notice: Told?,
     canManage: Boolean,
     onBack: () -> Unit,
     onRefresh: () -> Unit,
@@ -204,13 +206,7 @@ fun CheckScreen(
             }
         }
     }
-    if (confirm) AlertDialog(
-        onDismissRequest = { confirm = false },
-        title = { Text("Remove this homework?") },
-        text = { Text("Parents will no longer see it, and its hand-ins are removed too.") },
-        confirmButton = { TextButton(onClick = { confirm = false; onDelete() }) { Text("Remove", color = MaterialTheme.colorScheme.error) } },
-        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } },
-    )
+    if (confirm) ConfirmBox("Remove this homework?", "Parents will no longer see it, and its hand-ins are removed too.", "Remove", onConfirm = { confirm = false; onDelete() }, onDismiss = { confirm = false })
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -333,7 +329,7 @@ fun HomeworkEditorForm(
         Picker("Hand-in from parents", options?.submissionTypes.orEmpty().map { it.value to it.label }.ifEmpty { listOf("none" to "No hand-in (checked in class)") }, h.submissionType, enabled = !busy) { v -> onChange { it.copy(submissionType = v) } }
         if (h.submissionType != "none") {
             Row(
-                Modifier.fillMaxWidth().toggleable(h.allowResubmit, enabled = !busy, role = Role.Switch) { v -> onChange { it.copy(allowResubmit = v) } },
+                Modifier.fillMaxWidth().toggleable(h.allowResubmit, enabled = !busy, role = Role.Switch, onValueChange = ticking { v -> onChange { it.copy(allowResubmit = v) } }),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text("Allow sending again before you check", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))

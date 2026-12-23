@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
@@ -62,6 +61,7 @@ import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Accent
 import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.ChipRow
+import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.DarkSummary
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.EvenRow
@@ -87,6 +87,8 @@ import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.Told
+import store.taleemerp.core.designsystem.ticking
 import store.taleemerp.core.designsystem.wholeWords
 import store.taleemerp.core.network.AdminDashboard
 import store.taleemerp.core.network.Attachment
@@ -108,7 +110,7 @@ import store.taleemerp.core.util.Formats
 fun AdminHomeScreen(
     res: Resource<AdminDashboard>,
     name: String?,
-    notice: String?,
+    notice: Told?,
     onRefresh: () -> Unit,
     onOpen: (String) -> Unit,
     schoolName: String? = null,
@@ -439,7 +441,7 @@ fun FeesBoardScreen(
 /* ------------------------------------------------------------ Notices */
 
 @Composable
-fun AdminNoticesScreen(res: Resource<NoticesBoard>, notice: String?, onRefresh: () -> Unit, onNew: () -> Unit, onDelete: (Long) -> Unit, onOpen: (Attachment) -> Unit) {
+fun AdminNoticesScreen(res: Resource<NoticesBoard>, notice: Told?, onRefresh: () -> Unit, onNew: () -> Unit, onDelete: (Long) -> Unit, onOpen: (Attachment) -> Unit) {
     var confirm by remember { mutableStateOf<Long?>(null) }
     LazyScreenFrame(res, onRefresh, header = {
         NoticeStrip(notice)
@@ -464,13 +466,7 @@ fun AdminNoticesScreen(res: Resource<NoticesBoard>, notice: String?, onRefresh: 
         }
     }
     confirm?.let { id ->
-        AlertDialog(
-            onDismissRequest = { confirm = null },
-            title = { Text("Remove this notice?") },
-            text = { Text("People will no longer see it in the app.") },
-            confirmButton = { TextButton(onClick = { onDelete(id); confirm = null }) { Text("Remove", color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } },
-        )
+        ConfirmBox("Remove this notice?", "People will no longer see it in the app.", "Remove", onConfirm = { onDelete(id); confirm = null }, onDismiss = { confirm = null })
     }
 }
 
@@ -498,7 +494,7 @@ fun NoticeEditorForm(ed: NoticeEditor, board: NoticesBoard?, onChange: ((NoticeD
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().toggleable(d.pinned, enabled = !busy, role = Role.Switch) { v -> onChange { it.copy(pinned = v) } }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().toggleable(d.pinned, enabled = !busy, role = Role.Switch, onValueChange = ticking { v -> onChange { it.copy(pinned = v) } }), verticalAlignment = Alignment.CenterVertically) {
             Text("Pin at the top", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
             Switch(checked = d.pinned, onCheckedChange = null)
         }

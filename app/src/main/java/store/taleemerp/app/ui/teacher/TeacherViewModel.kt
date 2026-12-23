@@ -16,6 +16,7 @@ import store.taleemerp.core.data.HomeworkDraft
 import store.taleemerp.core.data.OfflineSaver
 import store.taleemerp.core.data.OutboxRequest
 import store.taleemerp.core.data.SaveOutcome
+import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.network.SaveResult
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.data.SubmissionDrafts
@@ -63,7 +64,7 @@ class TeacherViewModel(
     val options = MutableStateFlow(Resource<TeacherOptions>())
 
     /** Short "saved" message shown at the top of the current screen. */
-    val notice = MutableStateFlow<String?>(null)
+    val notice = MutableStateFlow<Told?>(null)
     private var noticeJob: Job? = null
     private val jobs = mutableMapOf<String, Job>()
 
@@ -77,8 +78,8 @@ class TeacherViewModel(
         }
     }
 
-    private fun tell(message: String?) {
-        notice.value = message
+    private fun tell(message: String?, ok: Boolean = true) {
+        notice.value = message?.let { Told(it, ok) }
         noticeJob?.cancel()
         noticeJob = viewModelScope.launch { delay(5_000); notice.value = null }
     }
@@ -93,7 +94,7 @@ class TeacherViewModel(
 
     fun open(a: Attachment) {
         val o = opener ?: return
-        viewModelScope.launch { o.open(a).onFailure { tell(it.message) } }
+        viewModelScope.launch { o.open(a).onFailure { tell(it.message, ok = false) } }
     }
 
     /* ------------------------------------------------------------ Attendance */
@@ -255,7 +256,7 @@ class TeacherViewModel(
 
     fun deleteDiary(id: Long) {
         viewModelScope.launch {
-            repo.deleteDiary(id).onSuccess { r -> tell(r.message ?: "Removed."); loadDiary() }.onFailure { e -> tell(e.message) }
+            repo.deleteDiary(id).onSuccess { r -> tell(r.message ?: "Removed."); loadDiary() }.onFailure { e -> tell(e.message, ok = false) }
         }
     }
 
@@ -339,7 +340,7 @@ class TeacherViewModel(
 
     fun deleteHomework(id: Long) {
         viewModelScope.launch {
-            repo.deleteHomework(id).onSuccess { r -> tell(r.message ?: "Removed."); if (checkFor.value == id) checkFor.value = null; loadHomework() }.onFailure { e -> tell(e.message) }
+            repo.deleteHomework(id).onSuccess { r -> tell(r.message ?: "Removed."); if (checkFor.value == id) checkFor.value = null; loadHomework() }.onFailure { e -> tell(e.message, ok = false) }
         }
     }
 

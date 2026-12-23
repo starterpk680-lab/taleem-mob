@@ -25,8 +25,10 @@ import store.taleemerp.app.ui.parent.ScreenFrame
 import store.taleemerp.app.ui.parent.Tone
 import store.taleemerp.app.ui.teacher.TeacherViewModel
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.Tell
 import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.network.TeacherHome
 
 /** Tabs handled here (all roles; each screen shows only what the server allows). */
@@ -35,6 +37,7 @@ val SCHOOL_KEYS = setOf("marks", "leave", "calendar", "library", "certificates",
 @Composable
 fun SchoolTab(vm: SchoolViewModel, key: String, family: Boolean, parentVm: ParentViewModel?) {
     val notice by vm.notice.collectAsStateWithLifecycle()
+    Tell(notice)
     when (key) {
         "marks" -> {
             val ui by vm.marks.collectAsStateWithLifecycle()
@@ -105,6 +108,7 @@ fun TeacherClassesTab(teacherVm: TeacherViewModel, vm: SchoolViewModel) {
     val home by teacherVm.home.collectAsStateWithLifecycle()
     val period by vm.period.collectAsStateWithLifecycle()
     val notice by vm.notice.collectAsStateWithLifecycle()
+    Tell(notice)
     LaunchedEffect(Unit) { teacherVm.loadHome() }
     val sheet by vm.periodSheet.collectAsStateWithLifecycle()
     OpenOver(period, onBack = { vm.openPeriod(null, null) }, Modifier.fillMaxSize(), name = "period", under = { TodaysPeriods(teacherVm, vm, home, notice) }) { p ->
@@ -113,7 +117,7 @@ fun TeacherClassesTab(teacherVm: TeacherViewModel, vm: SchoolViewModel) {
 }
 
 @Composable
-private fun TodaysPeriods(teacherVm: TeacherViewModel, vm: SchoolViewModel, home: Resource<TeacherHome>, notice: String?) {
+private fun TodaysPeriods(teacherVm: TeacherViewModel, vm: SchoolViewModel, home: Resource<TeacherHome>, notice: Told?) {
     val periodMode = home.data?.attendanceMode?.let { it != "daily" } == true
     ScreenFrame(Resource(home.data?.periods, home.loading, home.error, home.savedAt, home.fromCache), teacherVm::loadHome, header = { store.taleemerp.app.ui.teacher.NoticeStrip(notice) }, empty = { it.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Clock, "No periods today", "Your timetable periods for today appear here.")

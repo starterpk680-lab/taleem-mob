@@ -84,6 +84,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
@@ -296,7 +297,7 @@ fun GoldProgress(fraction: Float, modifier: Modifier = Modifier) {
  * For a label in a narrow box. It wraps between words as usual, but when one word is wider than the
  * box the text is drawn a little smaller instead of breaking that word in two ("Attendanc-e").
  */
-fun Modifier.wholeWords(least: Float = 0.6f): Modifier = shrinkBelow(least) { minIntrinsicWidth(it) }
+fun Modifier.wholeWords(least: Float = 0.45f): Modifier = shrinkBelow(least) { minIntrinsicWidth(it) }
 
 /** Draws the content smaller, at most down to [least], when it needs more width than there is. */
 private fun Modifier.shrinkBelow(least: Float, width: IntrinsicMeasurable.(height: Int) -> Int): Modifier = layout { measurable, constraints ->
@@ -345,6 +346,7 @@ fun MoneyTotal(amount: Double, modifier: Modifier = Modifier, style: TextStyle =
  */
 @Composable
 fun PaidMark(fromBelow: Dp, modifier: Modifier = Modifier) {
+    val haptics = rememberHaptics()
     val c = LocalTaleemColors.current
     var shown by rememberSaveable { mutableStateOf(false) }
     val grow = remember { Animatable(if (shown) 1f else 0f) }
@@ -354,6 +356,7 @@ fun PaidMark(fromBelow: Dp, modifier: Modifier = Modifier) {
         if (shown) return@LaunchedEffect
         shown = true
         grow.animateTo(1f, Motion.push())
+        haptics.success()
         launch { ring.animateTo(1f, Motion.count()) }
         tick.animateTo(1f, Motion.draw())
     }
@@ -468,6 +471,7 @@ fun <T> ChipRow(items: List<T>, selected: T?, label: (T) -> String, onSelect: (T
 
 @Composable
 fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    val haptics = rememberHaptics()
     val c = LocalTaleemColors.current
     val bg by animateColorAsState(if (selected) c.button else MaterialTheme.colorScheme.surface, Motion.quick(), label = "chipBg")
     val fg by animateColorAsState(if (selected) c.onButton else MaterialTheme.colorScheme.onSurfaceVariant, Motion.quick(), label = "chipFg")
@@ -479,7 +483,7 @@ fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit) {
             .clip(CircleShape)
             .background(bg)
             .border(1.dp, if (selected || c.dark) Color.Transparent else c.border, CircleShape)
-            .clickable(interaction, null, role = Role.Tab, onClick = onClick)
+            .clickable(interaction, null, role = Role.Tab) { if (!selected) haptics.tick(); onClick() }
             .semantics { this.selected = selected }
             .padding(horizontal = 16.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center,
@@ -500,6 +504,7 @@ fun MarkKind.solid(): Pair<Color, Color> = when (this) {
 /** Round attendance button (P / A / L): grey when off, solid colour when on. Colour changes animate. */
 @Composable
 fun MarkToggle(letter: String, on: Boolean, kind: MarkKind, onClick: () -> Unit, description: String, modifier: Modifier = Modifier) {
+    val haptics = rememberHaptics()
     val c = LocalTaleemColors.current
     val (onBg, onFg) = kind.solid()
     val bg by animateColorAsState(if (on) onBg else c.selectorTrack, Motion.quick(), label = "markBg")
@@ -511,10 +516,26 @@ fun MarkToggle(letter: String, on: Boolean, kind: MarkKind, onClick: () -> Unit,
             .graphicsLayer { val s = if (on) pop.value else 1f; scaleX = s; scaleY = s }
             .clip(CircleShape)
             .background(bg)
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .clickable(role = Role.RadioButton) { haptics.tick(); onClick() }
             .semantics { this.selected = on; contentDescription = description },
         contentAlignment = Alignment.Center,
     ) { Text(letter, color = fg, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)) }
+}
+
+/**
+ * Choose one of a few: a sliding thumb for 2 to 6 short options. With more options, long names or
+ * large text that does not fit, the same choice becomes a row of chips that scrolls sideways.
+ */
+@Composable
+fun Selector(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val measurer = rememberTextMeasurer()
+    val style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.5.sp)
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val room = with(LocalDensity.current) { ((maxWidth - 6.dp) / options.size.coerceAtLeast(1) - 12.dp).toPx() }
+        val slides = options.size in 2..6 && options.all { measurer.measure(it, style, maxLines = 1).size.width <= room }
+        if (slides) SegmentedControl(options, selected, onSelect)
+        else ChipRow(options.indices.toList(), selected, { options[it] }, onSelect)
+    }
 }
 
 /**
@@ -522,6 +543,7 @@ fun MarkToggle(letter: String, on: Boolean, kind: MarkKind, onClick: () -> Unit,
  */
 @Composable
 fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val haptics = rememberHaptics()
     val c = LocalTaleemColors.current
     BoxWithConstraints(modifier.fillMaxWidth().clip(CircleShape).background(c.selectorTrack).padding(3.dp)) {
         val w = maxWidth / options.size
@@ -536,7 +558,7 @@ fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Un
             options.forEachIndexed { i, label ->
                 Box(
                     Modifier.weight(1f).height(42.dp).clip(CircleShape)
-                        .clickable(role = Role.Tab) { onSelect(i) }
+                        .clickable(role = Role.Tab) { if (i != selected) haptics.tick(); onSelect(i) }
                         .semantics { this.selected = i == selected },
                     contentAlignment = Alignment.Center,
                 ) { Text(label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.5.sp), maxLines = 1) }
@@ -622,6 +644,8 @@ fun ScreenHeader(title: String, subtitle: String? = null, onBack: (() -> Unit)? 
 @Composable
 fun Avatar(name: String, size: Dp = 46.dp, modifier: Modifier = Modifier, selected: Boolean = false) {
     val c = LocalTaleemColors.current
+    // The circle does not grow with the text, so the letters grow only a little.
+    val letters = with(LocalDensity.current) { (size * 0.32f * fontScale.coerceIn(0.85f, 1.25f)).toSp() }
     val initials = name.split(' ').filter { it.isNotBlank() }.take(2).joinToString("") { it.first().uppercase() }.ifBlank { "?" }
     Box(
         modifier.size(size).clip(CircleShape).background(if (selected) c.button else c.soft),
@@ -630,7 +654,7 @@ fun Avatar(name: String, size: Dp = 46.dp, modifier: Modifier = Modifier, select
         Text(
             initials,
             color = if (selected) c.onButton else c.link,
-            style = MaterialTheme.typography.labelMedium.copy(fontSize = (size.value * 0.32f).sp, fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.labelMedium.copy(fontSize = letters, fontWeight = FontWeight.Bold),
         )
     }
 }

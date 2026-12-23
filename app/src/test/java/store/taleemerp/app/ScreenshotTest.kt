@@ -404,7 +404,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w891dp-h411dp-night-xxhdpi")
     fun teacher_home_landscape_dark() = shot("23_teacher_home_landscape_dark", dark = true) {
-        teacherFrame("home") { store.taleemerp.app.ui.teacher.TeacherHomeScreen(Resource(tHome), "Sana Malik", "Attendance saved: 25 present, 2 absent, 1 late.", {}, {}, {}, {}, {}, nowMinutes = 8 * 60 + 50) }
+        teacherFrame("home") { store.taleemerp.app.ui.teacher.TeacherHomeScreen(Resource(tHome), "Sana Malik", store.taleemerp.core.designsystem.Told("Attendance saved: 25 present, 2 absent, 1 late."), {}, {}, {}, {}, {}, nowMinutes = 8 * 60 + 50) }
     }
 
     private val tOptions = store.taleemerp.core.network.TeacherOptions(

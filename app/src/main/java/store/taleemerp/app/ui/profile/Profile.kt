@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -39,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import store.taleemerp.app.BuildConfig
 import store.taleemerp.app.ui.home.HomeViewModel
+import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.InitialsAvatar
 import store.taleemerp.core.designsystem.LocalTaleemColors
@@ -46,6 +46,7 @@ import store.taleemerp.core.designsystem.SchoolLogo
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.ThemeMode
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.ticking
 
 @Composable
 fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: () -> Unit, onSignedOut: (Boolean) -> Unit) {
@@ -187,13 +188,7 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
     }
 
     if (confirmSignOut) {
-        AlertDialog(
-            onDismissRequest = { confirmSignOut = false },
-            title = { Text("Sign out?") },
-            text = { Text("You will need your password to sign in again on this phone.") },
-            confirmButton = { TextButton(onClick = { confirmSignOut = false; vm.signOut(onSignedOut) }) { Text("Sign out") } },
-            dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") } },
-        )
+        ConfirmBox("Sign out?", "You will need your password to sign in again on this phone.", "Sign out", onConfirm = { confirmSignOut = false; vm.signOut(onSignedOut) }, onDismiss = { confirmSignOut = false })
     }
 }
 
@@ -215,7 +210,7 @@ private fun ReminderSwitch(title: String, subtitle: String, checked: Boolean, on
         leadingContent = { Icon(TkIcons.Clock, null) },
         trailingContent = { Switch(checked = checked, onCheckedChange = null) },
         colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange),
+        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = ticking(onChange)),
     )
 }
 

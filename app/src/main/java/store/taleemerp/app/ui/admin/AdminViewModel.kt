@@ -15,6 +15,7 @@ import store.taleemerp.app.ui.teacher.SaveState
 import store.taleemerp.core.data.AdminRepository
 import store.taleemerp.core.data.NoticeDraft
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.network.AdminDashboard
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.ClassOption
@@ -39,7 +40,7 @@ class AdminViewModel(
     val staff = MutableStateFlow(Resource<ListOf<StaffRow>>())
     val fees = MutableStateFlow(Resource<FeesBoard>())
     val notices = MutableStateFlow(Resource<NoticesBoard>())
-    val notice = MutableStateFlow<String?>(null)
+    val notice = MutableStateFlow<Told?>(null)
     private val jobs = mutableMapOf<String, Job>()
     private var noticeJob: Job? = null
 
@@ -48,8 +49,8 @@ class AdminViewModel(
         jobs[name] = viewModelScope.launch { flow.collect { target.value = it } }
     }
 
-    private fun tell(message: String?) {
-        notice.value = message
+    private fun tell(message: String?, ok: Boolean = true) {
+        notice.value = message?.let { Told(it, ok) }
         noticeJob?.cancel()
         noticeJob = viewModelScope.launch { delay(5_000); notice.value = null }
     }
@@ -200,7 +201,7 @@ class AdminViewModel(
 
     fun open(a: Attachment) {
         val o = opener ?: return
-        viewModelScope.launch { o.open(a).onFailure { tell(it.message) } }
+        viewModelScope.launch { o.open(a).onFailure { tell(it.message, ok = false) } }
     }
 
     /* ------------------------------------------------------------ Students */
@@ -301,6 +302,6 @@ class AdminViewModel(
     }
 
     fun deleteNotice(id: Long) {
-        viewModelScope.launch { repo.deleteNotice(id).onSuccess { r -> tell(r.message); loadNotices() }.onFailure { tell(it.message) } }
+        viewModelScope.launch { repo.deleteNotice(id).onSuccess { r -> tell(r.message); loadNotices() }.onFailure { tell(it.message, ok = false) } }
     }
 }

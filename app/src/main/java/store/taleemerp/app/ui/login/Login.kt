@@ -33,7 +33,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,14 +72,14 @@ import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.core.data.SessionRepository
 import store.taleemerp.core.data.SignInOutcome
 import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.Hero
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.Motion
 import store.taleemerp.core.designsystem.SchoolLogo
-import store.taleemerp.core.designsystem.SegmentedControl
-import store.taleemerp.core.designsystem.TextButton
+import store.taleemerp.core.designsystem.Selector
 import store.taleemerp.core.designsystem.TextInput
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
@@ -233,7 +232,7 @@ fun LoginContent(
             }
 
             Column(Modifier.padding(horizontal = 20.dp, vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                SegmentedControl(listOf("Phone", "Email or ID"), tab, { if (it != tab) { tab = it; onLogin("") } })
+                Selector(listOf("Phone", "Email or ID"), tab, { if (it != tab) { tab = it; onLogin("") } })
                 AnimatedContent(tab, transitionSpec = { (fadeIn(Motion.quick()) togetherWith fadeOut(Motion.quick())).using(null) }, label = "loginField") { t ->
                     if (t == 0) {
                         TextInput(
@@ -312,12 +311,7 @@ fun LoginContent(
     }
     ChooseSchoolSheet(s.choices.takeIf { it.isNotEmpty() }, onChoose, onDismissChoices)
     if (forgot) {
-        AlertDialog(
-            onDismissRequest = { forgot = false },
-            title = { Text("Forgot your password?") },
-            text = { Text("Ask your school office to reset it. They can set a new password for you from the TaleemERP website in a minute.") },
-            confirmButton = { TextButton(onClick = { forgot = false }) { Text("OK") } },
-        )
+        ConfirmBox("Forgot your password?", "Ask your school office to reset it. They can set a new password for you from the TaleemERP website in a minute.", "OK", onConfirm = { forgot = false }, onDismiss = { forgot = false }, danger = false, cancel = null)
     }
 }
 

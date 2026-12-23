@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
@@ -25,7 +24,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -46,9 +44,11 @@ import java.io.File
 import store.taleemerp.app.Discard
 import store.taleemerp.app.ui.parent.sizeLabel
 import store.taleemerp.core.data.ApiWriter
-import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.LocalMessages
+import store.taleemerp.core.designsystem.MessageCapsule
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.Told
 
 /** A labelled drop-down. Long names wrap inside the menu instead of being cut. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -73,17 +73,14 @@ fun <T> Picker(label: String, options: List<Pair<T, String>>, selected: T, enabl
     }
 }
 
-/** "Saved" strip at the top of a screen. */
+/**
+ * "Saved", "Sent" or what went wrong. In the app the message capsule tells it (`Tell` in the tabs);
+ * where there is no capsule (a screen drawn on its own) it is a line on the page.
+ */
 @Composable
-fun NoticeStrip(message: String?) {
-    if (message.isNullOrBlank()) return
-    val c = LocalTaleemColors.current
-    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(TkIcons.Done, null, tint = c.good)
-            Text(message, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
+fun NoticeStrip(notice: Told?) {
+    if (LocalMessages.current != null || notice == null || notice.text.isBlank()) return
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { MessageCapsule(notice) }
 }
 
 /** Thumbnail / PDF icon, name, size and a remove button. */
