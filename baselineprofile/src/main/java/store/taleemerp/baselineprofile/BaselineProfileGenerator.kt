@@ -81,8 +81,11 @@ class BaselineProfileGenerator {
         checkNotNull(search) { "The search box of Collect fee did not appear" }.text = "Student"
         tap { see("Student 3", "collect-results") }
         see("What it pays", "collect-form")
-        listOf("1", "5", "000").forEach { key -> tap { see(key, null) } }
-        see("What it pays", "collect-typed")
+        listOf("9", "000").forEach { key -> tap { see(key, null) } }
+        see("Only Rs\u00A02,500 is due.", "collect-too-much")
+        repeat(4) { tap { see("Delete last digit", null, description = true) } }
+        listOf("1", "000").forEach { key -> tap { see(key, null) } }
+        see("Rs\u00A01,500 stays due", "collect-typed")
         scrollDown(1)
         slideToReceive()
         see("Fee received", "fee-received")

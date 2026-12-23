@@ -146,7 +146,8 @@ private fun CollectForm(s: CollectState, c: FeeActions) {
         action = { RoundIconButton(TkIcons.Search, "Another student", c::changeStudent) },
         bar = if (!owes) null else ({
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                s.error?.let { Text(it, Modifier.padding(horizontal = 4.dp).wholeWords(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                // Why it cannot be sent stands next to the control: the amount may be scrolled away.
+                (s.error ?: if (s.over > 0) "Only ${Formats.money(s.due - s.discount)} is due." else null)?.let { Text(it, Modifier.padding(horizontal = 4.dp).wholeWords(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 val amount = Formats.money(s.total)
                 SlideToConfirm(
                     if (s.total > 0) "Slide to receive $amount" else if (s.discount > 0) "Slide to give the discount" else "Slide to receive", c::receive,

@@ -832,6 +832,9 @@ class ScreenshotTest {
         Pushed { CollectPicture { it.copy(error = "No internet connection. Check your mobile data or Wi-Fi and try again. We can't tell whether the payment arrived. Send it again as it is: the school counts it only once.") } }
     }
 
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun fees_collect_tooMuch() = shot("80f_collect_too_much") { Pushed { CollectPicture { it.copy(typed = "5000", over = 2000.0) } } }
+
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun fees_collect_sending() = shot("80e_collect_sending") { Pushed { CollectPicture { it.copy(busy = true) } } }
 
