@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.home
 
+import store.taleemerp.core.designsystem.LocalPageBottom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,7 +74,7 @@ fun HomeScreen(vm: HomeViewModel, items: List<NavItem>, wide: Boolean, onOpen: (
 fun HomeContent(me: Me?, ui: HomeUi, items: List<NavItem>, wide: Boolean, onRefresh: () -> Unit, onOpen: (String) -> Unit, onOpenWebsite: () -> Unit) {
     PullToRefreshBox(isRefreshing = ui.refreshing && me != null, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 900.dp).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.widthIn(max = 900.dp).fillMaxWidth().padding(16.dp).padding(bottom = LocalPageBottom.current), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 val m = me
                 if (m == null) {
                     // First open after sign-in: nothing saved yet.

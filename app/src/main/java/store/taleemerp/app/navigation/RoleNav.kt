@@ -17,7 +17,12 @@ data class NavItem(
     val group: String = "",
     /** Opens this page on the website (signed in) instead of an app screen. */
     val web: Boolean = false,
+    /** Its name in the tab bar, where there is room for one short word. */
+    val tabLabel: String = label,
 )
+
+/** Something to do, offered by the green + ("Take attendance"). [key] is the app screen where it is done. */
+data class QuickAction(val key: String, val label: String)
 
 enum class Layout { Parent, Student, Teacher, Admin }
 
@@ -112,13 +117,44 @@ object RoleNav {
         Def("Institution", "Subscription", "billing", listOf("billing.view")),
     )
 
-    /** Bottom tabs, best first: the first four the person has (the rest go under "More"). */
+    /** Bottom tabs, best first: the first four the person has. */
     private val preferredTabs = mapOf(
-        Layout.Admin to listOf("home", "students", "attendance", "fees", "collect", "receipts", "expenses", "staff", "notices", "exams"),
-        Layout.Teacher to listOf("home", "classes", "attendance", "homework", "diary", "marks", "students"),
-        Layout.Parent to listOf("home", "homework", "attendance", "messages", "fees", "results", "diary"),
+        Layout.Admin to listOf("home", "students", "fees", "messages", "attendance", "collect", "receipts", "expenses", "staff", "notices", "exams"),
+        Layout.Teacher to listOf("home", "homework", "classes", "messages", "attendance", "diary", "marks", "students"),
+        Layout.Parent to listOf("home", "homework", "fees", "messages", "attendance", "results", "diary"),
         Layout.Student to listOf("home", "timetable", "homework", "results", "attendance", "diary"),
     )
+
+    /** From left to right, whichever four they are. */
+    private val tabOrder = listOf("home", "students", "classes", "timetable", "attendance", "homework", "fees", "collect", "receipts", "expenses", "staff", "notices", "exams", "messages", "results", "diary", "marks")
+
+    /** What the green + offers, best first, and what one of these permissions is needed for. */
+    private class Doing(val key: String, val label: String, vararg val can: String)
+
+    private val adminDoings = listOf(
+        Doing("collect", "Collect a fee", "fees.collect"),
+        Doing("attendance", "Take attendance", "attendance.mark", "attendance.mark_all"),
+        Doing("admit", "New admission", "students.create"),
+        Doing("notices", "Send a notice", "notices.create"),
+        Doing("expenses", "Add an expense", "expenses.create"),
+    )
+    private val teacherDoings = listOf(
+        Doing("attendance", "Take attendance", "attendance.mark", "attendance.mark_all"),
+        Doing("marks", "Enter marks", "marks.enter", "marks.enter_all"),
+        Doing("homework", "Give homework", "homework.create"),
+        Doing("diary", "Write the diary", "diary.create"),
+        Doing("notices", "Send a notice", "notices.create"),
+    )
+
+    /** At most four things this person may do, each with a screen in the app. Empty: there is no +. */
+    fun quickActions(userType: String, isOwner: Boolean, permissions: Collection<String>, items: List<NavItem>): List<QuickAction> {
+        val doings = when (layout(userType, isOwner, permissions)) {
+            Layout.Admin -> adminDoings
+            Layout.Teacher -> teacherDoings
+            else -> return emptyList()
+        }
+        return doings.filter { d -> (isOwner || d.can.any { it in permissions }) && items.any { it.key == d.key && !it.web } }.take(4).map { QuickAction(it.key, it.label) }
+    }
 
     fun items(userType: String, isOwner: Boolean, permissions: Collection<String>, modules: Collection<String>, chat: Boolean = false): List<NavItem> {
         val has = { list: List<String> -> isOwner || list.any { it in permissions } }
@@ -134,7 +170,7 @@ object RoleNav {
                 NavItem("fees", "Fees", 2, "portal/fees", "My child").takeIf { mod("fees") },
                 NavItem("timetable", "Timetable", 2, "portal/timetable", "My child"),
                 NavItem("notices", "Notices", 2, "portal/notices", "School").takeIf { mod("communication") },
-                NavItem("messages", "Messages", 9, "portal/chat", "School").takeIf { chat },
+                NavItem("messages", "Messages", 9, "portal/chat", "School", tabLabel = "Chats").takeIf { chat },
                 NavItem("calendar", "Calendar", 9, "portal", "School").takeIf { mod("events") },
                 NavItem("library", "Library", 9, "portal", "School").takeIf { mod("library") },
             )
@@ -159,18 +195,20 @@ object RoleNav {
                     if (d.app != "home" && !has(d.can)) return@mapNotNull null
                     val appKey = if (teacher) d.teacherApp else d.app
                     val label = if (teacher) d.teacherLabel else d.label
-                    if (appKey != null && seen.add(appKey)) NavItem(appKey, label, 1, d.path, d.group)
+                    if (appKey != null && seen.add(appKey)) NavItem(appKey, label, 1, d.path, d.group, tabLabel = SHORT[appKey] ?: label)
                     else if (appKey == null) NavItem("web:${d.path}", label, 1, d.path, d.group, web = true).takeIf { seen.add(it.key) }
                     else null
                 }
             }
         }
-        val tabs = preferredTabs.getValue(layout).mapNotNull { k -> all.firstOrNull { it.key == k } }.take(4)
+        val tabs = preferredTabs.getValue(layout).mapNotNull { k -> all.firstOrNull { it.key == k } }.take(4).sortedBy { tabOrder.indexOf(it.key) }
         val rest = all.filterNot { it in tabs }
         return tabs + rest + NavItem("notifications", "Notifications", 4, "", "Account") + NavItem("profile", "Profile", 1, "", "Account")
     }
 
-    /** Phones show 4 tabs + "More"; wider screens show everything in the side rail. */
+    private val SHORT = mapOf("messages" to "Chats", "classes" to "Classes")
+
+    /** Phones without the + show 4 tabs and "More"; wider screens show everything in the side rail. */
     fun split(items: List<NavItem>, maxPrimary: Int): Pair<List<NavItem>, List<NavItem>> {
         if (items.size <= maxPrimary + 1) return items to emptyList()
         return items.take(maxPrimary) to items.drop(maxPrimary)

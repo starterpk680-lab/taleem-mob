@@ -1,5 +1,8 @@
 package store.taleemerp.app
 
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import store.taleemerp.core.designsystem.LargeTitle
+import store.taleemerp.app.navigation.QuickAction
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -211,6 +214,48 @@ class MotionTest {
         compose.onNodeWithText("Page reports").assertIsDisplayed()
         press()
         compose.onNodeWithText("Page home").assertIsDisplayed()
+    }
+
+    /** With a +: the four tabs, and the whole menu behind the +. */
+    @Test
+    fun the_plus_opens_things_to_do_and_all_tools() {
+        show {
+            ShellFrame(items, selected, { selected = it }, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", actions = listOf(QuickAction("receipts", "See receipts"))) { key, _ -> LargeTitle("Page $key") }
+        }
+        assertEquals(0, shown("More"))
+        assertEquals("a tab has no way back", 0, compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().size)
+        change { selected = "students" }; finish()
+
+        compose.onNodeWithContentDescription("Quick actions").performClick(); finish()
+        compose.onNodeWithText("See receipts").performClick(); finish()
+        assertEquals("receipts", selected)
+        compose.onNodeWithText("Page receipts").assertIsDisplayed()
+        assertEquals("the bar has left", 0, compose.onAllNodesWithContentDescription("Quick actions").fetchSemanticsNodes().size)
+        compose.onNodeWithContentDescription("Back").performClick(); finish()
+        assertEquals("back to the tab it was opened from", "students", selected)
+        compose.onNodeWithContentDescription("Quick actions").assertIsDisplayed()
+
+        // The whole menu, a screen from it, and back step by step.
+        compose.onNodeWithContentDescription("Quick actions").performClick(); finish()
+        compose.onNodeWithText("Everything you can use").performClick(); finish()
+        compose.onNodeWithText("Fees").assertIsDisplayed() // also what has a tab of its own
+        compose.onNodeWithText("Library").performClick(); finish()
+        compose.onNodeWithText("Page library").assertIsDisplayed()
+        press()
+        compose.onNodeWithText("Library").assertIsDisplayed()
+        assertEquals(0, shown("Page library"))
+        press()
+        assertEquals("students", selected)
+        compose.onNodeWithText("Page students").assertIsDisplayed()
+
+        // A tab picked in the menu closes it.
+        compose.onNodeWithContentDescription("Quick actions").performClick(); finish()
+        compose.onNodeWithText("Everything you can use").performClick(); finish()
+        compose.onNodeWithText("Fees").performClick(); finish()
+        compose.onNodeWithText("Page fees").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Quick actions").assertIsDisplayed()
+        press()
+        assertEquals("home", selected)
     }
 
     /* ------------------------------------------------------------ First opening */

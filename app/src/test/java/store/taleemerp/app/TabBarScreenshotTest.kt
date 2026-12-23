@@ -15,8 +15,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import store.taleemerp.app.ui.home.TabSpec
-import store.taleemerp.app.ui.home.TaleemTabBar
+import store.taleemerp.core.designsystem.BarTab
+import store.taleemerp.core.designsystem.FloatingTabBar
+import store.taleemerp.core.designsystem.rememberBackdrop
 import store.taleemerp.core.designsystem.TaleemTheme
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.ThemeMode
@@ -30,11 +31,11 @@ class TabBarScreenshotTest {
     val compose = createComposeRule()
 
     private val parentTabs = listOf(
-        TabSpec("home", "Home", TkIcons.Home, 0),
-        TabSpec("homework", "Homework", TkIcons.Book, 2),
-        TabSpec("attendance", "Attendance", TkIcons.Attendance, 0),
-        TabSpec("fees", "Fees", TkIcons.Wallet, 0),
-        TabSpec("__more", "More", TkIcons.Grid, 1),
+        BarTab("home", "Home", TkIcons.Home, 0),
+        BarTab("homework", "Homework", TkIcons.Book, 2),
+        BarTab("attendance", "Attendance", TkIcons.Attendance, 0),
+        BarTab("fees", "Fees", TkIcons.Wallet, 0),
+        BarTab("__more", "More", TkIcons.Grid, 1),
     )
 
     private fun shot(name: String, selected: String, dark: Boolean = false, fontScale: Float = 1f) {
@@ -43,7 +44,7 @@ class TabBarScreenshotTest {
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, fontScale)) {
                 TaleemTheme(if (dark) ThemeMode.Dark else ThemeMode.Light) {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { TaleemTabBar(parentTabs, selected) {} }
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) { FloatingTabBar(parentTabs, selected, {}, rememberBackdrop()) }
                     }
                 }
             }

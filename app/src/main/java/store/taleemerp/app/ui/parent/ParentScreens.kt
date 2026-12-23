@@ -80,6 +80,7 @@ fun ParentHome(res: Resource<PortalSummary>, wide: Boolean, onRefresh: () -> Uni
             avatarName = if (role == "Student") me else null,
             unread = store.taleemerp.app.ui.home.LocalUnreadNotifications.current > 0,
             onBell = { onOpenTab("notifications") },
+            onAvatar = { onOpenTab("profile") },
         )
         header()
     }) { s ->
@@ -497,8 +498,8 @@ fun NoticeCard(n: NoticeItem, onOpen: (Attachment) -> Unit) {
 }
 
 @Composable
-fun NoticesScreen(res: Resource<List<NoticeItem>>, onRefresh: () -> Unit, onOpen: (Attachment) -> Unit) {
-    LazyScreenFrame(res, onRefresh, empty = { it.isEmpty() }, emptyContent = {
+fun NoticesScreen(res: Resource<List<NoticeItem>>, onRefresh: () -> Unit, onOpen: (Attachment) -> Unit, header: @Composable () -> Unit = {}) {
+    LazyScreenFrame(res, onRefresh, header = { header() }, empty = { it.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Megaphone, "No notices", "School announcements appear here.")
     }) { list -> parts(list, "notice", { it.id }) { NoticeCard(it, onOpen) } }
 }

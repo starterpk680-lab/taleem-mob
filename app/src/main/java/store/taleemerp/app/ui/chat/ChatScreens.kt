@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.chat
 
+import store.taleemerp.core.designsystem.LocalPageBottom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -93,7 +94,7 @@ fun ChatListScreen(
     onRetry: () -> Unit,
 ) {
     Box(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 96.dp + LocalPageBottom.current)) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     LargeTitle("Messages")
@@ -137,7 +138,7 @@ fun ChatListScreen(
             androidx.compose.material3.ExtendedFloatingActionButton(
                 onClick = onNew, icon = { Icon(TkIcons.Pen, null) }, text = { Text("Write") },
                 shape = CircleShape, containerColor = LocalTaleemColors.current.button, contentColor = Color.White,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
+                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp).padding(bottom = LocalPageBottom.current),
             )
         }
     }

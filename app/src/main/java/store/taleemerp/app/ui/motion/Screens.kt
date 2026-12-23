@@ -1,5 +1,17 @@
 package store.taleemerp.app.ui.motion
 
+import store.taleemerp.core.designsystem.LocalPageBottom
+import store.taleemerp.core.designsystem.LocalGoBack
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.Stable
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
@@ -51,8 +63,11 @@ import store.taleemerp.core.designsystem.Motion
 /** True while the screen this is part of still slides in. A long list waits for the end of it. */
 val LocalScreenArriving = staticCompositionLocalOf<State<Boolean>> { mutableStateOf(false) }
 
-/** Goes back to the screen under this one; null on a screen that lies under no other (a tab). */
-val LocalGoBack = staticCompositionLocalOf<(() -> Unit)?> { null }
+/** Counts the screens that lie over the tabs, so the floating tab bar knows when to leave. */
+@Stable
+class ScreensOnTop { internal var count by mutableIntStateOf(0); val any: Boolean get() = count > 0 }
+
+val LocalScreensOnTop = staticCompositionLocalOf<ScreensOnTop?> { null }
 
 /** True under a screen that lies on top: Back belongs to the one on top. */
 val LocalCovered = compositionLocalOf { false }
@@ -113,7 +128,8 @@ fun TabPages(tab: String, modifier: Modifier = Modifier, content: @Composable (S
  * again. The screen under it moves a little to the left and gets darker. Android's back gesture
  * moves the screen with the finger.
  *
- * [over] gets the last [item] while it slides out, so nothing on it disappears early.
+ * [over] gets the last [item] while it slides out, so nothing on it disappears early. Its title shows
+ * the way back ([LocalGoBack]), and the tab bar leaves while it is open.
  * [underKey]: when it changes together with closing (another tab was tapped), [over] fades out
  * instead: that is not "back". [keepUnder] leaves the screen under it built (the whole app under a
  * website page); otherwise it is built again on the way back, with its scroll position.
@@ -162,6 +178,10 @@ fun <T : Any> OpenOver(
         }
     }
 
+    val onTop = LocalScreensOnTop.current
+    if (open && onTop != null) DisposableEffect(onTop) { onTop.count++; onDispose { onTop.count-- } }
+    val back = remember { { goBack() } }
+
     val covered by remember { derivedStateOf { slide.value >= 1f } }
     val away by remember { derivedStateOf { slide.value <= 0f } }
     val arriving = remember { derivedStateOf { slide.value < 1f } }
@@ -192,8 +212,11 @@ fun <T : Any> OpenOver(
                     .background(page)
                     .pointerInput(Unit) { }, // a tap on an empty place must not reach the screen under it
             ) {
-                CompositionLocalProvider(LocalScreenArriving provides arriving) {
-                    if (name != null) FirstOpening(name) { over(shown) } else over(shown)
+                // The tab bar is gone here, so the screen ends above the phone's own buttons.
+                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))) {
+                    CompositionLocalProvider(LocalScreenArriving provides arriving, LocalGoBack provides back, LocalPageBottom provides 0.dp) {
+                        if (name != null) FirstOpening(name) { over(shown) } else over(shown)
+                    }
                 }
             }
         }

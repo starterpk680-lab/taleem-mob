@@ -1,5 +1,6 @@
 package store.taleemerp.app.navigation
 
+import androidx.compose.runtime.remember
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
@@ -65,7 +66,9 @@ fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: St
             val r = entry.toRoute<LoginRoute>()
             val school = r.slug?.let { School(slug = it, name = r.name, logoUrl = r.logoUrl) }
             val vm = viewModel { LoginViewModel(container.session, school) }
-            LoginScreen(vm) { mustChange ->
+            // Adding another school: back to the app without signing in.
+            val back = remember(entry) { if (nav.previousBackStackEntry != null) ({ nav.popBackStack(); Unit }) else null }
+            LoginScreen(vm, back) { mustChange ->
                 if (mustChange) nav.navigate(ChangePasswordRoute(firstTime = true)) { popUpTo(0) { inclusive = true } } else nav.goHomeFresh()
             }
         }

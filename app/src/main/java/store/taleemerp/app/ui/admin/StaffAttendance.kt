@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.admin
 
+import store.taleemerp.core.designsystem.AbovePageBottom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -78,46 +79,48 @@ fun StaffAttendanceScreen(
     val c = LocalTaleemColors.current
     val p = s.page
     val canMark = p?.canMark == true
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        ScreenHeader("Staff attendance", onBack = onBack, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
-        // Day picker
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onShift(-1) }) { Icon(TkIcons.Back, "Day before") }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(s.date?.let { if (it == p?.today) "Today" else Formats.dayShort(it) } ?: "", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
-                if (p != null && !p.workingDay) Text("Holiday or weekend", style = MaterialTheme.typography.bodySmall, color = c.subtle)
-                else if (p != null) Text(if (p.marked && !s.changed) "Saved · ${s.present} of ${s.rows.size} present" else "${s.present} of ${s.rows.size} present", style = MaterialTheme.typography.bodySmall, color = if (p.marked && !s.changed) c.success else c.subtle)
+    AbovePageBottom {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            ScreenHeader("Staff attendance", onBack = onBack, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+            // Day picker
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = { onShift(-1) }) { Icon(TkIcons.Back, "Day before") }
+                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(s.date?.let { if (it == p?.today) "Today" else Formats.dayShort(it) } ?: "", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                    if (p != null && !p.workingDay) Text("Holiday or weekend", style = MaterialTheme.typography.bodySmall, color = c.subtle)
+                    else if (p != null) Text(if (p.marked && !s.changed) "Saved · ${s.present} of ${s.rows.size} present" else "${s.present} of ${s.rows.size} present", style = MaterialTheme.typography.bodySmall, color = if (p.marked && !s.changed) c.success else c.subtle)
+                }
+                IconButton(onClick = { onShift(1) }, enabled = s.date != null && s.date != p?.today) { Icon(TkIcons.Forward, "Next day") }
             }
-            IconButton(onClick = { onShift(1) }, enabled = s.date != null && s.date != p?.today) { Icon(TkIcons.Forward, "Next day") }
-        }
-        when {
-            p == null && s.loading -> store.taleemerp.core.designsystem.SkeletonList(summary = false)
-            p == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                EmptyState(TkIcons.People, "Couldn't open staff attendance", s.error ?: "Check the internet connection.", Modifier.padding(top = 40.dp), action = { PrimaryButton("Try again", onRetry, Modifier.padding(horizontal = 24.dp)) })
-            }
-            p.staff.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                EmptyState(TkIcons.People, "No staff yet", "Add staff on the website (People → Staff).", Modifier.padding(top = 40.dp))
-            }
-            else -> Column(Modifier.fillMaxSize()) {
-                LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp)) {
-                    if (canMark) part("all", FullWidthSpacing, gap = 0.dp) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { onAll("present") }) { Text("All present") }
-                            TextButton(onClick = { onAll("absent") }) { Text("All absent") }
+            when {
+                p == null && s.loading -> store.taleemerp.core.designsystem.SkeletonList(summary = false)
+                p == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    EmptyState(TkIcons.People, "Couldn't open staff attendance", s.error ?: "Check the internet connection.", Modifier.padding(top = 40.dp), action = { PrimaryButton("Try again", onRetry, Modifier.padding(horizontal = 24.dp)) })
+                }
+                p.staff.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    EmptyState(TkIcons.People, "No staff yet", "Add staff on the website (People → Staff).", Modifier.padding(top = 40.dp))
+                }
+                else -> Column(Modifier.fillMaxSize()) {
+                    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp)) {
+                        if (canMark) part("all", FullWidthSpacing, gap = 0.dp) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                TextButton(onClick = { onAll("present") }) { Text("All present") }
+                                TextButton(onClick = { onAll("absent") }) { Text("All absent") }
+                            }
+                        }
+                        cardRows(p.staff, "staff", { it.id }, FullWidthSpacing, gap = if (canMark) 10.dp else 0.dp, padding = PaddingValues(0.dp), between = 0.dp, divider = { RowDivider(Modifier.padding(start = 16.dp)) }) { st ->
+                            StaffDayRow(st, s.rows[st.id] ?: st, canMark) { onStatus(st.id, it) }
+                        }
+                        part("help", FullWidthSpacing) {
+                            Text("P present · A absent · L late · H half day · Lv leave. Check-in times can be added on the website.", style = MaterialTheme.typography.bodySmall, color = c.subtle)
+                            s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                            s.message?.let { Text(it, color = c.success, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)) }
+                            Spacer(Modifier.height(8.dp))
                         }
                     }
-                    cardRows(p.staff, "staff", { it.id }, FullWidthSpacing, gap = if (canMark) 10.dp else 0.dp, padding = PaddingValues(0.dp), between = 0.dp, divider = { RowDivider(Modifier.padding(start = 16.dp)) }) { st ->
-                        StaffDayRow(st, s.rows[st.id] ?: st, canMark) { onStatus(st.id, it) }
+                    if (canMark) StickyBar {
+                        PrimaryButton(if (p.marked && !s.changed) "Saved" else "Save attendance", onSave, Modifier.weight(1f), loading = s.busy, enabled = !s.busy && (s.changed || !p.marked))
                     }
-                    part("help", FullWidthSpacing) {
-                        Text("P present · A absent · L late · H half day · Lv leave. Check-in times can be added on the website.", style = MaterialTheme.typography.bodySmall, color = c.subtle)
-                        s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                        s.message?.let { Text(it, color = c.success, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)) }
-                        Spacer(Modifier.height(8.dp))
-                    }
-                }
-                if (canMark) StickyBar {
-                    PrimaryButton(if (p.marked && !s.changed) "Saved" else "Save attendance", onSave, Modifier.weight(1f), loading = s.busy, enabled = !s.busy && (s.changed || !p.marked))
                 }
             }
         }

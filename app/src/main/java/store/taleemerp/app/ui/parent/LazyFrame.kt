@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.parent
 
+import store.taleemerp.core.designsystem.LocalPageBottom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -73,7 +74,7 @@ fun <T> LazyScreenFrame(
             Modifier.fillMaxSize(),
             state = state,
             // Every part brings the gap above it, so the first one makes up the rest of the 16dp.
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp - FrameSpacing.gap, bottom = 16.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp - FrameSpacing.gap, bottom = 16.dp + LocalPageBottom.current),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (header != null) part("frame:header") { header() }

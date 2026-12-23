@@ -369,6 +369,7 @@ private fun eventTone(type: String) = when (type) { "holiday" -> Tone.Good; "ptm
 @Composable
 fun CalendarScreen(res: Resource<EventsPage>, month: String, onRefresh: () -> Unit, onShift: (Int) -> Unit) {
     LazyScreenFrame(res, onRefresh, header = {
+        LargeTitle("Calendar")
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { onShift(-1) }) { Icon(TkIcons.Back, "Previous month") }
             Text(Formats.month(month), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))

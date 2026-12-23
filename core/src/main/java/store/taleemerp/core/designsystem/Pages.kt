@@ -32,6 +32,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -66,19 +69,36 @@ import java.util.WeakHashMap
 val TopBarHeight = 64.dp
 
 /**
+ * The room a page leaves free at its end, so its last line can be scrolled out from under the
+ * floating tab bar and the phone's own buttons. 0 where nothing lies over the page.
+ */
+val LocalPageBottom = compositionLocalOf { 0.dp }
+
+/** Goes back to the screen under this one; null on a screen that lies under no other (a tab). */
+val LocalGoBack = staticCompositionLocalOf<(() -> Unit)?> { null }
+
+/** For a page with buttons at its end ("Save"): all of it stands above the tab bar. */
+@Composable
+fun AbovePageBottom(content: @Composable () -> Unit) {
+    val room = LocalPageBottom.current
+    // As an inset, so a keyboard that comes up does not add to it.
+    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets(bottom = room))) { CompositionLocalProvider(LocalPageBottom provides 0.dp, content = content) }
+}
+
+/**
  * A page with a large title that scrolls away while the same title, small and centred, fades into a
  * frosted top bar. The bar costs nothing while the page has not been scrolled. [bottom] is the room to
- * leave at the end of the list (the tab bar).
+ * leave at the end of the list. The page draws behind the phone's status bar itself.
  */
 @Composable
 fun LargeTitlePage(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
-    onBack: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = LocalGoBack.current,
     action: (@Composable () -> Unit)? = null,
     state: LazyListState = rememberLazyListState(),
-    bottom: Dp = Dimens.Side,
+    bottom: Dp = LocalPageBottom.current + Dimens.Side,
     content: LazyListScope.() -> Unit,
 ) {
     val page = MaterialTheme.colorScheme.background
@@ -115,10 +135,10 @@ fun LargeTitlePage(
 fun HeroPage(
     title: String,
     modifier: Modifier = Modifier,
-    onBack: (() -> Unit)? = null,
+    onBack: (() -> Unit)? = LocalGoBack.current,
     action: (@Composable () -> Unit)? = null,
     state: LazyListState = rememberLazyListState(),
-    bottom: Dp = Dimens.Side,
+    bottom: Dp = LocalPageBottom.current + Dimens.Side,
     hero: @Composable ColumnScope.() -> Unit,
     content: LazyListScope.() -> Unit,
 ) {

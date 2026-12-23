@@ -1,5 +1,7 @@
 package store.taleemerp.app.ui.admin
 
+import store.taleemerp.app.ui.home.canOpen
+import store.taleemerp.app.ui.home.LocalOpenTools
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -118,6 +120,7 @@ fun AdminHomeScreen(
     role: String? = store.taleemerp.app.ui.home.LocalUserRole.current,
 ) {
     val c = LocalTaleemColors.current
+    val openTools = LocalOpenTools.current
     ScreenFrame(res, onRefresh, header = {
         NoticeStrip(notice)
         BrandHeader(schoolName, res.data?.branch?.name, unread, { onOpen("notifications") })
@@ -147,18 +150,20 @@ fun AdminHomeScreen(
 
         // Quick actions: only what this person may open.
         val actions = buildList {
-            if (d.can.attendance && store.taleemerp.app.ui.home.canOpen("attendance")) add(Triple(TkIcons.Attendance, "Attendance", "attendance"))
-            if (d.can.fees && store.taleemerp.app.ui.home.canOpen("fees")) add(Triple(TkIcons.Wallet, "Fees", "fees"))
-            if (d.can.students) add(Triple(TkIcons.Students, "Students", "students"))
-            if (d.can.notices) add(Triple(TkIcons.Megaphone, "Notices", "notices"))
-            if (size < 4 && d.can.staff) add(Triple(TkIcons.People, "Staff", "staff"))
+            if (d.can.attendance && canOpen("attendance")) add(HomeAction(TkIcons.Attendance, "Attendance") { onOpen("attendance") })
+            if (d.can.fees && canOpen("collect")) add(HomeAction(TkIcons.Wallet, "Collect", Accent.Gold) { onOpen("collect") })
+            if (canOpen("admit")) add(HomeAction(TkIcons.AddPerson, "Admission") { onOpen("admit") })
+            if (size < 3 && d.can.students) add(HomeAction(TkIcons.Students, "Students") { onOpen("students") })
+            if (size < 3 && d.can.notices) add(HomeAction(TkIcons.Megaphone, "Notices", Accent.Gold) { onOpen("notices") })
+            if (size < 3 && d.can.staff) add(HomeAction(TkIcons.People, "Staff", Accent.Gold) { onOpen("staff") })
+            openTools?.let { add(HomeAction(TkIcons.Grid, "More", Accent.Gold, it)) }
         }
         if (actions.isNotEmpty()) {
             // Four in a row; two when the phone's text is very large, so the names stay whole.
             val perRow = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.4f) 2 else 4
             actions.take(4).chunked(perRow).forEach { row ->
                 EvenRow(spacing = 6.dp) {
-                    row.forEach { (icon, label, tab) -> QuickTile(icon, label, { onOpen(tab) }, Modifier.weight(1f)) }
+                    row.forEach { QuickTile(it.icon, it.label, it.open, Modifier.weight(1f), it.accent) }
                     repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
@@ -210,6 +215,8 @@ fun AdminHomeScreen(
         d.handInsWaiting?.takeIf { it > 0 }?.let { Text("$it homework hand-ins are waiting for teachers to check.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
+
+private class HomeAction(val icon: ImageVector, val label: String, val accent: Accent = Accent.Green, val open: () -> Unit)
 
 /** Big coloured number with a label under it (Present / Absent / Late). */
 @Composable

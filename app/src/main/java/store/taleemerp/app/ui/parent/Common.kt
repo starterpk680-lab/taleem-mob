@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.parent
 
+import store.taleemerp.core.designsystem.LocalPageBottom
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -82,7 +83,7 @@ fun <T> ScreenFrame(
     val data = afterArriving(resource.data)
     PullToRefreshBox(isRefreshing = resource.loading && resource.data != null, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
         Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(16.dp).padding(bottom = LocalPageBottom.current), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 header?.invoke(this)
                 val error = resource.error
                 when {

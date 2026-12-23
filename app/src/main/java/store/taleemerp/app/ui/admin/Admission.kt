@@ -47,6 +47,7 @@ import java.io.File
 import store.taleemerp.app.ui.school.DateButton
 import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.AbovePageBottom
 import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.EmptyState
@@ -154,24 +155,26 @@ fun AdmissionScreen(
     onBack: () -> Unit,
 ) {
     val form = s.form.data
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        ScreenHeader("New admission", form?.session?.let { "Session ${it.name}" }, onBack = onBack, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
-        when {
-            s.done != null -> Admitted(s.done, onOpenProfile, onAnother)
-            form == null && s.form.loading -> store.taleemerp.core.designsystem.SkeletonForm()
-            form == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                EmptyState(TkIcons.AddPerson, "Couldn't open the form", s.form.error ?: "Check the internet connection.", Modifier.padding(top = 40.dp), action = { PrimaryButton("Try again", onRetry, Modifier.padding(horizontal = 24.dp)) })
+    AbovePageBottom {
+        Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+            ScreenHeader("New admission", form?.session?.let { "Session ${it.name}" }, onBack = onBack, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+            when {
+                s.done != null -> Admitted(s.done, onOpenProfile, onAnother)
+                form == null && s.form.loading -> store.taleemerp.core.designsystem.SkeletonForm()
+                form == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    EmptyState(TkIcons.AddPerson, "Couldn't open the form", s.form.error ?: "Check the internet connection.", Modifier.padding(top = 40.dp), action = { PrimaryButton("Try again", onRetry, Modifier.padding(horizontal = 24.dp)) })
+                }
+                form.session == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    EmptyState(TkIcons.AddPerson, "No current session", "Set up this year's academic session on the website first (Academics → Sessions).", Modifier.padding(top = 40.dp))
+                }
+                form.classes.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    EmptyState(TkIcons.AddPerson, "No classes yet", "Add classes and sections on the website first (Academics → Classes & sections).", Modifier.padding(top = 40.dp))
+                }
+                form.full -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                    EmptyState(TkIcons.AddPerson, "Student limit reached", "Your plan allows ${form.usage?.limit} students. Upgrade the plan on the website to admit more.", Modifier.padding(top = 40.dp))
+                }
+                else -> AdmissionFields(s, form, onChange, onClass, onGallery, cameraTarget, onCamera, onSubmit)
             }
-            form.session == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                EmptyState(TkIcons.AddPerson, "No current session", "Set up this year's academic session on the website first (Academics → Sessions).", Modifier.padding(top = 40.dp))
-            }
-            form.classes.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                EmptyState(TkIcons.AddPerson, "No classes yet", "Add classes and sections on the website first (Academics → Classes & sections).", Modifier.padding(top = 40.dp))
-            }
-            form.full -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                EmptyState(TkIcons.AddPerson, "Student limit reached", "Your plan allows ${form.usage?.limit} students. Upgrade the plan on the website to admit more.", Modifier.padding(top = 40.dp))
-            }
-            else -> AdmissionFields(s, form, onChange, onClass, onGallery, cameraTarget, onCamera, onSubmit)
         }
     }
     s.duplicate?.let { msg ->

@@ -22,7 +22,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import store.taleemerp.app.navigation.RoleNav
 import store.taleemerp.app.ui.home.OnWebsite
-import store.taleemerp.app.ui.home.MoreMenu
+import store.taleemerp.app.ui.home.AllTools
 import store.taleemerp.app.ui.home.HomeContent
 import store.taleemerp.app.ui.home.HomeUi
 import store.taleemerp.app.ui.home.ShellFrame
@@ -234,20 +234,20 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
     fun more_owner() = shot("70_more_owner") {
         val items = RoleNav.items("staff", true, emptyList(), menuModules)
-        MoreMenu(RoleNav.split(items, 4).second, "", emptyMap(), "Ayesha Khan", "Owner", "Sunrise School") {}
+        AllTools(items.filter { it.key != "home" }, emptyMap(), "Ayesha Khan", "Owner", "Sunrise School") {}
     }
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
     fun more_teacher() = shot("71_more_teacher") {
         val perms = listOf("attendance.mark", "homework.create", "marks.enter", "students.view", "diary.create", "timetable.view", "leave.apply", "events.view", "library.view", "notices.view")
         val items = RoleNav.items("staff", false, perms, menuModules)
-        MoreMenu(RoleNav.split(items, 4).second, "", emptyMap(), "Bilal Ahmed", "Teacher", "Sunrise School") {}
+        AllTools(items.filter { it.key != "home" }, emptyMap(), "Bilal Ahmed", "Teacher", "Sunrise School") {}
     }
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
     fun more_accountant() = shot("72_more_accountant") {
         val items = RoleNav.items("staff", false, listOf("fees.view", "fees.collect", "fees.generate", "expenses.view", "income.view", "cashbook.view", "fees.reports"), menuModules)
-        MoreMenu(RoleNav.split(items, 4).second, "", emptyMap(), "Sana Riaz", "Accountant", "Sunrise School") {}
+        AllTools(items.filter { it.key != "home" }, emptyMap(), "Sana Riaz", "Accountant", "Sunrise School") {}
     }
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
@@ -326,11 +326,12 @@ class ScreenshotTest {
 
     /* Phase 6: teacher app + every screen size and text size */
 
-    private val teacherItems = RoleNav.items("staff", false, listOf("attendance.mark", "timetable.view", "homework.create", "diary.create", "students.view"), listOf("homework", "exams", "communication", "attendance"))
+    private val teacherPermissions = listOf("attendance.mark", "timetable.view", "homework.create", "diary.create", "students.view")
+    private val teacherItems = RoleNav.items("staff", false, teacherPermissions, listOf("homework", "exams", "communication", "attendance"))
 
     @Composable
     private fun teacherFrame(selected: String, body: @Composable () -> Unit) =
-        ShellFrame(teacherItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Sana Malik", userRole = "Teacher") { _, _ -> signedIn("Teacher", "Sana Malik", body) }
+        ShellFrame(teacherItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Sana Malik", userRole = "Teacher", actions = RoleNav.quickActions("staff", false, teacherPermissions, teacherItems)) { _, _ -> signedIn("Teacher", "Sana Malik", body) }
 
     private val tHome = store.taleemerp.core.network.TeacherHome(
         date = today, handInsWaiting = 3, diaryToday = 0,
@@ -470,7 +471,7 @@ class ScreenshotTest {
 
     @Composable
     private fun adminFrame(selected: String, body: @Composable () -> Unit) =
-        ShellFrame(adminItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", userRole = "Owner") { _, _ -> signedIn("Owner", "Ayesha Khan", body) }
+        ShellFrame(adminItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", userRole = "Owner", actions = RoleNav.quickActions("staff", true, emptyList(), adminItems)) { _, _ -> signedIn("Owner", "Ayesha Khan", body) }
 
     private val dash = store.taleemerp.core.network.AdminDashboard(
         date = today, session = store.taleemerp.core.network.IdName(1, "2026-27"),
@@ -661,16 +662,30 @@ class ScreenshotTest {
         store.taleemerp.app.ui.school.ReportScreen(Resource(store.taleemerp.core.network.ReportPage(store.taleemerp.core.network.ReportMeta("student-strength", "Student strength", "Boys and girls in each class and section."), store.taleemerp.core.network.ReportResult(cols, rows, totals))), {}, {})
     }
 
-    /** The More screen: the rest of the menu as a dark grid, grouped like the website sidebar. */
+    /** The whole menu as groups of tiles, opened over the tabs. */
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
-    fun more_menu() = shot("70_more_menu") {
-        val (primary, more) = RoleNav.split(adminItems, maxPrimary = 4)
-        val tabs = primary.map { store.taleemerp.app.ui.home.TabSpec(it.key, it.label, store.taleemerp.app.ui.home.iconFor(it.key), 0) } +
-            store.taleemerp.app.ui.home.TabSpec("__more", "More", store.taleemerp.core.designsystem.TkIcons.Grid, 0)
-        androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
-            store.taleemerp.app.ui.home.MoreMenu(more, "", mapOf("messages" to 1), "Ayesha Khan", "Owner", "Al-Noor Public School", Modifier.weight(1f)) {}
-            store.taleemerp.app.ui.home.TaleemTabBar(tabs, "__more", dark = true) {}
-        }
+    fun all_tools_dark() = shot("70_more_menu", dark = true) {
+        AllTools(adminItems.filter { it.key != "home" }, mapOf("messages" to 1), "Ayesha Khan", "Owner", "Al-Noor Public School") {}
+    }
+
+    @Test @Config(qualifiers = "w320dp-h900dp-xhdpi")
+    fun all_tools_large_text() = shot("70_more_menu_text_200", fontScale = 2f) {
+        AllTools(teacherItems.filter { it.key != "home" }, emptyMap(), "Sana Malik", "Teacher", "Al-Noor Public School") {}
+    }
+
+    private val ownerActions = RoleNav.quickActions("staff", true, emptyList(), adminItems)
+
+    /** What the green + offers. */
+    @Test @Config(qualifiers = "w360dp-h480dp-xhdpi")
+    fun quick_actions() = shot("74_quick_actions") { store.taleemerp.app.ui.home.QuickActions(ownerActions, {}) {} }
+
+    @Test @Config(qualifiers = "w320dp-h800dp-xhdpi")
+    fun quick_actions_large_text_dark() = shot("74_quick_actions_dark_text_200", dark = true, fontScale = 2f) { store.taleemerp.app.ui.home.QuickActions(ownerActions, {}) {} }
+
+    /** Another school is added: the way back is there. */
+    @Test @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun login_another_school_large_text() = shot("73_login_another_school_text_200", fontScale = 2f) {
+        LoginContent(LoginState(), null, {}, {}, {}, {}, onBack = {})
     }
 
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")

@@ -107,6 +107,7 @@ fun TeacherHomeScreen(
             avatarName = name,
             unread = LocalUnreadNotifications.current > 0,
             onBell = { onOpen("notifications") },
+            onAvatar = { onOpen("profile") },
         )
     }) { h ->
         val slots = slotsFor(h.periods, nowMinutes)

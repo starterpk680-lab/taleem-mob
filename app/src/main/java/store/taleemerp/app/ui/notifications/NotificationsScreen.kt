@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.notifications
 
+import store.taleemerp.core.designsystem.LargeTitle
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -150,6 +151,7 @@ fun NotificationsContent(
     val list = rememberLazyListState()
     LoadMoreNearEnd(list, paging, onMore = onMore)
     LazyScreenFrame(res, onRefresh, state = list, header = {
+        LargeTitle("Notifications")
         PushCard(problem)
         if (res.data.orEmpty().any { !it.read }) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { TextButton(onClick = onReadAll) { Text("Mark all as read") } }

@@ -1,5 +1,6 @@
 package store.taleemerp.app.ui.home
 
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -86,11 +87,11 @@ fun BrandHeader(schoolName: String?, campus: String?, unread: Boolean, onBell: (
     }
 }
 
-/** Greeting header (handoff 2d–2f): avatar, "Thu, 11 Dec · Teacher", "Good morning, Sana". */
+/** Greeting header: avatar (opens the profile), "Thu, 11 Dec · Teacher", "Good morning, Sana". */
 @Composable
-fun GreetingHeader(caption: String, title: String, avatarName: String?, unread: Boolean, onBell: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun GreetingHeader(caption: String, title: String, avatarName: String?, unread: Boolean, onBell: (() -> Unit)?, modifier: Modifier = Modifier, onAvatar: (() -> Unit)? = null) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (avatarName != null) Avatar(avatarName, 42.dp)
+        if (avatarName != null) Avatar(avatarName, 44.dp, if (onAvatar != null) Modifier.clip(CircleShape).clickable(onClickLabel = "Profile", role = Role.Button, onClick = onAvatar) else Modifier)
         Column(Modifier.weight(1f)) {
             Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)

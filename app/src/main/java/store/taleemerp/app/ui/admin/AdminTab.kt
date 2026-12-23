@@ -4,7 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import store.taleemerp.app.ui.motion.LocalGoBack
+import store.taleemerp.core.designsystem.LocalGoBack
 import store.taleemerp.app.ui.teacher.TeacherTab
 import store.taleemerp.app.ui.teacher.TeacherViewModel
 import store.taleemerp.core.data.Resource
