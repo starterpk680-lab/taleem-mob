@@ -61,7 +61,7 @@ import store.taleemerp.core.network.Period
 import store.taleemerp.core.network.PortalSummary
 import store.taleemerp.core.network.Totals
 import store.taleemerp.core.util.Formats
-import wholeWords
+import store.taleemerp.core.designsystem.wholeWords
 
 /* ------------------------------------------------------------------ Home */
 
