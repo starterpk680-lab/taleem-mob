@@ -1,0 +1,237 @@
+12-24 09:35:37.471  2699  2699 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 09:35:37.472  2699  2699 D AndroidRuntime: CheckJNI is OFF
+12-24 09:35:37.495  2699  2699 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 09:35:37.499  1581  1593 I ActivityManager: Force stopping store.taleemerp.baselineprofile appid=10056 user=0: start instr
+12-24 09:35:37.510  1581  1593 I ActivityManager: Start proc 2708:store.taleemerp.baselineprofile/u0a56 for added application store.taleemerp.baselineprofile
+12-24 09:35:37.530  2708  2708 I AndroidJUnitRunner: onCreate Bundle[{class=store.taleemerp.baselineprofile.TryTest, androidx.benchmark.suppressErrors=EMULATOR,LOW-BATTERY,UNLOCKED,NOT-SELF-INSTRUMENTING, additionalTestOutputDir=/sdcard/Android/media/store.taleemerp.baselineprofile/results}]
+12-24 09:35:37.534  2708  2721 D TestRequestBuilder: Skipping class path scanning and directly running [store.taleemerp.baselineprofile.TryTest]
+12-24 09:35:37.544  2708  2721 I TestRunner: started: a0(store.taleemerp.baselineprofile.TryTest)
+12-24 09:35:37.572  2708  2721 D UiDevice: Executing shell command: pm clear store.taleemerp.app
+12-24 09:35:37.667  2726  2726 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 09:35:37.668  2726  2726 D AndroidRuntime: CheckJNI is OFF
+12-24 09:35:37.690  2726  2726 D AndroidRuntime: Calling main entry com.android.commands.pm.Pm
+12-24 09:35:37.694  1581  2113 I ActivityManager: Force stopping store.taleemerp.app appid=10055 user=0: clear data
+12-24 09:35:37.710  2726  2726 I AndroidRuntime: VM exiting with result code 0.
+12-24 09:35:39.078  2708  2721 D UiDevice: Executing shell command: am start -W -n store.taleemerp.app/store.taleemerp.app.MainActivity --ei try 0
+12-24 09:35:39.155  2765  2765 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 09:35:39.156  2765  2765 D AndroidRuntime: CheckJNI is OFF
+12-24 09:35:39.178  2765  2765 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 09:35:39.181  1581  1593 I ActivityManager: START u0 {flg=0x10000000 cmp=store.taleemerp.app/.MainActivity (has extras)} from uid 0 on display 0
+12-24 09:35:39.201  1581  1774 I ActivityManager: Start proc 2774:store.taleemerp.app/u0a55 for activity store.taleemerp.app/.MainActivity
+12-24 09:35:40.868  1581  1600 I ActivityManager: Displayed store.taleemerp.app/.MainActivity: +1s678ms
+12-24 09:35:40.869  2765  2765 D AndroidRuntime: Shutting down VM
+12-24 09:35:42.733  2708  2721 I GestureController: 	at store.taleemerp.baselineprofile.Walk.signIn$fields(Walk.kt:40)
+12-24 09:35:42.733  2708  2721 I GestureController: 	at store.taleemerp.baselineprofile.Walk.signIn(Walk.kt:41)
+12-24 09:35:42.733  2708  2721 I GestureController: 	at store.taleemerp.baselineprofile.Walk.signInIfAsked(Walk.kt:28)
+12-24 09:35:42.733  2708  2721 I GestureController: 	at store.taleemerp.baselineprofile.TryTest.go(TryTest.kt:17)
+12-24 09:35:42.733  2708  2721 I GestureController: 	at store.taleemerp.baselineprofile.TryTest.a0(TryTest.kt:22)
+12-24 09:35:42.860  2708  2721 D UiDevice: Taking screenshot (scale=1.000000, quality=90) and storing at /sdcard/Android/media/store.taleemerp.baselineprofile/results/sign-in.png.
+12-24 09:35:43.146  2708  2721 W UiObject2: Clicking on non-clickable object: android.view.accessibility.AccessibilityNodeInfo@85d5; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(444, 1385 - 568, 1436); packageName: store.taleemerp.app; className: android.widget.TextView; text: Log in; error: null; maxTextLength: -1; contentDescription: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; actions: [AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_SET_SELECTION - null]
+12-24 09:35:45.017  2774  2774 I taleemerp-sheet: composed try=0 round=0 open=true rise=0.0 current=Expanded target=Expanded expanded=false offset=none
+12-24 09:35:45.043  2774  2774 I taleemerp-sheet: size 1204 try=0 round=0 open=true rise=0.0 current=Expanded target=Expanded expanded=true offset=none
+12-24 09:35:45.070  2774  2774 D AndroidRuntime: Shutting down VM
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: FATAL EXCEPTION: main
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: Process: store.taleemerp.app, PID: 2774
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: java.lang.IllegalStateException: The offset was read before being initialized. Did you access the offset in a phase before layout, like effects or composition?
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.material3.internal.AnchoredDraggableState.requireOffset(AnchoredDraggable.kt:338)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.material3.internal.DraggableAnchorsNode$measure$1.invoke(AnchoredDraggable.kt:861)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.material3.internal.DraggableAnchorsNode$measure$1.invoke(AnchoredDraggable.kt:854)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.LookaheadCapablePlaceable$layout$1.placeChildren(LookaheadDelegate.kt:245)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.onAfterPlaceAt(LayoutModifierNodeCoordinator.kt:261)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.placeAt-f8xVGno(LayoutModifierNodeCoordinator.kt:236)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable.access$placeAt-f8xVGno(Placeable.kt:35)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.placeRelative(Placeable.kt:586)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.placeRelative$default(Placeable.kt:224)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.foundation.layout.FillNode$measure$1.invoke(Size.kt:723)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.foundation.layout.FillNode$measure$1.invoke(Size.kt:723)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.LookaheadCapablePlaceable$layout$1.placeChildren(LookaheadDelegate.kt:245)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.onAfterPlaceAt(LayoutModifierNodeCoordinator.kt:261)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.placeAt-f8xVGno(LayoutModifierNodeCoordinator.kt:236)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable.access$placeAt-f8xVGno(Placeable.kt:35)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.placeRelative(Placeable.kt:586)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.placeRelative$default(Placeable.kt:224)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.foundation.layout.SizeNode$measure$1.invoke(Size.kt:866)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.foundation.layout.SizeNode$measure$1.invoke(Size.kt:866)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.LookaheadCapablePlaceable$layout$1.placeChildren(LookaheadDelegate.kt:245)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.onAfterPlaceAt(LayoutModifierNodeCoordinator.kt:261)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.placeAt-f8xVGno(LayoutModifierNodeCoordinator.kt:236)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable.access$placeAt-f8xVGno(Placeable.kt:35)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.placeWithLayer(Placeable.kt:631)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.placeWithLayer$default(Placeable.kt:314)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.graphics.BlockGraphicsLayerModifier$measure$1.invoke(GraphicsLayerModifier.kt:578)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.graphics.BlockGraphicsLayerModifier$measure$1.invoke(GraphicsLayerModifier.kt:577)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.LookaheadCapablePlaceable$layout$1.placeChildren(LookaheadDelegate.kt:245)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.onAfterPlaceAt(LayoutModifierNodeCoordinator.kt:261)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.placeAt-f8xVGno(LayoutModifierNodeCoordinator.kt:236)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable.access$placeAt-f8xVGno(Placeable.kt:35)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.place-70tqf50(Placeable.kt:600)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.MeasurePassDelegate$placeOuterCoordinatorBlock$1.invoke(MeasurePassDelegate.kt:330)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.MeasurePassDelegate$placeOuterCoordinatorBlock$1.invoke(MeasurePassDelegate.kt:317)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.runtime.snapshots.Snapshot$Companion.observe(Snapshot.kt:501)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.runtime.snapshots.SnapshotStateObserver$ObservedScopeMap.observe(SnapshotStateObserver.kt:460)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.runtime.snapshots.SnapshotStateObserver.observeReads(SnapshotStateObserver.kt:244)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.OwnerSnapshotObserver.observeReads$ui_release(OwnerSnapshotObserver.kt:124)
+12-24 09:35:45.071  2774  2774 E AndroidRuntime: 	at androidx.compose.ui.node.OwnerSnapshotObserver.observeLayoutModifierSnapshotRead
+12-24 09:35:45.073  1581  1775 W ActivityManager:   Force finishing activity store.taleemerp.app/.MainActivity
+12-24 09:35:45.622  1581  1595 W ActivityManager: Activity pause timeout for ActivityRecord{5b7c713 u0 store.taleemerp.app/.MainActivity t4 f}
+12-24 09:35:55.715  1581  1595 W ActivityManager: Activity destroy timeout for ActivityRecord{5b7c713 u0 store.taleemerp.app/.MainActivity t4 f}
+12-24 09:36:02.930  2708  2721 D UiDevice: Taking screenshot (scale=1.000000, quality=90) and storing at /sdcard/Android/media/store.taleemerp.baselineprofile/results/missing-All_tools.png.
+12-24 09:36:03.076  2708  2721 E TestRunner: failed: a0(store.taleemerp.baselineprofile.TryTest)
+12-24 09:36:03.080  2708  2721 E TestRunner: 	at store.taleemerp.baselineprofile.Walk.see(Walk.kt:58)
+12-24 09:36:03.080  2708  2721 E TestRunner: 	at store.taleemerp.baselineprofile.Walk.see$default(Walk.kt:51)
+12-24 09:36:03.080  2708  2721 E TestRunner: 	at store.taleemerp.baselineprofile.TryTest.go(TryTest.kt:19)
+12-24 09:36:03.080  2708  2721 E TestRunner: 	at store.taleemerp.baselineprofile.TryTest.a0(TryTest.kt:22)
+12-24 09:36:03.080  2708  2721 I TestRunner: finished: a0(store.taleemerp.baselineprofile.TryTest)
+12-24 09:36:03.082  2708  2721 I TestRunner: started: a1(store.taleemerp.baselineprofile.TryTest)
+12-24 09:36:03.084  2708  2721 D UiDevice: Executing shell command: pm clear store.taleemerp.app
+12-24 09:36:03.159  2828  2828 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 09:36:03.160  2828  2828 D AndroidRuntime: CheckJNI is OFF
+12-24 09:36:03.182  2828  2828 D AndroidRuntime: Calling main entry com.android.commands.pm.Pm
+12-24 09:36:03.185  1581  1706 I ActivityManager: Force stopping store.taleemerp.app appid=10055 user=0: clear data
+12-24 09:36:03.186  1581  1706 I ActivityManager: Killing 2774:store.taleemerp.app/u0a55 (adj 9): stop store.taleemerp.app
+12-24 09:36:03.239  1581  2327 W ActivityManager: Spurious death for ProcessRecord{e820bb1 0:store.taleemerp.app/u0a55}, curProc for 2774: null
+12-24 09:36:03.266  2828  2828 I AndroidRuntime: VM exiting with result code 0.
+12-24 09:36:04.818  2708  2721 D UiDevice: Executing shell command: am start -W -n store.taleemerp.app/store.taleemerp.app.MainActivity --ei try 1
+12-24 09:36:04.952  2842  2842 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 09:36:04.953  2842  2842 D AndroidRuntime: CheckJNI is OFF
+12-24 09:36:05.009  2842  2842 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 09:36:05.014  1581  2113 I ActivityManager: START u0 {flg=0x10000000 cmp=store.taleemerp.app/.MainActivity (has extras)} from uid 0 on display 0
+12-24 09:36:05.084  1581  1593 I ActivityManager: Start proc 2851:store.taleemerp.app/u0a55 for activity store.taleemerp.app/.MainActivity
+12-24 09:36:06.684  1581  1600 I ActivityManager: Displayed store.taleemerp.app/.MainActivity: +1s617ms
+12-24 09:36:06.686  2842  2842 D AndroidRuntime: Shutting down VM
+12-24 09:36:08.054  2708  2721 D UiDevice: Taking screenshot (scale=1.000000, quality=90) and storing at /sdcard/Android/media/store.taleemerp.baselineprofile/results/sign-in.png.
+12-24 09:36:08.339  2708  2721 W UiObject2: Clicking on non-clickable object: android.view.accessibility.AccessibilityNodeInfo@85da; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(444, 1385 - 568, 1436); packageName: store.taleemerp.app; className: android.widget.TextView; text: Log in; error: null; maxTextLength: -1; contentDescription: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; actions: [AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_SET_SELECTION - null]
+12-24 09:36:10.047  2851  2851 I taleemerp-sheet: composed try=1 round=0 open=true rise=0.0 current=Expanded target=Expanded expanded=false offset=none
+12-24 09:36:10.087  2851  2851 D AndroidRuntime: Shutting down VM
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: FATAL EXCEPTION: main
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: Process: store.taleemerp.app, PID: 2851
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: java.lang.IllegalStateException: The offset was read before being initialized. Did you access the offset in a phase before layout, like effects or composition?
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.material3.internal.AnchoredDraggableState.requireOffset(AnchoredDraggable.kt:338)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.material3.internal.DraggableAnchorsNode$measure$1.invoke(AnchoredDraggable.kt:861)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.material3.internal.DraggableAnchorsNode$measure$1.invoke(AnchoredDraggable.kt:854)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.LookaheadCapablePlaceable$layout$1.placeChildren(LookaheadDelegate.kt:245)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.onAfterPlaceAt(LayoutModifierNodeCoordinator.kt:261)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.placeAt-f8xVGno(LayoutModifierNodeCoordinator.kt:236)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable.access$placeAt-f8xVGno(Placeable.kt:35)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.placeRelative(Placeable.kt:586)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.placeRelative$default(Placeable.kt:224)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.foundation.layout.FillNode$measure$1.invoke(Size.kt:723)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.foundation.layout.FillNode$measure$1.invoke(Size.kt:723)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.LookaheadCapablePlaceable$layout$1.placeChildren(LookaheadDelegate.kt:245)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.onAfterPlaceAt(LayoutModifierNodeCoordinator.kt:261)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.placeAt-f8xVGno(LayoutModifierNodeCoordinator.kt:236)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable.access$placeAt-f8xVGno(Placeable.kt:35)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.placeRelative(Placeable.kt:586)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.placeRelative$default(Placeable.kt:224)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.foundation.layout.SizeNode$measure$1.invoke(Size.kt:866)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.foundation.layout.SizeNode$measure$1.invoke(Size.kt:866)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.LookaheadCapablePlaceable$layout$1.placeChildren(LookaheadDelegate.kt:245)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.onAfterPlaceAt(LayoutModifierNodeCoordinator.kt:261)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.placeAt-f8xVGno(LayoutModifierNodeCoordinator.kt:236)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable.access$placeAt-f8xVGno(Placeable.kt:35)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.place-70tqf50(Placeable.kt:600)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.MeasurePassDelegate$placeOuterCoordinatorBlock$1.invoke(MeasurePassDelegate.kt:330)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.MeasurePassDelegate$placeOuterCoordinatorBlock$1.invoke(MeasurePassDelegate.kt:317)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.runtime.snapshots.Snapshot$Companion.observe(Snapshot.kt:501)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.runtime.snapshots.SnapshotStateObserver$ObservedScopeMap.observe(SnapshotStateObserver.kt:460)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.runtime.snapshots.SnapshotStateObserver.observeReads(SnapshotStateObserver.kt:244)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.OwnerSnapshotObserver.observeReads$ui_release(OwnerSnapshotObserver.kt:124)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.OwnerSnapshotObserver.observeLayoutModifierSnapshotReads$ui_release(OwnerSnapshotObserver.kt:94)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.MeasurePassDelegate.placeOuterCoordinator-MLgxB_4(MeasurePassDelegate.kt:652)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.MeasurePassDelegate.placeSelf-MLgxB_4(MeasurePassDelegate.kt:620)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.node.MeasurePassDelegate.placeAt-f8xVGno(MeasurePassDelegate.kt:547)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable.access$placeAt-f8xVGno(Placeable.kt:35)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.place-70tqf50(Placeable.kt:600)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.place-70tqf50$default(Placeable.kt:251)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.foundation.layout.BoxKt.placeInBox(Box.kt:220)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.foundation.layout.BoxKt.access$placeInBox(Box.kt:1)
+12-24 09:36:10.089  2851  2851 E AndroidRuntime: 	at androidx.compose.foundation.layout.BoxMeasurePolicy$measure$5.i
+12-24 09:36:10.090  1581  2113 W ActivityManager:   Force finishing activity store.taleemerp.app/.MainActivity
+12-24 09:36:10.606  1581  1595 W ActivityManager: Activity pause timeout for ActivityRecord{add7fe9 u0 store.taleemerp.app/.MainActivity t5 f}
+12-24 09:36:20.680  1581  1595 W ActivityManager: Activity destroy timeout for ActivityRecord{add7fe9 u0 store.taleemerp.app/.MainActivity t5 f}
+12-24 09:36:25.241  2708  2721 D UiDevice: Taking screenshot (scale=1.000000, quality=90) and storing at /sdcard/Android/media/store.taleemerp.baselineprofile/results/missing-All_tools.png.
+12-24 09:36:25.381  2708  2721 E TestRunner: failed: a1(store.taleemerp.baselineprofile.TryTest)
+12-24 09:36:25.383  2708  2721 E TestRunner: 	at store.taleemerp.baselineprofile.Walk.see(Walk.kt:58)
+12-24 09:36:25.383  2708  2721 E TestRunner: 	at store.taleemerp.baselineprofile.Walk.see$default(Walk.kt:51)
+12-24 09:36:25.383  2708  2721 E TestRunner: 	at store.taleemerp.baselineprofile.TryTest.go(TryTest.kt:19)
+12-24 09:36:25.383  2708  2721 E TestRunner: 	at store.taleemerp.baselineprofile.TryTest.a1(TryTest.kt:23)
+12-24 09:36:25.383  2708  2721 I TestRunner: finished: a1(store.taleemerp.baselineprofile.TryTest)
+12-24 09:36:25.385  2708  2721 I TestRunner: started: a2(store.taleemerp.baselineprofile.TryTest)
+12-24 09:36:25.387  2708  2721 D UiDevice: Executing shell command: pm clear store.taleemerp.app
+12-24 09:36:25.460  2893  2893 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 09:36:25.461  2893  2893 D AndroidRuntime: CheckJNI is OFF
+12-24 09:36:25.483  2893  2893 D AndroidRuntime: Calling main entry com.android.commands.pm.Pm
+12-24 09:36:25.487  1581  1773 I ActivityManager: Force stopping store.taleemerp.app appid=10055 user=0: clear data
+12-24 09:36:25.487  1581  1773 I ActivityManager: Killing 2851:store.taleemerp.app/u0a55 (adj 9): stop store.taleemerp.app
+12-24 09:36:25.541  1581  1592 W ActivityManager: Spurious death for ProcessRecord{3256f2e 0:store.taleemerp.app/u0a55}, curProc for 2851: null
+12-24 09:36:25.563  2893  2893 I AndroidRuntime: VM exiting with result code 0.
+12-24 09:36:27.065  2708  2721 D UiDevice: Executing shell command: am start -W -n store.taleemerp.app/store.taleemerp.app.MainActivity --ei try 2
+12-24 09:36:27.201  2905  2905 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-24 09:36:27.202  2905  2905 D AndroidRuntime: CheckJNI is OFF
+12-24 09:36:27.240  2905  2905 D AndroidRuntime: Calling main entry com.android.commands.am.Am
+12-24 09:36:27.246  1581  1774 I ActivityManager: START u0 {flg=0x10000000 cmp=store.taleemerp.app/.MainActivity (has extras)} from uid 0 on display 0
+12-24 09:36:27.292  1581  1709 I ActivityManager: Start proc 2914:store.taleemerp.app/u0a55 for activity store.taleemerp.app/.MainActivity
+12-24 09:36:28.855  1581  1600 I ActivityManager: Displayed store.taleemerp.app/.MainActivity: +1s573ms
+12-24 09:36:28.856  2905  2905 D AndroidRuntime: Shutting down VM
+12-24 09:36:29.873  2708  2721 D UiDevice: Taking screenshot (scale=1.000000, quality=90) and storing at /sdcard/Android/media/store.taleemerp.baselineprofile/results/sign-in.png.
+12-24 09:36:30.184  2708  2721 W UiObject2: Clicking on non-clickable object: android.view.accessibility.AccessibilityNodeInfo@85de; boundsInParent: Rect(0, 0 - 0, 0); boundsInScreen: Rect(444, 1385 - 568, 1436); packageName: store.taleemerp.app; className: android.widget.TextView; text: Log in; error: null; maxTextLength: -1; contentDescription: null; viewIdResName: null; checkable: false; checked: false; focusable: false; focused: false; selected: false; clickable: false; longClickable: false; contextClickable: false; enabled: true; password: false; scrollable: false; actions: [AccessibilityAction: ACTION_ACCESSIBILITY_FOCUS - null, AccessibilityAction: ACTION_NEXT_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_PREVIOUS_AT_MOVEMENT_GRANULARITY - null, AccessibilityAction: ACTION_SET_SELECTION - null]
+12-24 09:36:31.952  2914  2914 I taleemerp-sheet: composed try=2 round=0 open=true rise=0.0 current=Expanded target=Expanded expanded=false offset=none
+12-24 09:36:31.970  2914  2914 I taleemerp-sheet: plain size 310 try=2 round=0 open=true rise=0.0 current=Expanded target=Expanded expanded=true offset=none
+12-24 09:36:32.011  2914  2914 D AndroidRuntime: Shutting down VM
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: FATAL EXCEPTION: main
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: Process: store.taleemerp.app, PID: 2914
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: java.lang.IllegalStateException: The offset was read before being initialized. Did you access the offset in a phase before layout, like effects or composition?
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.material3.internal.AnchoredDraggableState.requireOffset(AnchoredDraggable.kt:338)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.material3.internal.DraggableAnchorsNode$measure$1.invoke(AnchoredDraggable.kt:861)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.material3.internal.DraggableAnchorsNode$measure$1.invoke(AnchoredDraggable.kt:854)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.LookaheadCapablePlaceable$layout$1.placeChildren(LookaheadDelegate.kt:245)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.onAfterPlaceAt(LayoutModifierNodeCoordinator.kt:261)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.placeAt-f8xVGno(LayoutModifierNodeCoordinator.kt:236)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable.access$placeAt-f8xVGno(Placeable.kt:35)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.placeRelative(Placeable.kt:586)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.placeRelative$default(Placeable.kt:224)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.foundation.layout.FillNode$measure$1.invoke(Size.kt:723)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.foundation.layout.FillNode$measure$1.invoke(Size.kt:723)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.LookaheadCapablePlaceable$layout$1.placeChildren(LookaheadDelegate.kt:245)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.onAfterPlaceAt(LayoutModifierNodeCoordinator.kt:261)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.placeAt-f8xVGno(LayoutModifierNodeCoordinator.kt:236)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable.access$placeAt-f8xVGno(Placeable.kt:35)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.placeRelative(Placeable.kt:586)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.placeRelative$default(Placeable.kt:224)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.foundation.layout.SizeNode$measure$1.invoke(Size.kt:866)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.foundation.layout.SizeNode$measure$1.invoke(Size.kt:866)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.LookaheadCapablePlaceable$layout$1.placeChildren(LookaheadDelegate.kt:245)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.onAfterPlaceAt(LayoutModifierNodeCoordinator.kt:261)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.LayoutModifierNodeCoordinator.placeAt-f8xVGno(LayoutModifierNodeCoordinator.kt:236)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable.access$placeAt-f8xVGno(Placeable.kt:35)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.place-70tqf50(Placeable.kt:600)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.MeasurePassDelegate$placeOuterCoordinatorBlock$1.invoke(MeasurePassDelegate.kt:330)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.MeasurePassDelegate$placeOuterCoordinatorBlock$1.invoke(MeasurePassDelegate.kt:317)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.runtime.snapshots.Snapshot$Companion.observe(Snapshot.kt:501)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.runtime.snapshots.SnapshotStateObserver$ObservedScopeMap.observe(SnapshotStateObserver.kt:460)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.runtime.snapshots.SnapshotStateObserver.observeReads(SnapshotStateObserver.kt:244)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.OwnerSnapshotObserver.observeReads$ui_release(OwnerSnapshotObserver.kt:124)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.OwnerSnapshotObserver.observeLayoutModifierSnapshotReads$ui_release(OwnerSnapshotObserver.kt:94)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.MeasurePassDelegate.placeOuterCoordinator-MLgxB_4(MeasurePassDelegate.kt:652)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.MeasurePassDelegate.placeSelf-MLgxB_4(MeasurePassDelegate.kt:620)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.node.MeasurePassDelegate.placeAt-f8xVGno(MeasurePassDelegate.kt:547)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable.access$placeAt-f8xVGno(Placeable.kt:35)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.place-70tqf50(Placeable.kt:600)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.ui.layout.Placeable$PlacementScope.place-70tqf50$default(Placeable.kt:251)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.foundation.layout.BoxKt.placeInBox(Box.kt:220)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.foundation.layout.BoxKt.access$placeInBox(Box.kt:1)
+12-24 09:36:32.012  2914  2914 E AndroidRuntime: 	at androidx.compose.foundation.layout.BoxMeasurePolicy$measure$5.i
+12-24 09:36:32.013  1581  2328 W ActivityManager:   Force finishing activity store.taleemerp.app/.MainActivity
+12-24 09:36:32.530  1581  1595 W ActivityManager: Activity pause timeout for ActivityRecord{d803606 u0 store.taleemerp.app/.MainActivity t6 f}
+12-24 09:36:42.617  1581  1595 W ActivityManager: Activity destroy timeout for ActivityRecord{d803606 u0 store.taleemerp.app/.MainActivity t6 f}
+12-24 09:36:49.708  2708  2721 D UiDevice: Taking screenshot (scale=1.000000, quality=90) and storing at /sdcard/Android/media/store.taleemerp.baselineprofile/results/missing-All_tools.png.
+12-24 09:36:49.854  2708  2721 E TestRunner: failed: a2(store.taleemerp.baselineprofile.TryTest)
+12-24 09:36:49.854  2708  2721 E TestRunner: 	at store.taleemerp.baselineprofile.Walk.see(Walk.kt:58)
+12-24 09:36:49.854  2708  2721 E TestRunner: 	at store.taleemerp.baselineprofile.Walk.see$default(Walk.kt:51)
+12-24 09:36:49.854  2708  2721 E TestRunner: 	at store.taleemerp.baselineprofile.TryTest.go(TryTest.kt:19)
+12-24 09:36:49.854  2708  2721 E TestRunner: 	at store.taleemerp.baselineprofile.TryTest.a2(TryTest.kt:24)
+12-24 09:36:49.855  2708  2721 I TestRunner: finished: a2(store.taleemerp.baselineprofile.TryTest)
+12-24 09:36:49.863  2699  2699 D AndroidRuntime: Shutting down VM
+12-24 09:36:49.863  1581  1775 I ActivityManager: Force stopping store.taleemerp.baselineprofile appid=10056 user=0: finished inst
+12-24 09:36:49.863  1581  1775 I ActivityManager: Killing 2708:store.taleemerp.baselineprofile/u0a56 (adj 0): stop store.taleemerp.baselineprofile
+12-24 09:36:49.909  1581  1706 W ActivityManager: Spurious death for ProcessRecord{cdc5087 0:store.taleemerp.baselineprofile/u0a56}, curProc for 2708: null
