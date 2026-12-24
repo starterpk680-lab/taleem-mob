@@ -151,7 +151,7 @@ class FeesControllerTest {
         c.key("delete")
         c.receive(); until("the new dues") { !s.busy && !s.loading && s.page != null && s.error != null }
         assertEquals("the second one was not sent", listOf("Student 1" to 2000.0), school.payments)
-        assertTrue(s.error!!, "has arrived" in s.error!!)
+        assertTrue(s.error!!, "probably arrived" in s.error!!)
         assertEquals("what is due now", 3000.0, s.total, 0.0)
         assertNull(s.done)
     }

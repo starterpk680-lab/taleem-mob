@@ -121,7 +121,7 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 - One slide sends one payment. `SlideToConfirm` is locked from the end of the slide until the answer; `FeesController.receive` refuses a second one; and the school knows the payment by its key (`Idempotency-Key`).
 - "Fee received" is shown only when the school has confirmed it. A refusal slides the control back and shows the reason.
 - **A key belongs to one payment.** The school answers a key it knows with the receipt it gave before, whatever is in the request. So another student always gets a new key. After no answer, the same payment goes out under the same key; a changed one first looks whether the money has arrived.
-- Left while a payment is on its way: the answer is told as a message, on whatever screen the person is.
+- Left while a payment is on its way: the answer is told as a message on the next owner or office screen.
 - With TalkBack on, the slide is an ordinary button ("Receive Rs 5,000").
 - The typed amount pays the oldest invoices first (`spread`); each invoice can be changed below it. More than is due cannot be sent.
 

@@ -312,7 +312,7 @@ class FeesController(
                 val now = repo.collectPage(s.studentId).getOrElse { e -> collect.value = collect.value.copy(busy = false, error = e.message); return@launch }
                 if (now.family.flatMap { it.invoices }.associate { it.id to paisa(it.balance) } != s.invoices.associate { it.id to paisa(it.balance) }) {
                     collect.value = collect.value.copy(busy = false)
-                    load(s.studentId!!, s.direct, "The payment you sent before has arrived (see Receipts). This is what is due now.")
+                    load(s.studentId!!, s.direct, "What is due has changed, so your last payment has probably arrived. Look in Receipts first. This is what is due now.")
                     return@launch
                 }
             }
