@@ -59,14 +59,14 @@ class SmoothnessTest {
         val all = frames(100) { 8 }
         // Lifted at 1100 ms, handled at 1101: the next picture begins at 1112 and is there at 1120.
         val quick = Tap(1_100 * ms, 1_101 * ms)
-        // Lifted at 1200 ms while the app was busy, handled at 1310: seen at 1328 + 8.
-        val late = Tap(1_200 * ms, 1_320 * ms)
+        // Lifted at 1200 ms while the app was busy, handled at 1310: the next picture begins at 1320 and is there at 1328.
+        val late = Tap(1_200 * ms, 1_310 * ms)
         // Nothing was drawn after it: a tap on an empty place says nothing about speed.
         val nothing = Tap(9_000 * ms, 9_001 * ms)
         val r = smoothness(all, listOf(quick, late, nothing), 60, 2)!!
         assertEquals(2, r.taps)
         assertEquals(1, r.tapsInTime)
-        assertEquals(136.0, r.slowestTap, 0.001)
+        assertEquals(128.0, r.slowestTap, 0.001)
         assertFalse(r.quick)
     }
 
