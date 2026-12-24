@@ -44,6 +44,7 @@ jobs:
       matrix:
         include:
           - { name: android-6, api: 23, image: default, tests: PhoneTest, settings: '' }
+          - { name: android-7, api: 24, image: default, tests: PhoneTest, settings: '' }
           - { name: android-8, api: 26, image: default, tests: PhoneTest, settings: '' }
           - { name: android-12, api: 31, image: default, tests: PhoneTest, settings: dark }
           - { name: android-16, api: 36, image: google_apis, tests: PhoneTest, settings: '' }

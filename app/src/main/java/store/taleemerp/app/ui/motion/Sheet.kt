@@ -1,11 +1,23 @@
 package store.taleemerp.app.ui.motion
 
+import android.os.Build
 import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -13,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -29,18 +42,24 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import kotlinx.coroutines.launch
 import store.taleemerp.core.designsystem.Motion
+import store.taleemerp.core.designsystem.SheetShape
 
 /** Open sheets, and how far each has risen (0 to 1): the page behind follows them, also under the finger. */
 @Stable
@@ -79,6 +98,13 @@ fun PageBehindSheets(content: @Composable () -> Unit) {
 }
 
 private val BehindPage = Color(0xFF05090F)
+
+/**
+ * The library's sheet stops the app on Android 6 as soon as it opens, also with nothing of ours in
+ * it (material3 1.3.2). Phones before Android 8 get a plain one that looks and rises the same. It
+ * closes with Back or a tap beside it and cannot be dragged.
+ */
+internal val LocalPlainSheets = staticCompositionLocalOf { Build.VERSION.SDK_INT < 26 }
 
 /**
  * A sheet from the bottom, open while [item] is there. It rises with Motion.sheet and goes down again
@@ -126,6 +152,22 @@ fun <T : Any> AppSheet(
         sheets.add(share)
         onDispose { sheets.remove(share) }
     }
+    val rising = Modifier.graphicsLayer { translationY = (1f - rise.value).coerceAtLeast(0f) * size.height }.onSizeChanged { height = it.height }
+    val inside: @Composable ColumnScope.() -> Unit = {
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect {
+            window ?: return@SideEffect
+            // Going down: taps and Back already reach the page behind.
+            if (open) window.clearFlags(LET_THROUGH) else window.addFlags(LET_THROUGH)
+            // The top of the screen is dark behind the page, so the clock and battery are white.
+            if (sheets != null) WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+        }
+        // Before Android 9 a new window gives the focus to its first field, and the keyboard jumps up over the sheet.
+        if (Build.VERSION.SDK_INT < 28) Box(Modifier.focusTarget())
+        @Suppress("UNCHECKED_CAST")
+        content(last[0] as T)
+    }
+    if (LocalPlainSheets.current) return PlainSheet(rising, color, pageDarkens = sheets != null, onDismiss = { if (!lockedNow) close() }, inside)
     ModalBottomSheet(
         onDismissRequest = {
             close()
@@ -136,21 +178,30 @@ fun <T : Any> AppSheet(
                 if (openNow && !state.isVisible) { rise.snapTo(0f); round++; rise.animateTo(1f, Motion.sheet()) }
             }
         },
-        modifier = Modifier.graphicsLayer { translationY = (1f - rise.value).coerceAtLeast(0f) * size.height }.onSizeChanged { height = it.height },
+        modifier = rising,
         sheetState = state,
         containerColor = color,
         scrimColor = if (sheets != null) Color.Transparent else BottomSheetDefaults.ScrimColor, // else the page itself darkens
-    ) {
+        content = inside,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PlainSheet(rising: Modifier, color: Color, pageDarkens: Boolean, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect {
-            window ?: return@SideEffect
-            // Going down: taps and Back already reach the page behind.
-            if (open) window.clearFlags(LET_THROUGH) else window.addFlags(LET_THROUGH)
-            // The top of the screen is dark behind the page, so the clock and battery are white.
-            if (sheets != null) WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
+        // The page behind darkens and the sheet rises by our own hand.
+        SideEffect { window?.setWindowAnimations(0); if (pageDarkens) window?.setDimAmount(0f) }
+        Box(Modifier.fillMaxSize().statusBarsPadding().imePadding(), contentAlignment = Alignment.BottomCenter) {
+            Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { onDismiss() } })
+            Surface(rising.widthIn(max = BottomSheetDefaults.SheetMaxWidth).fillMaxWidth(), shape = SheetShape, color = color) {
+                Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
+                    Box(Modifier.align(Alignment.CenterHorizontally)) { BottomSheetDefaults.DragHandle() }
+                    content()
+                }
+            }
         }
-        @Suppress("UNCHECKED_CAST")
-        content(last[0] as T)
     }
 }
 
