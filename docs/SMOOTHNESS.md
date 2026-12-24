@@ -4,7 +4,7 @@ Step 1 of the app brief (December 2026): the causes of hanging were removed, wit
 
 ## Lists
 
-- A list that can grow (students, receipts, notices, marks…) uses **`TitleFrame`** or **`HeroFrame`** (`ui/parent/LazyFrame.kt`; older screens `LazyScreenFrame`). Only the rows on the screen are built.
+- A list that can grow (students, receipts, notices, marks…) uses **`TitleFrame`** or **`HeroFrame`** (`ui/parent/LazyFrame.kt`). Only the rows on the screen are built.
   - `part(key) { }`: a title, button or card.
   - `parts(list, name, id) { }`: one card per entry.
   - `cardRows(list, name, id) { }`: a grouped white card. Each row is its own list item; only the first and last are rounded.
@@ -32,7 +32,7 @@ Step 1 of the app brief (December 2026): the causes of hanging were removed, wit
 
 A Baseline Profile lists the code Android prepares in advance, so the first start and the first scroll do not wait for it. Ours is `app/src/main/baseline-prof.txt`. It is **recorded, never written by hand**.
 
-- Module `:baselineprofile` drives the real app on an Android 14 emulator: start, sign in, Home, the tabs, scrolling Students, opening a student, Collect fee.
+- Module `:baselineprofile` drives the real app on an Android 14 emulator: start, sign in and the daily work of an owner, a teacher, a parent and the office (chat and the pages behind All tools).
 - It talks to a made-up school of 1,000 students on the emulator itself (`FakeSchool`), never to the live site. The app's `benchmark` build type exists only for this: it is not shrunk, points at that address, and is the only build that allows plain HTTP (to `127.0.0.1` only).
 - To make it again (after big changes to the screens): GitHub → Actions → **Baseline profile** → Run workflow. The result and a picture of each visited screen go to the branch `baseline-profile-output`; copy `baseline-prof.txt` over the old one.
 - `profileinstaller` installs it on phones, because the app comes from our website and not from Play Store.

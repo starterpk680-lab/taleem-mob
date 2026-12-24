@@ -228,7 +228,7 @@ class BaselineProfileGenerator {
             tap { see("Give out", null) }
             see("Give out a book", "give-out")
             device.pressBack()
-            see("Library", null)
+            see("Give out", null)
         }
         open("Certificates", "Student 1", "certificates")
         open("Inventory", "Running low", "inventory")
@@ -255,7 +255,9 @@ class BaselineProfileGenerator {
             tap { see("Change password", null) }
             see("Save password", "password")
             device.pressBack()
-            see("Log out", "profile-end")
+            see("Change password", null)
+            scrollDownTo("Log out")
+            picture("profile-end")
         }
         device.pressBack()
         tab("Home")

@@ -100,6 +100,7 @@ import store.taleemerp.core.network.MeSchool
 import store.taleemerp.core.network.MeUser
 import store.taleemerp.core.network.NoticesBoard
 import store.taleemerp.core.network.NotificationItem
+import store.taleemerp.core.network.ReminderTimes
 import store.taleemerp.core.network.ReportGroup
 import store.taleemerp.core.network.ReportLink
 import store.taleemerp.core.network.ReportMeta
@@ -142,7 +143,7 @@ class RemainingScreensTest {
 
     /* ------------------------------------------------------------ Profile */
 
-    private val parent = Me(MeUser(1, "Muhammad Raza", "parent", roleLabel = "Parent", phone = "0300 1112233"), MeSchool("al-noor", "Al-Noor Public School"))
+    private val parent = Me(MeUser(1, "Muhammad Raza", "parent", roleLabel = "Parent", phone = "0300 1112233"), MeSchool("al-noor", "Al-Noor Public School"), reminders = ReminderTimes(evening = true, morning = true))
     private val accounts = listOf(
         Account("al-noor:1", "al-noor", "Al-Noor Public School", userId = 1, userName = "Muhammad Raza", roleLabel = "Parent", encryptedToken = ""),
         Account("iqra:9", "iqra", "Iqra Academy, Gulshan-e-Iqbal", userId = 9, userName = "Muhammad Raza", roleLabel = "Parent", encryptedToken = ""),

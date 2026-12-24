@@ -94,9 +94,9 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 |---|---|---|
 | Large title page | `TitleFrame` (`LargeTitlePage`) | The 34 sp title scrolls away while the small one fades into the bar. The frame adds loading, offline, error, empty and pull to refresh. |
 | Page with a dark header | `HeroFrame` (`HeroPage`) | The sheet scrolls over the header; the bar with the back button and the title stays, or `HomeBar` with who is signed in and the bell. White clock and battery. |
-| Tab bar | `ShellFrame` (`FloatingTabBar`) | Floats above the phone's own buttons and leaves while a screen lies over the tabs. A page leaves `LocalPageBottom` free at its end (the list frames do); one with a button at its end sits in `AbovePageBottom`. |
+| Tab bar | `ShellFrame` (`FloatingTabBar`) | Floats above the phone's own buttons and leaves while a screen lies over the tabs. A page leaves `LocalPageBottom` free at its end (the list frames do); one with a button at its end is a `PageWithBar`. |
 | The green + | `RoleNav.quickActions` | At most four things this person may do, and "All tools". Families and students have none; their last tab is More. |
-| The way back | `LocalGoBack` | Every screen in an `OpenOver` has it; `LargeTitle`, `ScreenHeader` and the page parts show the button by themselves. |
+| The way back | `LocalGoBack` | Every screen in an `OpenOver` has it; the page parts (`TitleFrame`, `HeroFrame`, `FormPage`, `PageBar`) show the button by themselves. |
 | Choose one of a few | `Selector` | Slides for 2 to 6 short options, else a row of chips. |
 | Row of a grouped card | `ListRow`, `ListDivider` | A long status or large text moves under the name instead of squeezing it. |
 | Money that is received | `SlideToConfirm`, `Keypad`, `PaidPage` | See "Receiving money" below. |
@@ -116,7 +116,7 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 | Student in a teacher's list | `RollNo`, `shapeFor` | The roll number instead of a picture. `shapeFor` decides once for the list whether the marks stand beside or under the name. |
 | Choose one from a long list | `Picker` | Looks like a `TextInput`, opens a menu. |
 
-- Pages with a large title or a dark header draw behind the phone's clock themselves; `HomeShell` names them in `edgeToEdge`. All others start below it.
+- Every page has a large title, a dark header or a `PageBar` and draws behind the phone's clock itself.
 - **Blur** (`Backdrop`, `frosted`): only the top bar and the tab bar, never in a row. Android 12L and newer with 6 GB memory or more (Android 12.0 does not renew the blur while the page scrolls, and cheaper phones scroll better without); every other phone gets the same bar at 96% solid. No library.
 - **Vibration** (`rememberHaptics`): a light tick for selectors, tabs, toggles and attendance marks, a firmer one when a payment has arrived. The phone's own setting decides whether it is felt.
 - The pulse of the current lesson is the one movement without an end; it is gone when the lesson is not on the screen.
@@ -137,6 +137,17 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 - **A shared result** is a text with what the school published, nothing else (`resultMessage`).
 - **What a teacher typed is not lost.** Leaving marks or ticks that are not saved asks first; checking one hand-in keeps the ticks of the class; nothing changes under a save on its way; an answer that comes after leaving is told, but opens nothing again (`TeacherSavesTest`).
 - A mark that is kept on the phone for lack of internet is shown as if it were saved.
+
+## Chat, alerts and the office
+
+- **A chat opens at its newest message** and grows upwards (`reverseLayout`), so older messages never move what is being read. One's own message, or a new one while at the end, brings the list down; somebody reading further up is left there.
+- **What was typed stays with its chat** until it is sent. A sent message stands in the chat at once; if the school refuses it, the words go back into the field, also when the chat was left (`ChatTest`).
+- The chat asks for new messages only while it is on the screen. There is no "online" dot and no "typing": the server does not send them.
+- **Notifications** stand by day; only kinds that are there can be chosen. With a kind chosen, older ones come on a tap.
+- **Reports** draws three reports on top (fees, attendance of the last five school days, class averages), only those this person may see. Bars start at zero.
+- **The school's plan** is mentioned to the owner and whoever may see the bills, never to teachers, parents or students (`schoolNote`), as on the website.
+- **Another school starts the app afresh** (`onSwitched`): nothing that was open or typed in one school is seen in the other.
+- An answer that comes after an exam's results were left does not open them again; a leave application or a returned book cannot be answered twice (`TeacherSavesTest`).
 
 ## Old phones
 
