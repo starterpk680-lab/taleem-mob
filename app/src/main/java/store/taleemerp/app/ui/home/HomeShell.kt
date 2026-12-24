@@ -163,12 +163,16 @@ fun HomeShell(
     }
 
     // A tapped notification: switch to its school if needed, then open its screen (and child).
+    var switching by remember { mutableStateOf(false) }
     LaunchedEffect(request, me?.school?.slug) {
+        // This app is on its way out; the fresh one of the other school opens what was asked for.
+        if (switching) return@LaunchedEffect
         val r = request ?: return@LaunchedEffect
         val m = me ?: return@LaunchedEffect
         if (r.school != null && r.school != m.school.slug) {
             val target = vm.accounts.value.first.firstOrNull { it.schoolSlug == r.school }
             if (target != null) {
+                switching = true
                 vm.switchTo(target.key, onSwitched)
                 return@LaunchedEffect // the request waits and is opened in that school
             }

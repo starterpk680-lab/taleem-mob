@@ -116,14 +116,21 @@ fun CreamButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
 
 /* ------------------------------------------------------------ The school's plan */
 
-/** What stands at the top of every home: the school's plan ends soon, or nothing can be changed any more. */
+/** What stands at the top of the owner's home: the school's plan ends soon, or nothing can be changed any more. */
 val LocalSchoolNote = androidx.compose.runtime.compositionLocalOf<String?> { null }
 
-/** [blocked]: what the server says when the school is closed for now. Only the owner can renew, so only the owner is told early. */
-fun schoolNote(me: Me?, blocked: String?): String? = blocked ?: me?.subscription?.let { s ->
-    when {
-        s.status == "grace" -> "The school's subscription has ended. You can view information but not change it until the school renews."
-        s.expiring && me.user.isOwner -> when (val days = s.daysLeft ?: 0) {
+/**
+ * The same people as on the website: the owner and whoever may see the bills. Teachers, parents and
+ * students never read here how the school stands with its plan. [blocked]: what the server says when
+ * the school is closed for now.
+ */
+fun schoolNote(me: Me?, blocked: String?): String? {
+    if (me == null || me.user.userType != "staff" || !(me.user.isOwner || "billing.view" in me.permissions)) return null
+    val s = me.subscription
+    return when {
+        blocked != null -> blocked
+        s.status == "grace" -> "Your subscription has ended. You can view information but not change it. Renew on the website to go on."
+        s.expiring -> when (val days = s.daysLeft ?: 0) {
             0 -> "Your plan ends today."
             1 -> "Your plan ends tomorrow."
             else -> "Your plan ends in $days days."

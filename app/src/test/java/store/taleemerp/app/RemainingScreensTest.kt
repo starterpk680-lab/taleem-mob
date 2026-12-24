@@ -325,14 +325,19 @@ class RemainingScreensTest {
     /* ------------------------------------------------------------ The school's plan */
 
     @Test
-    fun the_owner_is_told_before_the_plan_ends_and_everybody_when_it_has_ended() {
-        fun me(owner: Boolean, s: Subscription) = Me(MeUser(1, "A", "staff", isOwner = owner), MeSchool("x", "X"), subscription = s)
+    fun only_who_pays_the_plan_is_told_about_it() {
+        fun me(owner: Boolean, s: Subscription, type: String = "staff", can: List<String> = emptyList()) = Me(MeUser(1, "A", type, isOwner = owner), MeSchool("x", "X"), can, subscription = s)
         val soon = Subscription("active", expiring = true, daysLeft = 5)
         assertEquals("Your plan ends in 5 days. Renew on the website to keep every feature.", schoolNote(me(true, soon), null))
         assertEquals("Your plan ends tomorrow. Renew on the website to keep every feature.", schoolNote(me(true, soon.copy(daysLeft = 1)), null))
         assertNull("not the teacher's business", schoolNote(me(false, soon), null))
-        assertEquals("The school's subscription has ended. You can view information but not change it until the school renews.", schoolNote(me(false, Subscription("grace")), null))
-        assertEquals("Closed.", schoolNote(null, "Closed."))
+        assertNull("nor when it has ended", schoolNote(me(false, Subscription("grace")), "Closed."))
+        assertNull("least of all the parents'", schoolNote(me(false, Subscription("grace"), "parent", listOf("billing.view")), "Closed."))
+        val ended = "Your subscription has ended. You can view information but not change it. Renew on the website to go on."
+        assertEquals(ended, schoolNote(me(true, Subscription("grace")), null))
+        assertEquals(ended, schoolNote(me(false, Subscription("grace"), can = listOf("billing.view")), null))
+        assertEquals("Closed.", schoolNote(me(true, Subscription("grace")), "Closed."))
+        assertNull(schoolNote(null, "Closed."))
         assertNull(schoolNote(me(true, Subscription()), null))
     }
 

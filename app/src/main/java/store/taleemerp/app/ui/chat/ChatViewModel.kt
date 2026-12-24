@@ -142,7 +142,12 @@ class ChatViewModel(private val repo: ChatRepository, private val saver: Offline
                         // Opened without signal: now it is there after all.
                         val late = cur.thread == null
                         if (cur.id != id || (p.messages.isEmpty() && !late)) cur
-                        else cur.copy(messages = cur.messages.plusNew(p.messages) { it.id }, thread = p.thread, hasOlder = if (late) p.hasOlder else cur.hasOlder, error = if (late) null else cur.error)
+                        else cur.copy(
+                            messages = cur.messages.plusNew(p.messages) { it.id },
+                            // Typed without signal and sent by itself meanwhile: it stands in the chat once, not twice.
+                            pending = cur.pending.filter { w -> w.sending || p.messages.none { it.mine && it.body == w.body } },
+                            thread = p.thread, hasOlder = if (late) p.hasOlder else cur.hasOlder, error = if (late) null else cur.error,
+                        )
                     }
                 }
             }

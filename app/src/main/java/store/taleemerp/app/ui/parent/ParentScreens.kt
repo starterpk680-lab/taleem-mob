@@ -81,7 +81,7 @@ internal fun NoticeCard(
     pill: Pair<String, PillTone>? = null, onRemove: (() -> Unit)? = null,
 ) {
     var open by rememberSaveable(id) { mutableStateOf(false) }
-    var longer by remember(id, body) { mutableStateOf(false) }
+    var longer by rememberSaveable(id, body) { mutableStateOf(false) }
     TCard(onClick = if (longer || open) ({ open = !open }) else null, spacing = 8.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(if (pinned) TkIcons.Pin else TkIcons.Megaphone, accent = Accent.Gold)

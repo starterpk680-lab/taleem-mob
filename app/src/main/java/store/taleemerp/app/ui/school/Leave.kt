@@ -150,7 +150,7 @@ fun LeaveFormPage(f: LeaveForm, page: LeavePage?, onChange: ((LeaveForm) -> Leav
         TCard(spacing = 10.dp) {
             FieldLabel("Type of leave")
             val types = page?.types.orEmpty().filter { it.isActive }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 types.forEach { t -> SelectChip(t.name + if (t.isPaid) "" else " (unpaid)", t.id == f.typeId) { onChange { it.copy(typeId = t.id) } } }
             }
         }

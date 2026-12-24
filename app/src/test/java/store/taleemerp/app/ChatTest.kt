@@ -61,6 +61,7 @@ class ChatTest {
         @Volatile var gate = CountDownLatch(0)
         @Volatile var slowSearch = CountDownLatch(0)
         @Volatile var refuse = false
+        @Volatile var arrived = false
         val sent: MutableList<String> = Collections.synchronizedList(mutableListOf())
 
         override fun dispatch(request: RecordedRequest): MockResponse {
@@ -68,6 +69,7 @@ class ChatTest {
             fun thread(id: Int, with: String) = """{"id":$id,"student":{"id":11,"name":"Ahmed"},"parent":{"id":1,"name":"Raza"},"teacher":{"id":5,"name":"$with"},"with":"$with","can_send":true}"""
             if (request.method == "GET") return json(
                 when {
+                    path.contains("threads/1?after") -> """{"thread":${thread(1, "Sana")},"messages":[${if (arrived) """{"id":8,"sender_id":1,"mine":true,"body":"Ji"}""" else ""}],"has_older":false}"""
                     path.contains("threads/1") -> """{"thread":${thread(1, "Sana")},"messages":[{"id":7,"sender_id":5,"body":"Salam"}],"has_older":false}"""
                     path.contains("threads/2") -> """{"thread":${thread(2, "Imran")},"messages":[],"has_older":false}"""
                     path.contains("q=sa") -> { slowSearch.await(10, TimeUnit.SECONDS); """{"data":[${thread(1, "Old answer")}]}""" }
@@ -149,6 +151,16 @@ class ChatTest {
         until("it is kept") { shadowOf(Looper.getMainLooper()).idle(); open(1); vm.conversation.value!!.draft == "Ji" }
         vm.close()
         assertNull(vm.conversation.value)
+    }
+
+    @Test
+    fun a_message_that_was_sent_by_itself_later_stands_in_the_chat_once() {
+        open(1)
+        vm.conversation.value = vm.conversation.value!!.copy(pending = listOf(PendingMessage("k", "Ji")))
+        school.arrived = true
+        shadowOf(Looper.getMainLooper()).idleFor(5_100, TimeUnit.MILLISECONDS)
+        until("it has arrived") { vm.conversation.value!!.messages.size == 2 }
+        assertEquals(0, vm.conversation.value!!.pending.size)
     }
 
     @Test
