@@ -2,7 +2,6 @@ package store.taleemerp.app
 
 import android.content.Context
 import android.content.res.Configuration
-import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,7 +27,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import store.taleemerp.app.look.TextSize
@@ -89,10 +87,10 @@ class TextSizeTest {
         val activity = Robolectric.buildActivity(ComponentActivity::class.java).setup().get()
         var seen = 0f
         activity.setContent { seen = LocalDensity.current.fontScale }
-        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdle()
         assertEquals(1f, seen, 0.001f)
         sizes.choose(TextSize.Largest, activity)
-        shadowOf(Looper.getMainLooper()).idle()
+        compose.waitForIdle()
         assertEquals("the page knows it", 1.6f, seen, 0.001f)
         assertFalse("the window stays", activity.isChangingConfigurations || activity.isFinishing || activity.isDestroyed)
         assertEquals(TextSize.Largest, TextSizes(context).chosen)
