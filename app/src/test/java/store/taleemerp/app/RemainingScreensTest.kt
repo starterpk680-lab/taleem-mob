@@ -217,7 +217,7 @@ class RemainingScreensTest {
         compose.onNodeWithText("Call").assertDoesNotExist()
         compose.onNodeWithText("Fatima Noor").performClick()
         compose.waitForIdle()
-        compose.onNodeWithText("Employee no. EMP-02").assertIsDisplayed()
+        compose.onNodeWithText("Employee no.\u00A0EMP-02", substring = true).assertIsDisplayed()
         picture("R14_staff_opened")
     }
 
