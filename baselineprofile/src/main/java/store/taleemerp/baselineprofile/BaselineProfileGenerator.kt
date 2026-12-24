@@ -93,7 +93,11 @@ class BaselineProfileGenerator {
         tap { see("Marks", null) }
         tap { see("Enter marks", "teacher-marks") }
         see("Class average", "teacher-marks-entry")
-        see("Marks for Student 1", null, description = true).text = "42"
+        // Tapped and typed like on a phone, with the keyboard open.
+        tap { see("Marks for Student 1", null, description = true) }
+        device.waitForIdle()
+        device.executeShellCommand("input text 42")
+        see("Save 1 mark", "teacher-marks-keyboard")
         tap { see("Student 2: one mark more", null, description = true) }
         see("Save 2 marks", "teacher-marks-typed")
         scrollDown(4)

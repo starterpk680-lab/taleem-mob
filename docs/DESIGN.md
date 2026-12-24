@@ -109,7 +109,12 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 | Swipe | `SwipeRow` | The opened screen must offer the same actions. The screen reader gets them in its menu. |
 | Ask first | `ConfirmBox` | Log out, reverse, reject, delete. Red unless `danger = false`. |
 | "Saved", "Sent" | `Tell(told)`, `LocalMessages.current.show(Told(…))` | Told where the data is collected, not in a list that may be scrolled away; above an open sheet or box (`MessageWindow`). One at a time, long enough to read, read aloud. `ok = false` when it went wrong. |
-| A school day | `Timeline` | Worked out on the phone from the lesson times, once a minute. |
+| A school day | `Timeline`, `withFreeTime` | Worked out on the phone from the lesson times, once a minute. Ten minutes or more without a lesson are a thin row ("No class", "Free"): the website does not send breaks. On another day than today nothing is over or running. |
+| How much of it | `Ring`, `Meter` | A ring on a header or card; a bar on a light card. A bar in a list stands still. |
+| Home of any role | `HomeBar`, `HeroCard`, `HomeActions`, `CreamButton` | Who is signed in and the bell; the see-through card; at most four things done most; the light button on dark. |
+| Which child | `ChildSwitcher` | Pills for two to four children, a card with a list for more, nothing for one. `onDark` on a dark header. |
+| Student in a teacher's list | `RollNo`, `shapeFor` | The roll number instead of a picture. `shapeFor` decides once for the list whether the marks stand beside or under the name. |
+| Choose one from a long list | `Picker` | Looks like a `TextInput`, opens a menu. |
 
 - Pages with a large title or a dark header draw behind the phone's clock themselves; `HomeShell` names them in `edgeToEdge`. All others start below it.
 - **Blur** (`Backdrop`, `frosted`): only the top bar and the tab bar, never in a row. Android 12L and newer with 6 GB memory or more (Android 12.0 does not renew the blur while the page scrolls, and cheaper phones scroll better without); every other phone gets the same bar at 96% solid. No library.
@@ -125,13 +130,21 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 - With TalkBack on, the slide is an ordinary button ("Receive Rs 5,000").
 - The typed amount pays the oldest invoices first (`spread`); each invoice can be changed below it. More than is due cannot be sent.
 
+## Parents and teachers
+
+- **"Ahmed is at school"** is said only from the day's attendance and until the last lesson is over; then "was at school today". A saved copy of an earlier day names that day (`whereabouts`, `dayNow`).
+- **Homework to do** is work not handed in, sent back, or not checked as done (`toDo`). The website counts all homework that is not past, so with more than it sends along the home says "due", not "to do".
+- **A shared result** is a text with what the school published, nothing else (`resultMessage`).
+- **What a teacher typed is not lost.** Leaving marks or ticks that are not saved asks first; checking one hand-in keeps the ticks of the class; nothing changes under a save on its way; an answer that comes after leaving is told, but opens nothing again (`TeacherSavesTest`).
+- A mark that is kept on the phone for lack of internet is shown as if it were saved.
+
 ## Old phones
 
 The app runs from Android 6. Dates come from `Formats`: `java.time` stops the app before Android 8 (`OldAndroidTest` reads the code).
 
 ## Honesty
 
-No figure is shown that the server did not send, and features the server does not have are not drawn.
+No figure is shown that the server did not send, and features the server does not have are not drawn. The class average on the marks page is worked out from the marks on it.
 
 ## Fonts
 

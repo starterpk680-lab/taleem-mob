@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -17,6 +18,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
@@ -183,6 +186,36 @@ class BigListTest {
         compose.onNodeWithText("49 of 50").assertIsDisplayed()
         compose.onNodeWithText("1 of 2 entered").assertIsDisplayed()
         compose.onNodeWithContentDescription("Bilal: one mark more").assertIsNotEnabled()
+    }
+
+    /** Tap, type, Next, type, Next… down a class of 40, also past the end of the screen. */
+    @Test
+    fun next_on_the_keyboard_goes_down_the_class() {
+        val sheet = MarksSheet(MarksExam(1, "First term"), MarksPaper(3, "Class 5", "English", 50.0), (1..40).map { MarksStudent(it.toLong(), "Student $it", it) })
+        var ui by mutableStateOf(MarksUi(1, 3))
+        show { MarksEntryScreen(Resource(sheet), ui, null, {}, { id, v -> ui = ui.copy(edits = ui.edits + (id to MarkEntry(v.toDoubleOrNull(), false))) }, { _, _ -> }, {}) }
+        compose.onNodeWithContentDescription("Marks for Student 1").performClick()
+        (1..25).forEach { n ->
+            val field = compose.onNodeWithContentDescription("Marks for Student $n")
+            field.assertIsFocused().assertIsDisplayed()
+            field.performTextInput("$n")
+            field.performImeAction()
+            compose.waitForIdle()
+        }
+        assertEquals((1L..25L).associateWith { it.toDouble() }, ui.edits.mapValues { it.value.marks })
+        compose.onNodeWithText("Save 25 marks").assertIsDisplayed()
+    }
+
+    /** The way Voice Access and the test tool on the emulator put text into a field. */
+    @Test
+    fun a_mark_can_be_set_without_the_keyboard() {
+        val sheet = MarksSheet(MarksExam(1, "First term"), MarksPaper(3, "Class 5", "English", 50.0), (1..3).map { MarksStudent(it.toLong(), "Student $it", it) })
+        var ui by mutableStateOf(MarksUi(1, 3))
+        show { MarksEntryScreen(Resource(sheet), ui, null, {}, { id, v -> ui = ui.copy(edits = ui.edits + (id to MarkEntry(v.toDoubleOrNull(), false))) }, { _, _ -> }, {}) }
+        compose.onNodeWithContentDescription("Marks for Student 1").performTextReplacement("42")
+        compose.onNodeWithContentDescription("Student 2: one mark more").performClick()
+        compose.onNodeWithContentDescription("Marks for Student 1").assertTextEquals("42")
+        compose.onNodeWithText("Save 2 marks").assertIsDisplayed()
     }
 
     @Test
