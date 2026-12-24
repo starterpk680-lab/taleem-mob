@@ -5,6 +5,8 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -101,6 +103,7 @@ private fun ExpensesList(s: ExpensesState, c: FeeActions) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ExpenseRowView(x: ExpenseRow, canApprove: Boolean, c: FeeActions) {
     val amount = remember(x.amount) { Formats.money(x.amount) }
@@ -112,7 +115,7 @@ private fun ExpenseRowView(x: ExpenseRow, canApprove: Boolean, c: FeeActions) {
                 when (x.status) { "pending" -> Pill("Waiting", PillTone.Warn); "rejected" -> Pill("Rejected", PillTone.Bad) }
             }
         }
-        if (x.status == "pending" && canApprove) Row(Modifier.padding(start = 74.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (x.status == "pending" && canApprove) FlowRow(Modifier.padding(start = 74.dp, end = 16.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             SoftButton(onClick = { c.decide(x, true) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Approve") }
             TextButton(onClick = { c.askReject(x) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Reject", color = LocalTaleemColors.current.danger) }
         }

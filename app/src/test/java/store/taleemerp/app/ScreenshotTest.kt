@@ -951,7 +951,13 @@ class ScreenshotTest {
     }
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
-    fun fees_expenses() = shot("83_expenses") {
+    fun fees_expenses() = shot("83_expenses") { Expenses() }
+
+    @Test @Config(qualifiers = "w320dp-h1100dp-xhdpi")
+    fun fees_expenses_smallPhone_largestText() = shot("83b_expenses_text_200", fontScale = 2f) { Expenses() }
+
+    @Composable
+    private fun Expenses() {
         val rows = listOf(
             store.taleemerp.core.network.ExpenseRow(1, "2026-12-11", 1500.0, "Stationery", "Ali Stationers", "Cash", by = "Sana Riaz"),
             store.taleemerp.core.network.ExpenseRow(2, "2026-12-10", 8200.0, "Electricity", "LESCO", "Bank transfer / deposit", description = "November bill", status = "pending", by = "Sana Riaz"),

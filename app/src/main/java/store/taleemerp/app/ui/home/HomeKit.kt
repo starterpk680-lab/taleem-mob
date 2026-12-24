@@ -18,6 +18,10 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -75,7 +79,11 @@ fun RowScope.HomeBar(name: String?, role: String?, date: String?, unread: Boolea
     val large = LocalDensity.current.fontScale > 1.25f
     Avatar(name ?: "?", 44.dp, Modifier.clip(CircleShape).clickable(onClickLabel = "Profile", role = Role.Button, onClick = onProfile), selected = true)
     Column(Modifier.weight(1f)) {
-        Text(listOfNotNull(Formats.greeting(), date?.takeIf { !large }?.let { Formats.dayShort(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        var fits by remember(date) { mutableStateOf(true) } // the date only where all of it fits
+        Text(
+            listOfNotNull(Formats.greeting(), date?.takeIf { !large && fits }?.let { Formats.dayShort(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, onTextLayout = { if (it.hasVisualOverflow) fits = false },
+        )
         Text(listOfNotNull(name, role.takeIf { !large || name == null }).joinToString(", "), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     Box {

@@ -131,7 +131,10 @@ class RemainingScreensTest {
         }
     }
 
-    private fun picture(name: String) = compose.onRoot().captureRoboImage("screenshots/$name.png")
+    private fun picture(name: String) {
+        compose.assertAmountsWhole(name)
+        compose.onRoot().captureRoboImage("screenshots/$name.png")
+    }
 
     private fun shot(name: String, dark: Boolean = false, text: Float = 1f, content: @Composable () -> Unit) {
         show(dark, text) { OpenOver("screen", {}, Modifier.fillMaxSize(), under = {}) { content() } }
