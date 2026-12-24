@@ -247,18 +247,23 @@ class BaselineProfileGenerator {
             tap { see("Diary", null) }
             see("Notification 5", "notifications-diary")
         }
-        open("Profile", "Appearance", "profile") {
-            tap { see("Dark", null) }
-            picture("profile-dark")
-            tap { see("Light", null) }
-            scrollDownTo("Change password")
-            tap { see("Change password", null) }
-            see("Save password", "password")
-            device.pressBack()
-            see("Change password", null)
-            scrollDownTo("Log out")
-            picture("profile-end")
-        }
+        // The profile is behind the person's name at the top of the menu.
+        scrollUpTo("Test Owner")
+        tap { see("Test Owner", null) }
+        see("Appearance", "profile")
+        tap { see("Dark", null) }
+        picture("profile-dark")
+        tap { see("Light", null) }
+        scrollDownTo("Change password")
+        tap { see("Change password", null) }
+        see("Save password", "password")
+        device.pressBack()
+        see("Change password", null)
+        scrollDownTo("Log out")
+        picture("profile-end")
+        device.pressBack()
+        Thread.sleep(700)
+        see("Search menu", null)
         device.pressBack()
         tab("Home")
         see("Your school's plan", null)
@@ -302,7 +307,7 @@ class BaselineProfileGenerator {
         scrollDown(4)
         scrollUpTo("Expenses")
         // "Collect" under the dark header, not a button in a row further down.
-        tap { device.findObjects(By.text("Collect")).minBy { it.visibleBounds.top } }
+        tap { see("Collect", null); device.findObjects(By.text("Collect")).minBy { it.visibleBounds.top } }
         device.waitForIdle()
         forgetOldScreen()
         val search = device.wait(Until.findObject(By.clazz("android.widget.EditText")), 15_000)
@@ -327,7 +332,7 @@ class BaselineProfileGenerator {
         tap { see("Receipts", "back-on-fees") }
         see("Receipt no. or student", "receipts") // its search box
         scrollDown(1)
-        tap { device.findObjects(By.textStartsWith("Student ")).maxBy { it.visibleBounds.top } }
+        tap { see("Student ", null, contains = true); device.findObjects(By.textStartsWith("Student ")).maxBy { it.visibleBounds.top } }
         see("Received from", "receipt")
         device.pressBack()
         see("Receipts", "receipts-again") // the list stands where it was left
@@ -340,7 +345,7 @@ class BaselineProfileGenerator {
         see("Reject this expense?", "box")
         device.findObject(By.clazz("android.widget.EditText")).text = "Not ours"
         device.waitForIdle()
-        tap { device.findObjects(By.text("Reject")).maxBy { it.visibleBounds.bottom } }
+        tap { see("Reject", null); device.findObjects(By.text("Reject")).maxBy { it.visibleBounds.bottom } }
         // The capsule takes no touches, so the test tool can't find its text; the picture shows it.
         Thread.sleep(1_000)
         picture("message-above-box")
