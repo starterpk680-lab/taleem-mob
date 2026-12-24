@@ -47,7 +47,7 @@ class Walk {
         fun fields() = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), 5_000)
         fields().first().text = "3001234567"
         // On old phones the first field has the keyboard from the start, and it can hide the second.
-        if (fields().size < 2) { device.pressBack(); device.waitForIdle() }
+        if (Build.VERSION.SDK_INT < 28 && "mInputShown=true" in device.executeShellCommand("dumpsys input_method")) { device.pressBack(); device.waitForIdle() }
         // With large text the rest of the form is further down.
         if (!device.hasObject(By.text("Log in"))) scrollDownTo("Log in")
         fields().last().text = "made-up-password"
