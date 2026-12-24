@@ -4,13 +4,13 @@ Step 1 of the app brief (December 2026): the causes of hanging were removed, wit
 
 ## Lists
 
-- A list that can grow (students, receipts, notices, marks…) uses **`LazyScreenFrame`** (`ui/parent/LazyFrame.kt`), never `ScreenFrame`. Only the rows on the screen are built.
+- A list that can grow (students, receipts, notices, marks…) uses **`TitleFrame`** or **`HeroFrame`** (`ui/parent/LazyFrame.kt`; older screens `LazyScreenFrame`). Only the rows on the screen are built.
   - `part(key) { }`: a title, button or card.
   - `parts(list, name, id) { }`: one card per entry.
   - `cardRows(list, name, id) { }`: a grouped white card. Each row is its own list item; only the first and last are rounded.
 - Always give the server's id. The keys are made by `uniqueKeys`, so a missing or repeated id can never stop the app.
 - Lists that come in pages use `LoadMoreNearEnd` (asks for the next page 10 rows before the end) and `showMore` (the way to try again after a failure). Add new rows with `plusNew`.
-- `ScreenFrame` (plain column) is for short screens only: Home, one day's timetable, the month calendar, the class picker, forms.
+- A plain column (`FormPage`, or one `part`) is for short things only: a form, one day's timetable, the month calendar.
 
 ## Main thread
 

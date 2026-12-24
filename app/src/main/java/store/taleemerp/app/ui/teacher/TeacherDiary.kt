@@ -3,7 +3,6 @@ package store.taleemerp.app.ui.teacher
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -14,10 +13,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,10 +29,10 @@ import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.app.ui.parent.Attachments
 import store.taleemerp.app.ui.parent.Chip
 import store.taleemerp.app.ui.parent.InfoCard
-import store.taleemerp.app.ui.parent.LazyScreenFrame
 import store.taleemerp.app.ui.parent.LoadMoreNearEnd
 import store.taleemerp.app.ui.parent.NothingHere
 import store.taleemerp.app.ui.parent.Paging
+import store.taleemerp.app.ui.parent.TitleFrame
 import store.taleemerp.app.ui.parent.Tone
 import store.taleemerp.app.ui.parent.parts
 import store.taleemerp.app.ui.parent.showMore
@@ -43,10 +40,12 @@ import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.Dimens
-import store.taleemerp.core.designsystem.FilterChip
-import store.taleemerp.core.designsystem.LargeTitle
+import store.taleemerp.core.designsystem.PageWithBar
+import store.taleemerp.core.designsystem.PrimaryButton
+import store.taleemerp.core.designsystem.Selector
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TextButton
+import store.taleemerp.core.designsystem.TextInput
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.network.Attachment
@@ -71,11 +70,8 @@ fun TeacherDiaryScreen(
     var confirm by remember { mutableStateOf<TeacherDiary?>(null) }
     val list = rememberLazyListState()
     LoadMoreNearEnd(list, paging, onMore = onMore)
-    LazyScreenFrame(res, onRefresh, state = list, header = {
-        NoticeStrip(notice)
-        LargeTitle("Diary")
-        if (canWrite) Button(onClick = onNew, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Icon(TkIcons.Plus, null); Text("  Write today's diary") }
-    }, empty = { it.isEmpty() }, emptyContent = {
+    PageWithBar(if (canWrite) ({ PrimaryButton("Write today's diary", onNew, Modifier.weight(1f)) }) else null) {
+    TitleFrame("Diary", res, onRefresh, state = list, header = if (notice != null) ({ NoticeStrip(notice) }) else null, empty = { it.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Diary, "No diary yet", "Write what was done in class; parents see it in the app at once.")
     }) { items ->
         val today = Formats.today()
@@ -102,6 +98,7 @@ fun TeacherDiaryScreen(
             }
         }
         showMore(paging, label = "Show older", onMore = onMore)
+    }
     }
     confirm?.let { d ->
         ConfirmBox("Remove this diary entry?", "Parents will no longer see it.", "Remove", onConfirm = { onDelete(d.id); confirm = null }, onDismiss = { confirm = null })
@@ -142,28 +139,24 @@ fun DiaryEditorForm(
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(if (d.id == null) "Write diary" else "Edit diary", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text(if (d.id == null) "Write diary" else "Edit diary", style = MaterialTheme.typography.titleLarge)
         if (options == null) LinearProgressIndicator(Modifier.fillMaxWidth())
         Picker("Class", classes.map { it.id as Long? to it.name }, d.classId, enabled = !busy) { id -> onChange { it.copy(classId = id, sectionId = null) } }
-        if (cls != null && cls.sections.size > 1) {
-            Picker("Section", listOf<Pair<Long?, String>>(null to "All sections") + cls.sections.map { it.id as Long? to it.name }, d.sectionId, enabled = !busy) { id -> onChange { it.copy(sectionId = id) } }
-        }
+        SectionChoice(cls, d.sectionId, !busy) { id -> onChange { it.copy(sectionId = id) } }
         Picker("Subject (optional)", listOf<Pair<Long?, String>>(null to "No subject") + options?.subjects.orEmpty().map { it.id as Long? to it.name }, d.subjectId, enabled = !busy) { id -> onChange { it.copy(subjectId = id) } }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(today, Formats.addDays(today, -1)).forEach { day ->
-                FilterChip(selected = d.date == day, onClick = { onChange { it.copy(date = day) } }, enabled = !busy && d.id == null, label = { Text(dayLabel(day, today)) })
-            }
-        }
-        OutlinedTextField(d.title, { v -> onChange { it.copy(title = v.take(150)) } }, label = { Text("Title (optional)") }, enabled = !busy, singleLine = true, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(d.body, { v -> onChange { it.copy(body = v.take(5000)) } }, label = { Text("What was done in class / work for today") }, enabled = !busy, minLines = 4, modifier = Modifier.fillMaxWidth())
+        if (d.id == null) {
+            val days = listOf(today, Formats.addDays(today, -1))
+            Selector(days.map { dayLabel(it, today) }, days.indexOf(d.date).coerceAtLeast(0), { i -> if (!busy) onChange { it.copy(date = days[i]) } })
+        } else Text(dayLabel(d.date, today), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TextInput(d.title, { v -> if (!busy) onChange { it.copy(title = v.take(150)) } }, "Title (optional)")
+        TextInput(d.body, { v -> if (!busy) onChange { it.copy(body = v.take(5000)) } }, "What was done in class, work for today", singleLine = false)
         if (d.id == null) {
             attach(!busy)
             if (ed.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             ed.photos.forEach { p -> UploadRow(p, !busy) { onRemove(p) } }
         }
         ed.save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-        if (ed.save.saving) LinearProgressIndicator(Modifier.fillMaxWidth())
-        Button(onClick = { onSave(true) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Publish to parents") }
+        PrimaryButton("Publish to parents", { onSave(true) }, Modifier.fillMaxWidth(), loading = ed.save.saving, enabled = !busy)
         SoftButton(onClick = { onSave(false) }, enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Save as draft") }
     }
 }

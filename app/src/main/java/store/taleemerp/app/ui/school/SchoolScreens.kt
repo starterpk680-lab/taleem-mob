@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
@@ -38,11 +37,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,14 +59,12 @@ import store.taleemerp.app.ui.parent.cardRows
 import store.taleemerp.app.ui.parent.part
 import store.taleemerp.app.ui.parent.parts
 import store.taleemerp.app.ui.teacher.NoticeStrip
-import store.taleemerp.core.data.MarkEntry
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.FilterChip
 import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.LocalTaleemColors
-import store.taleemerp.core.designsystem.MarkKind
 import store.taleemerp.core.designsystem.ScreenHeader
 import store.taleemerp.core.designsystem.SearchField
 import store.taleemerp.core.designsystem.SoftButton
@@ -88,18 +82,11 @@ import store.taleemerp.core.network.InventoryPage
 import store.taleemerp.core.network.LeaveItem
 import store.taleemerp.core.network.LeavePage
 import store.taleemerp.core.network.LibraryPage
-import store.taleemerp.core.network.MarksSheet
-import store.taleemerp.core.network.MarksStudent
-import store.taleemerp.core.network.PeriodSheet
-import store.taleemerp.core.network.PeriodStudent
 import store.taleemerp.core.network.ReportPage
 import store.taleemerp.core.network.ReportsIndex
-import store.taleemerp.core.network.TeacherExams
 import store.taleemerp.core.util.Formats
-import store.taleemerp.core.designsystem.Mark
-import store.taleemerp.core.designsystem.MarkTrack
 
-private fun range(from: String?, to: String?): String = when {
+internal fun range(from: String?, to: String?): String = when {
     from == null -> ""
     to == null || to == from -> Formats.date(from)
     else -> "${Formats.date(from)} – ${Formats.date(to)}"
@@ -108,132 +95,7 @@ private fun range(from: String?, to: String?): String = when {
 @Composable
 private fun BackRow(title: String, sub: String?, onBack: () -> Unit) = ScreenHeader(title, sub, onBack)
 
-/* ------------------------------------------------------------ Marks */
-
-@Composable
-fun TeacherMarksScreen(res: Resource<TeacherExams>, notice: Told?, onRefresh: () -> Unit, onOpen: (Long, Long) -> Unit) {
-    LazyScreenFrame(res, onRefresh, header = { NoticeStrip(notice); LargeTitle("Marks") }, empty = { it.exams.isEmpty() }, emptyContent = {
-        NothingHere(TkIcons.Star, "No papers to mark", "Exam papers of the subjects you teach appear here.")
-    }) { d ->
-        d.exams.forEachIndexed { x, e ->
-            part("exam:$x", contentType = "exam") {
-                SectionTitle(e.name) { if (e.published) Chip("Published", Tone.Muted) }
-                if (e.from != null) Text(range(e.from, e.to), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            parts(e.papers, "paper:$x", { it.id }, contentType = "paper") { p ->
-                InfoCard(onClick = { onOpen(e.id, p.id) }) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(listOfNotNull(p.className, p.subject).joinToString(" · "), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                            Text("Out of ${Formats.number(p.totalMarks)}" + (p.date?.let { " · ${Formats.date(it)}" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        val done = p.students > 0 && p.entered >= p.students
-                        Chip("${p.entered}/${p.students}", if (done) Tone.Good else if (p.entered > 0) Tone.Warn else Tone.Muted)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun MarksEntryScreen(res: Resource<MarksSheet>, ui: MarksUi, notice: Told?, onBack: () -> Unit, onRefresh: () -> Unit, onMark: (Long, String) -> Unit, onAbsent: (Long, Boolean) -> Unit, onSave: () -> Unit) {
-    LazyScreenFrame(res, onRefresh, header = {
-        BackRow(res.data?.let { listOfNotNull(it.paper.className, it.paper.subject).joinToString(" · ") } ?: "Marks", res.data?.exam?.name, onBack)
-        NoticeStrip(notice)
-    }) { d ->
-        val locked = d.exam.published
-        part("about") { Text(
-            if (locked) "Results are published, so marks are locked. Ask the office to unpublish to change them."
-            else "Out of ${Formats.number(d.paper.totalMarks)}" + (d.paper.passMarks?.let { " · pass ${Formats.number(it)}" } ?: "") + ". Leave blank if not checked yet.",
-            style = MaterialTheme.typography.bodyMedium, color = if (locked) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-        ) }
-        val outOf = "/ ${Formats.number(d.paper.totalMarks)}"
-        if (d.students.isEmpty()) part("none") { InfoCard {} }
-        // The paper is part of the key, so what was typed for one paper never shows up in another.
-        cardRows(d.students, "mark:${ui.paper}", { it.id }, contentType = "mark") { s ->
-            MarkRow(s, ui.edits[s.id], locked, outOf, { onMark(s.id, it) }) { onAbsent(s.id, it) }
-        }
-        part("save") {
-            ui.save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            if (ui.save.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (!locked) Button(onClick = onSave, enabled = ui.edits.isNotEmpty() && !ui.save.busy, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) {
-                Text(if (ui.edits.isEmpty()) "No changes" else "Save ${ui.edits.size} ${if (ui.edits.size == 1) "mark" else "marks"}")
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun MarkRow(s: MarksStudent, e: MarkEntry?, locked: Boolean, outOf: String, onMark: (String) -> Unit, onAbsent: (Boolean) -> Unit) {
-    val absent = e?.absent ?: s.isAbsent
-    // Saved with the row, so a typed mark is still there after scrolling away and back.
-    var text by rememberSaveable { mutableStateOf(s.marks?.let { Formats.number(it) }.orEmpty()) }
-    // Name on its own line (never squeezed, even with large text); marks and Absent below.
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(s.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-        listOfNotNull(s.rollNo?.let { "Roll $it" }, s.section?.let { "Section $it" }).joinToString(" · ").takeIf { it.isNotEmpty() }?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        // Wraps as whole pieces on narrow screens (never splits "Absent").
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
-                value = if (absent) "" else text,
-                onValueChange = { v -> text = v; onMark(v) },
-                enabled = !locked && !absent, singleLine = true, placeholder = { Text(if (absent) "A" else "–") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                textStyle = MaterialTheme.typography.titleMedium.copy(textAlign = TextAlign.Center),
-                modifier = Modifier.widthIn(min = 88.dp, max = 120.dp).semantics { contentDescription = "Marks for ${s.name}" },
-            )
-            Text(outOf, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, softWrap = false)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = absent, enabled = !locked, onCheckedChange = ticking { onAbsent(it); if (!it) text = "" })
-                Text("Absent", style = MaterialTheme.typography.labelLarge, softWrap = false, maxLines = 1)
-            }
-        }
-    }
-}
-
-/* ------------------------------------------------------------ Period attendance */
-
-private val STATUSES = listOf(Mark("present", "Present", "Present", MarkKind.Good), Mark("absent", "Absent", "Absent", MarkKind.Bad), Mark("late", "Late", "Late", MarkKind.Warn), Mark("leave", "Leave", "Leave", MarkKind.Info))
-private val WITHOUT_LATE = STATUSES.filterNot { it.key == "late" }
 private fun label(s: String) = s.replaceFirstChar { it.uppercase() }
-
-@Composable
-fun PeriodRegisterScreen(res: Resource<PeriodSheet>, ui: PeriodUi, onBack: () -> Unit, onRefresh: () -> Unit, onMark: (Long, String) -> Unit, onRest: () -> Unit, onSave: () -> Unit) {
-    LazyScreenFrame(res, onRefresh, header = {
-        BackRow(res.data?.section?.label ?: "Period attendance", res.data?.period?.let { listOfNotNull(it.name, it.time, it.subject).joinToString(" · ") }, onBack)
-    }) { d ->
-        val statuses = if (d.allowLate) STATUSES else WITHOUT_LATE
-        part("about") {
-            d.sheet?.let { Text("Taken by ${it.by.orEmpty()} — you can correct it today.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            if (!d.canMark) Text("Only the teacher of this period can mark it.", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-            if (d.canMark) SoftButton(onClick = onRest, modifier = Modifier.heightIn(min = 48.dp)) { Text("Everyone else present") }
-        }
-        if (d.students.isEmpty()) part("none") { InfoCard {} }
-        cardRows(d.students, "student", { it.id }) { s -> PeriodMarkRow(s, ui.marks[s.id], statuses, d.canMark) { onMark(s.id, it) } }
-        part("save") {
-            ui.save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            if (ui.save.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            if (d.canMark) Button(onClick = onSave, enabled = !ui.save.busy, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Save attendance") }
-        }
-    }
-}
-
-@Composable
-private fun PeriodMarkRow(s: PeriodStudent, mark: String?, statuses: List<Mark>, canMark: Boolean, onMark: (String) -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(s.rollNo?.toString() ?: "—", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 32.dp))
-            Text(s.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            s.daily?.let { Chip("Day: ${label(it)}", if (it == "absent") Tone.Bad else Tone.Muted) }
-        }
-        MarkTrack(statuses, mark, s.name, onMark, enabled = canMark, fill = true)
-    }
-}
 
 /* ------------------------------------------------------------ Leave */
 

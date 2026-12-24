@@ -1,8 +1,7 @@
 package store.taleemerp.core.designsystem
 
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
@@ -30,6 +29,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -77,6 +77,7 @@ fun ListRow(
     text: String? = null,
     picture: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
+    under: (@Composable () -> Unit)? = null,
     end: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -89,9 +90,12 @@ fun ListRow(
         TitleAndEnd(
             Modifier.weight(1f),
             {
+                // Large text: a word (or an amount) that is wider than the row gets smaller instead of breaking.
+                val whole = if (LocalDensity.current.fontScale > 1.3f) Modifier.wholeWords() else Modifier
                 Column {
-                    Text(title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    if (!text.isNullOrBlank()) Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    Text(title, whole, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    if (!text.isNullOrBlank()) Text(text, whole, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    under?.invoke()
                 }
             },
             end,
@@ -118,7 +122,8 @@ private fun TitleAndEnd(modifier: Modifier, title: @Composable () -> Unit, end: 
         return@Layout layout(width, p.height) { p.placeRelative(0, 0) }
     }
     val left = width - e.width - gap
-    val beside = left >= t.maxIntrinsicWidth(Constraints.Infinity) || (fontScale <= 1.3f && left >= width / 2 && left >= t.minIntrinsicWidth(Constraints.Infinity))
+    // An arrow takes no room worth a line of its own.
+    val beside = e.width <= 24.dp.roundToPx() || left >= t.maxIntrinsicWidth(Constraints.Infinity) || (fontScale <= 1.3f && left >= width / 2 && left >= t.minIntrinsicWidth(Constraints.Infinity))
     val p = t.measure(if (beside) Constraints(maxWidth = left) else loose)
     if (beside) {
         val h = maxOf(p.height, e.height)

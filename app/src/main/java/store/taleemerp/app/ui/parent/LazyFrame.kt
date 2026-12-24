@@ -49,8 +49,8 @@ import store.taleemerp.core.designsystem.rises
 
 /*
  * Lists that can grow (students, receipts, notices…). Only the rows on the screen are built, so a
- * school with 1,000 students opens and scrolls as easily as one with 10. The spacing is the same as
- * in ScreenFrame, so a screen looks the same whichever of the two it uses.
+ * school with 1,000 students opens and scrolls as easily as one with 10. The spacing is the
+ * same everywhere.
  */
 
 /** Space between the parts of a screen, and how wide they may get on tablets. */
@@ -62,7 +62,7 @@ private val FrameSpacing = ListSpacing()
 /** Screens with their own title bar (receipts, expenses…): as wide as the screen. */
 val FullWidthSpacing = ListSpacing(gap = 14.dp, maxWidth = Dp.Unspecified)
 
-/** [ScreenFrame] for lists: same loading, error, saved-copy, empty and pull-to-refresh behaviour, with a lazy body. */
+/** A screen with its data: loading, error, the saved copy, nothing to show, pull to refresh, and a lazy body. New screens use [TitleFrame] or [HeroFrame]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> LazyScreenFrame(
@@ -162,7 +162,7 @@ fun <T> HeroFrame(
 }
 
 /**
- * One part of a lazy screen: a title, a button, a card. What is inside is spaced like in [ScreenFrame].
+ * One part of a lazy screen: a title, a button, a card. What is inside is spaced like the parts themselves.
  * [rises]: false for what is there before the content is (filters, a loading note), so the first
  * opening waits for the content.
  */

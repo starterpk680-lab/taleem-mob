@@ -10,6 +10,7 @@ import store.taleemerp.core.designsystem.canBlur
 import store.taleemerp.core.designsystem.lessonProgress
 import store.taleemerp.core.designsystem.lessonStates
 import store.taleemerp.core.designsystem.minutesLeft
+import store.taleemerp.core.designsystem.withFreeTime
 
 class PartsLogicTest {
     private val day = listOf(Lesson("08:00", "08:40", "English"), Lesson("08:40:00", "09:20:00", "Maths"), Lesson("09:20", "09:40", "Break", isBreak = true), Lesson("09:40", "10:20", "Urdu"))
@@ -37,6 +38,13 @@ class PartsLogicTest {
         assertEquals(LessonState.Later, lessonStates(odd, at(8, 30))[0])
         assertEquals(LessonState.Later, lessonStates(odd, at(8, 30))[1])
         assertEquals(0f, lessonProgress(odd[2], at(9, 30)), 0f)
+    }
+
+    @Test fun time_without_a_lesson_is_shown_from_ten_minutes_on() {
+        val lessons = listOf(Lesson("08:00", "08:40", "English"), Lesson("08:45", "09:20", "Maths"), Lesson("09:50", "10:20", "Urdu"), Lesson(null, null, "Games"), Lesson("10:00", "11:00", "At the same time"))
+        assertEquals(listOf("English", "Maths", "No class", "Urdu", "Games", "At the same time"), withFreeTime(lessons).map { it.title })
+        assertEquals("09:20" to "09:50", withFreeTime(lessons)[2].let { it.starts to it.ends })
+        assertEquals(emptyList<Lesson>(), withFreeTime(emptyList()))
     }
 
     @Test fun only_newer_phones_with_enough_memory_blur() {

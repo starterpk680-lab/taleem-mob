@@ -64,6 +64,9 @@ class ParentViewModel(
     val children: StateFlow<List<Child>> = session.me.map { me -> me?.children.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, session.me.value?.children.orEmpty())
 
+    /** The school has linked no child to this account. */
+    val noChild: StateFlow<Boolean> = session.me.map { it != null && it.children.isEmpty() }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     private val activeKey = store.activeKeyFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** The chosen child (remembered per school account), defaulting to the first. */
@@ -143,12 +146,6 @@ class ParentViewModel(
         if (next > Formats.thisMonth()) return
         month.value = next
         load("attendance", force = true)
-    }
-
-    init {
-        viewModelScope.launch { childId.collect { refreshPending() } }
-        // Another child chosen: start the attendance calendar at this month again.
-        viewModelScope.launch { childId.collect { month.value = Formats.thisMonth() } }
     }
 
     /* ------------------------------------------------------------ Hand-in */
@@ -312,6 +309,13 @@ class ParentViewModel(
 
     fun open(a: Attachment) {
         viewModelScope.launch { opener.open(a).onFailure { openError.value = it.message } }
+    }
+
+    // Last in the class: this starts at once, and may use everything above (StartOrderTest).
+    init {
+        viewModelScope.launch { childId.collect { refreshPending() } }
+        // Another child chosen: start the attendance calendar at this month again.
+        viewModelScope.launch { childId.collect { month.value = Formats.thisMonth() } }
     }
 }
 

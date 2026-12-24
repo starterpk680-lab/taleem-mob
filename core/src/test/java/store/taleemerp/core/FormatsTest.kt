@@ -27,6 +27,9 @@ class FormatsTest {
     }
 
     @Test
+    fun places() = assertEquals(listOf("1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "102nd", "111th"), listOf(1, 2, 3, 4, 11, 12, 13, 21, 102, 111).map { Formats.nth(it) })
+
+    @Test
     fun monthGridStartsOnMonday() {
         // 1 December 2026 is a Tuesday → one blank cell.
         val g = Formats.monthGrid("2026-12")

@@ -428,7 +428,7 @@ fun DotFigures(figures: List<Triple<PillTone, String, String>>, modifier: Modifi
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 // Five names, or four large ones, leave no room for dots in one row.
                 if (!(live && (large || figures.size > 4))) tone.dot()?.let { Box(Modifier.size(8.dp).clip(CircleShape).background(it)) }
-                Text(name, Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall.let { if (live) it.titleScaled(1.2f) else it }, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Text(name, Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall.let { if (live || figures.size > 3) it.titleScaled(1.2f) else it }, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
     }

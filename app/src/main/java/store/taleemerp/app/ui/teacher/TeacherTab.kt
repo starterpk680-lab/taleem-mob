@@ -5,20 +5,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import store.taleemerp.app.ui.home.LocalOpenable
 import store.taleemerp.app.ui.motion.OpenOver
-import store.taleemerp.app.ui.parent.ScreenFrame
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.Tell
-import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.CheckData
 import store.taleemerp.core.network.RegisterSheet
-import store.taleemerp.core.network.TeacherPeriod
 
 /** Screens the teacher app shows itself (the rest open "coming to the app"). */
-val TEACHER_KEYS = setOf("home", "classes", "attendance", "diary", "homework")
+val TEACHER_KEYS = setOf("home", "attendance", "diary", "homework")
 
 @Composable
 fun TeacherTab(vm: TeacherViewModel, key: String, name: String?, onOpenTab: (String) -> Unit) {
@@ -32,16 +33,7 @@ fun TeacherTab(vm: TeacherViewModel, key: String, name: String?, onOpenTab: (Str
     when (key) {
         "home" -> {
             LaunchedEffect(Unit) { vm.loadHome() }
-            TeacherHomeScreen(home, name, notice, vm::loadHome, { s -> vm.openRegister(s); onOpenTab("attendance") }, onOpenTab, vm::newDiary, vm::newHomework)
-        }
-        "classes" -> {
-            LaunchedEffect(Unit) { vm.loadHome() }
-            ScreenFrame(Resource(home.data?.periods, home.loading, home.error, home.savedAt, home.fromCache), vm::loadHome, empty = { it.isEmpty() }, emptyContent = {
-                store.taleemerp.app.ui.parent.NothingHere(TkIcons.Clock, "No periods today", "Your timetable periods for today appear here.")
-            }) { periods: List<TeacherPeriod> ->
-                androidx.compose.material3.Text("Today's periods", style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
-                store.taleemerp.app.ui.parent.InfoCard { periods.forEach { p -> androidx.compose.material3.Text(listOfNotNull(listOfNotNull(p.starts, p.ends).joinToString("–"), p.className, p.subject, p.room?.let { "Room $it" }).filter { it.isNotBlank() }.joinToString(" · ")) } }
-            }
+            TeacherHomeScreen(home, name, notice, vm::loadHome, { s -> vm.openRegister(s); onOpenTab("attendance") }, onOpenTab, vm::newDiary)
         }
         "attendance" -> {
             val section by vm.sectionId.collectAsStateWithLifecycle()
@@ -76,13 +68,17 @@ fun TeacherTab(vm: TeacherViewModel, key: String, name: String?, onOpenTab: (Str
             val edits by vm.checkMarks.collectAsStateWithLifecycle()
             val save by vm.checkSave.collectAsStateWithLifecycle()
             val review by vm.review.collectAsStateWithLifecycle()
-            OpenOver(checkFor?.let { OpenCheck(it, check, edits, save) }, onBack = { vm.openCheck(null) }, Modifier.fillMaxSize(), name = "check", under = {
+            var leaving by rememberSaveable { mutableStateOf(false) }
+            // Ticks for a whole class must not be gone with one touch on Back.
+            val leave = { if (vm.checkMarks.value.isEmpty() || vm.checkSave.value.saving) vm.openCheck(null) else leaving = true }
+            if (leaving) ConfirmBox("Leave without saving?", "What you ticked is not saved yet.", "Leave", onConfirm = { leaving = false; vm.openCheck(null) }, onDismiss = { leaving = false })
+            OpenOver(checkFor?.let { OpenCheck(it, check, edits, save) }, onBack = leave, Modifier.fillMaxSize(), name = "check", under = {
                 TeacherHomeworkScreen(list, home.data?.can?.homework ?: true, notice, vm::loadHomework, vm::newHomework) { vm.openCheck(it) }
             }) { c ->
                 val item = list.data?.firstOrNull { it.id == c.homework }
                 CheckScreen(
                     c.sheet, c.edits, c.save, notice, item?.canManage == true,
-                    onBack = { vm.openCheck(null) }, onRefresh = { vm.openCheck(c.homework) },
+                    onRefresh = vm::refreshCheck,
                     onMark = vm::setCheck, onSave = vm::saveChecks, onReview = vm::openReview,
                     onEdit = { item?.let(vm::editHomework) }, onDelete = { vm.deleteHomework(c.homework) }, onOpen = vm::open,
                 )
