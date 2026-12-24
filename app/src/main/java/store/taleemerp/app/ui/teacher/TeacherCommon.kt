@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import java.io.File
@@ -98,7 +99,7 @@ internal fun SectionChoice(cls: ClassOption?, selected: Long?, enabled: Boolean,
 
 /** A student's roll number where other lists have a picture: teachers work down their register by it. */
 @Composable
-fun RollNo(n: Int?) = Box(Modifier.size(42.dp).clip(CircleShape).background(LocalTaleemColors.current.tile), contentAlignment = Alignment.Center) {
+fun RollNo(n: Int?, size: Dp = 42.dp) = Box(Modifier.size(size).clip(CircleShape).background(LocalTaleemColors.current.tile), contentAlignment = Alignment.Center) {
     TextScaleAtMost(1.2f) { Text(n?.toString() ?: "–", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
 }
 

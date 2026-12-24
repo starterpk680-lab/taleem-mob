@@ -208,7 +208,7 @@ fun MarksEntryScreen(res: Resource<MarksSheet>, ui: MarksUi, notice: Told?, onRe
                     MarkRow(s, ui.edits[s.id], locked, total, ui.save.busy, shape, last = s === end, { onMark(s.id, it) }) { onAbsent(s.id, it) }
                 }
             }
-            part("out-of") { Text("Out of ${Formats.number(total)}. Leave a mark empty if it is not checked yet.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
+            part("out-of") { Text("Out of ${Formats.number(total)}." + if (locked) "" else " Leave a mark empty if it is not checked yet.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
         }
       }
     }
@@ -228,8 +228,9 @@ private fun MarkRow(s: MarksStudent, e: MarkEntry?, locked: Boolean, total: Doub
         else MarkStepper(s.name, if (absent) "" else text, if (absent) "A" else "–", !absent && !saving, total, last) { v -> text = v; onMark(v) }
     }
     val who: @Composable (Modifier, Boolean) -> Unit = { m, withToggle ->
-        Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (shape != RowShape.NoPicture) RollNo(s.rollNo)
+        Row(m, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // A little smaller than in other lists: the names need the room.
+            if (shape != RowShape.NoPicture) RollNo(s.rollNo, 36.dp)
             Column(Modifier.weight(1f)) {
                 Text(s.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 if (shape == RowShape.NoPicture && s.rollNo != null) Text("Roll ${s.rollNo}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -89,6 +89,7 @@ class BaselineProfileGenerator {
         see("My classes", "teacher-classes")
 
         tab("Home")
+        scrollUpTo("Marks") // Home stands where it was left
         tap { see("Marks", null) }
         tap { see("Enter marks", "teacher-marks") }
         see("Class average", "teacher-marks-entry")
@@ -139,7 +140,7 @@ class BaselineProfileGenerator {
 
         tab("More")
         tap { see("Results", "parent-more") }
-        see("Share result", "parent-results")
+        see("Share result", "parent-results", contains = true)
         scrollDown(1)
         tap { see("Monthly test", null) }
         see("305 of 500 marks", "parent-other-result")
