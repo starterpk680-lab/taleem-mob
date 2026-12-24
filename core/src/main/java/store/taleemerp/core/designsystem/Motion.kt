@@ -73,6 +73,11 @@ object Motion {
     /** The tick of a received payment being drawn. */
     fun <T> draw() = tween<T>(400, easing = Ease)
 
+    /** The opening of the app, in milliseconds: how long it is, and when it starts to make way. */
+    const val INTRO = 1900f
+    const val INTRO_LEAVE = 1600f
+    const val INTRO_AT_MOST = 2300f
+
     /** How far the screen underneath moves away, and how dark it gets, while another slides over it. */
     const val UNDER = 0.28f
     const val DIM = 0.2f

@@ -73,6 +73,7 @@ All timings are in `Motion.kt`; a screen never has its own (`MotionRulesTest` re
 | What happens | Use | Movement |
 |---|---|---|
 | A screen opens over another | `OpenOver` | Slides in from the right; the one under it moves 28% left and gets darker. Back is the reverse and follows the finger on Android's back gesture. |
+| The app is started | `Intro` | 1.9 s: the name rises letter by letter, outlined school words slide out behind it, while the app loads underneath. A tap ends it. Not after a tapped notification, not on coming back to the app, not with animations turned off. |
 | Another tab | `TabPages` | Fades in, scale 0.97 to 1. Each tab keeps its scroll position. |
 | A button is pressed | `Button`, `pressable` | Scale 0.97. |
 | A row or tappable card is pressed | `clickable`, `TCard(onClick)` | Only the background changes (`PressTint`). A card that is one big button: `TCard(button = true)`. |
