@@ -153,6 +153,12 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 
 The app runs from Android 6. Dates come from `Formats`: `java.time` stops the app before Android 8 (`OldAndroidTest` reads the code).
 
+Before Android 9 a sheet is our own `PlainSheet` (in `ui/motion/Sheet.kt`): the library's stops the app on Android 6 as soon as it opens, and on Android 8 the keyboard jumps up over it. It looks, rises, closes and is pulled down like the other. Always use `AppSheet`, which chooses.
+
+## Large text
+
+With 200% text on a phone of 320 dp no word may be broken in two. Two things on one line go in `BothEnds`, which puts them under each other when they do not fit; a word that is still too wide gets smaller with `wholeWords()`. Every picture test checks this (`assertAmountsWhole`).
+
 ## Honesty
 
 No figure is shown that the server did not send, and features the server does not have are not drawn. The class average on the marks page is worked out from the marks on it.
