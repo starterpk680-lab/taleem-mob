@@ -131,11 +131,11 @@ private val MARKS = listOf(
 )
 private val WITHOUT_LATE = MARKS.filterNot { it.key == "late" }
 
-/** How a student's row is built: decided once for the whole list, by the room there is for a name. */
-private enum class RowShape { Picture, NoPicture, Stacked }
+/** How a student's row is built: decided once for the whole list, by the room there is for a name beside what stands at the [end]. */
+internal enum class RowShape { Picture, NoPicture, Stacked }
 
-private fun shapeFor(room: Dp, marks: Int, textScale: Float): RowShape {
-    val name = room - markTrackWidth(marks) - 10.dp
+internal fun shapeFor(room: Dp, end: Dp, textScale: Float): RowShape {
+    val name = room - end - 10.dp
     return when {
         name - 54.dp >= 90.dp * textScale -> RowShape.Picture
         name >= 96.dp * textScale -> RowShape.NoPicture // the name matters more than the picture
@@ -183,7 +183,7 @@ fun RegisterScreen(
             ) { sheet ->
                 val editable = sheet.canMark && !sheet.periodMode
                 val choices = if (sheet.allowLate) MARKS else WITHOUT_LATE
-                val shape = shapeFor(room, choices.size, scale)
+                val shape = shapeFor(room, markTrackWidth(choices.size), scale)
                 // Two students with the same name are told apart by their father's.
                 val twice = sheet.students.groupingBy { it.name.trim().lowercase() }.eachCount().filterValues { it > 1 }.keys
                 part("status") {
@@ -221,7 +221,7 @@ fun RegisterScreen(
     }
 }
 
-private fun MarkKind.tone() = when (this) { MarkKind.Good -> PillTone.Good; MarkKind.Bad -> PillTone.Bad; MarkKind.Warn -> PillTone.Warn; MarkKind.Info -> PillTone.Info }
+internal fun MarkKind.tone() = when (this) { MarkKind.Good -> PillTone.Good; MarkKind.Bad -> PillTone.Bad; MarkKind.Warn -> PillTone.Warn; MarkKind.Info -> PillTone.Info }
 
 @Composable
 private fun StudentMarkRow(s: RosterStudent, status: String?, choices: List<Mark>, editable: Boolean, shape: RowShape, withFather: Boolean, onMark: (String) -> Unit) {

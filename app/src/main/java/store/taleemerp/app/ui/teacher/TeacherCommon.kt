@@ -5,6 +5,8 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,17 +15,14 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -35,42 +34,72 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import java.io.File
+import kotlinx.coroutines.launch
 import store.taleemerp.app.Discard
 import store.taleemerp.app.ui.parent.sizeLabel
 import store.taleemerp.core.data.ApiWriter
+import store.taleemerp.core.designsystem.Dimens
+import store.taleemerp.core.designsystem.FieldLabel
+import store.taleemerp.core.designsystem.InputShape
 import store.taleemerp.core.designsystem.LocalMessages
+import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.MessageCapsule
+import store.taleemerp.core.designsystem.Selector
 import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TextScaleAtMost
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.Told
+import store.taleemerp.core.network.ClassOption
 
-/** A labelled drop-down. Long names wrap inside the menu instead of being cut. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Choose one from a list: looks like a [TextInput], opens a menu. Long names wrap inside the menu instead of being cut. */
 @Composable
 fun <T> Picker(label: String, options: List<Pair<T, String>>, selected: T, enabled: Boolean = true, onSelect: (T) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    ExposedDropdownMenuBox(expanded = open, onExpandedChange = { if (enabled) open = it }) {
-        OutlinedTextField(
-            value = options.firstOrNull { it.first == selected }?.second.orEmpty(),
-            onValueChange = {},
-            readOnly = true,
-            enabled = enabled,
-            label = { Text(label) },
-            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
-            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable, enabled),
-        )
-        ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { (value, text) ->
-                DropdownMenuItem(text = { Text(text) }, onClick = { onSelect(value); open = false })
+    val c = LocalTaleemColors.current
+    val chosen = options.firstOrNull { it.first == selected }?.second
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FieldLabel(label)
+        Box {
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = Dimens.Button).clip(InputShape).background(MaterialTheme.colorScheme.surface).border(1.5.dp, c.border, InputShape)
+                    .clickable(enabled = enabled && options.isNotEmpty(), role = Role.DropdownList) { open = true }
+                    .semantics { contentDescription = "$label, ${chosen ?: "nothing chosen"}" }.padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(chosen ?: "Choose", Modifier.weight(1f).clearAndSetSemantics { }, style = MaterialTheme.typography.bodyLarge, color = if (chosen == null) c.subtle else MaterialTheme.colorScheme.onSurface)
+                Icon(TkIcons.Down, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            DropdownMenu(open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 360.dp)) {
+                options.forEach { (value, text) ->
+                    DropdownMenuItem(text = { Text(text) }, onClick = { onSelect(value); open = false }, trailingIcon = if (value == selected) ({ Icon(TkIcons.Tick, null, Modifier.size(18.dp), tint = c.link) }) else null)
+                }
             }
         }
     }
+}
+
+/** One section of the class, or all of them. Not asked for when the class has only one. */
+@Composable
+internal fun SectionChoice(cls: ClassOption?, selected: Long?, enabled: Boolean, onSelect: (Long?) -> Unit) {
+    if (cls == null || cls.sections.size < 2) return
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FieldLabel("Section")
+        Selector(listOf("All") + cls.sections.map { it.name }, cls.sections.indexOfFirst { it.id == selected } + 1, { i -> if (enabled) onSelect(cls.sections.getOrNull(i - 1)?.id) }, wrap = true)
+    }
+}
+
+/** A student's roll number where other lists have a picture: teachers work down their register by it. */
+@Composable
+fun RollNo(n: Int?) = Box(Modifier.size(42.dp).clip(CircleShape).background(LocalTaleemColors.current.tile), contentAlignment = Alignment.Center) {
+    TextScaleAtMost(1.2f) { Text(n?.toString() ?: "–", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
 }
 
 /**

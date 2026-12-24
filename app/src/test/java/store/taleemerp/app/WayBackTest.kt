@@ -38,6 +38,13 @@ import store.taleemerp.app.ui.chat.ChatListUi
 import store.taleemerp.app.ui.home.AllTools
 import store.taleemerp.app.ui.motion.OpenOver
 import store.taleemerp.app.ui.notifications.NotificationsContent
+import store.taleemerp.app.ui.parent.AttendanceScreen
+import store.taleemerp.app.ui.parent.DiaryScreen
+import store.taleemerp.app.ui.parent.FeesScreen
+import store.taleemerp.app.ui.parent.HomeworkScreen
+import store.taleemerp.app.ui.parent.NoticesScreen
+import store.taleemerp.app.ui.parent.ResultsScreen
+import store.taleemerp.app.ui.parent.TimetableScreen
 import store.taleemerp.app.ui.school.AdminExamsScreen
 import store.taleemerp.app.ui.school.CalendarScreen
 import store.taleemerp.app.ui.school.CertificatesScreen
@@ -46,8 +53,14 @@ import store.taleemerp.app.ui.school.ClassesScreen
 import store.taleemerp.app.ui.school.InventoryScreen
 import store.taleemerp.app.ui.school.LeaveScreen
 import store.taleemerp.app.ui.school.LibraryDeskScreen
+import store.taleemerp.app.ui.school.MarksEntryScreen
+import store.taleemerp.app.ui.school.MarksUi
+import store.taleemerp.app.ui.school.MyClassesScreen
+import store.taleemerp.app.ui.school.PeriodRegisterScreen
+import store.taleemerp.app.ui.school.PeriodUi
 import store.taleemerp.app.ui.school.ReportsScreen
 import store.taleemerp.app.ui.school.TeacherMarksScreen
+import store.taleemerp.app.ui.teacher.CheckScreen
 import store.taleemerp.app.ui.teacher.RegisterPicker
 import store.taleemerp.app.ui.teacher.RegisterScreen
 import store.taleemerp.app.ui.teacher.SaveState
@@ -99,6 +112,17 @@ class WayBackTest {
         "the only register" to { RegisterScreen(offline(), emptyMap(), "", SaveState(), null, false, {}, {}, { _, _ -> }, {}, {}, {}) },
         "diary" to { TeacherDiaryScreen(offline(), false, true, null, {}, {}, {}, {}, {}, {}) },
         "homework" to { TeacherHomeworkScreen(offline(), true, null, {}, {}) {} },
+        "one homework" to { CheckScreen(offline(), emptyMap(), SaveState(), null, true, {}, { _, _ -> }, {}, {}, {}, {}, {}) },
+        "marks of a paper" to { MarksEntryScreen(offline(), MarksUi(1, 3), null, {}, { _, _ -> }, { _, _ -> }, {}) },
+        "a lesson's attendance" to { PeriodRegisterScreen(offline(), PeriodUi(1, 2, "2026-12-24"), {}, { _, _ -> }, {}, {}) },
+        "my classes" to { MyClassesScreen(offline(), null, {}, { _, _ -> }) },
+        "child's attendance" to { AttendanceScreen(offline(), "2026-11", {}, {}, {}) },
+        "child's results" to { ResultsScreen(offline(), {}, {}, {}) },
+        "child's fees" to { FeesScreen(offline(), {}, {}) },
+        "child's homework" to { HomeworkScreen(offline(), {}, {}, {}) },
+        "child's timetable" to { TimetableScreen(offline(), {}, {}) },
+        "child's diary" to { DiaryScreen(offline(), false, {}, {}, {}, {}) },
+        "family notices" to { NoticesScreen(offline(), {}, {}) },
     )
 
     @Test

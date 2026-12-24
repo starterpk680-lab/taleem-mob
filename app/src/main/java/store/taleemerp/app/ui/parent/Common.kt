@@ -1,6 +1,6 @@
 package store.taleemerp.app.ui.parent
 
-import store.taleemerp.core.designsystem.LocalPageBottom
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -15,17 +15,17 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,17 +39,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.app.ui.motion.afterArriving
 import store.taleemerp.core.data.Resource
-import store.taleemerp.core.designsystem.Avatar
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.InitialsAvatar
+import store.taleemerp.core.designsystem.ListRow
 import store.taleemerp.core.designsystem.LocalEntrance
+import store.taleemerp.core.designsystem.LocalPageBottom
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.Motion
 import store.taleemerp.core.designsystem.Pill
@@ -61,6 +63,7 @@ import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.rememberHaptics
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.Child
 import store.taleemerp.core.util.Formats
@@ -111,65 +114,63 @@ fun SavedNote(savedAt: Long?) {
     }
 }
 
-/** Parents with several children pick one here; hidden when there is only one. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Parents with several children pick one here; with one child there is nothing to pick. [onDark]: on a dark header. */
 @Composable
-fun ChildSwitcher(children: List<Child>, selected: Long?, onSelect: (Long) -> Unit) {
-    val child = children.firstOrNull { it.id == selected } ?: children.firstOrNull() ?: return
-    var open by remember { mutableStateOf(false) }
-    if (children.size in 2..4) {
-        // Child switcher pills (handoff 2e): tap to switch; every card below updates.
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            children.forEach { c -> ChildPill(c, c.id == child.id) { onSelect(c.id) } }
+fun ChildSwitcher(children: List<Child>, selected: Long?, onDark: Boolean = false, onSelect: (Long) -> Unit) {
+    if (children.size < 2) return
+    val child = children.firstOrNull { it.id == selected } ?: children.first()
+    if (children.size <= 4) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            children.forEach { c -> ChildPill(c, c.id == child.id, onDark) { onSelect(c.id) } }
         }
         return
     }
-    Card(
-        modifier = Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable(enabled = children.size > 1) { open = true },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    var open by remember { mutableStateOf(false) }
+    val t = LocalTaleemColors.current
+    val text = if (onDark) Color.White else MaterialTheme.colorScheme.onSurface
+    Row(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).background(if (onDark) Color.White.copy(alpha = 0.12f) else MaterialTheme.colorScheme.surface)
+            .clickable(role = Role.Button) { open = true }.padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ChildAvatar(child, 44)
-            Column(Modifier.weight(1f)) {
-                Text(child.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(listOfNotNull(child.className, child.admissionNo).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (children.size > 1) {
-                Text("Switch", style = MaterialTheme.typography.labelLarge, color = LocalTaleemColors.current.link)
-                Icon(TkIcons.Down, null, tint = LocalTaleemColors.current.link)
-            }
+        ChildAvatar(child, 40)
+        Column(Modifier.weight(1f)) {
+            Text(child.name, style = MaterialTheme.typography.titleMedium, color = text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(listOfNotNull(child.className, child.admissionNo).joinToString(", "), style = MaterialTheme.typography.bodySmall, color = if (onDark) Tk.HeroMuted else MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        Text("Switch", style = MaterialTheme.typography.labelLarge, color = if (onDark) text else t.link)
+        Icon(TkIcons.Down, null, tint = if (onDark) text else t.link)
     }
     AppSheet(Unit.takeIf { open }, onClose = { open = false }) {
-        Text("Choose a child", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
-        Column(Modifier.padding(bottom = 24.dp)) {
+        Text("Choose a child", style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp))
+        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
             children.forEach { c ->
-                ListItem(
-                    headlineContent = { Text(c.name, fontWeight = if (c.id == child.id) FontWeight.SemiBold else null) },
-                    supportingContent = { Text(listOfNotNull(c.className, c.admissionNo).joinToString(" · ")) },
-                    leadingContent = { ChildAvatar(c, 40) },
-                    modifier = Modifier.clickable { onSelect(c.id); open = false },
-                )
+                ListRow(c.name, text = listOfNotNull(c.className, c.admissionNo).joinToString(", "), picture = { ChildAvatar(c, 42) }, onClick = { onSelect(c.id); open = false }) {
+                    if (c.id == child.id) Icon(TkIcons.Tick, "Chosen", tint = t.link)
+                }
             }
         }
     }
 }
 
 @Composable
-private fun ChildPill(c: Child, selected: Boolean, onClick: () -> Unit) {
+private fun ChildPill(c: Child, selected: Boolean, onDark: Boolean, onClick: () -> Unit) {
     val t = LocalTaleemColors.current
-    val bg by androidx.compose.animation.animateColorAsState(if (selected) t.button else MaterialTheme.colorScheme.surface, Motion.quick(), label = "childBg")
-    val fg by androidx.compose.animation.animateColorAsState(if (selected) t.onButton else MaterialTheme.colorScheme.onSurface, Motion.quick(), label = "childFg")
+    val haptics = rememberHaptics()
+    val on = if (onDark) t.cream to Tk.Ink else t.button to t.onButton
+    val off = if (onDark) Color.White.copy(alpha = 0.12f) to Color.White else MaterialTheme.colorScheme.surface to MaterialTheme.colorScheme.onSurface
+    val bg by animateColorAsState((if (selected) on else off).first, Motion.quick(), label = "childBg")
+    val fg by animateColorAsState((if (selected) on else off).second, Motion.quick(), label = "childFg")
     Row(
         Modifier.heightIn(min = 44.dp).clip(CircleShape).background(bg)
-            .border(1.dp, if (selected) t.button else t.border, CircleShape)
-            .clickable(role = androidx.compose.ui.semantics.Role.Tab, onClick = onClick)
+            .then(if (onDark || selected) Modifier else Modifier.border(1.dp, t.border, CircleShape))
+            .selectable(selected, role = Role.Tab) { if (!selected) haptics.tick(); onClick() }
             .padding(start = 5.dp, end = 14.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (c.photoUrl != null) ChildAvatar(c, 32) else Avatar(c.name, 32.dp, selected = selected)
-        Text(c.name.substringBefore(' '), color = fg, style = MaterialTheme.typography.labelMedium)
+        ChildAvatar(c, 32)
+        Text(firstName(c.name), color = fg, style = MaterialTheme.typography.labelMedium)
     }
 }
 

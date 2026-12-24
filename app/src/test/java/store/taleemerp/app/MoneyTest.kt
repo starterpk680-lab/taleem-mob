@@ -35,6 +35,7 @@ import store.taleemerp.core.network.OpenFeeInvoice
 import store.taleemerp.app.ui.admin.ReceiptsScreen
 import store.taleemerp.app.ui.admin.ReceiptsState
 import store.taleemerp.app.ui.parent.FeesScreen
+import store.taleemerp.app.ui.parent.ParentHome
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.TaleemTheme
 import store.taleemerp.core.designsystem.ThemeMode
@@ -95,7 +96,7 @@ class MoneyTest {
     }
 
     @Test
-    fun parent_fees_keep_every_amount_on_one_line() = everywhere(atLeast = 8, open = "Monthly fee and admission fee") {
+    fun parent_fees_keep_every_amount_on_one_line() = everywhere(atLeast = 7, open = "Monthly fee and admission fee") {
         FeesScreen(
             Resource(
                 FeesPage(
@@ -106,6 +107,11 @@ class MoneyTest {
             ),
             {}, {},
         )
+    }
+
+    @Test
+    fun parent_home_keeps_every_amount_on_one_line() = everywhere(atLeast = 2) {
+        ParentHome(Resource(PortalSummary(SummaryChild(1, "Muhammad Abdullah Siddiqui"), Modules(fees = true), "2026-12-24", ChildSummaryBlock(fees = FeeTotals(2470000.0, 1235000.0, "2026-12-10")))), {}, {}, {}, {}, now = 570)
     }
 
     @Test

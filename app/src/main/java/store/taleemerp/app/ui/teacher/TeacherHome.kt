@@ -1,90 +1,86 @@
 package store.taleemerp.app.ui.teacher
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import store.taleemerp.app.ui.home.GreetingHeader
+import store.taleemerp.app.ui.home.CreamButton
+import store.taleemerp.app.ui.home.HeroCard
+import store.taleemerp.app.ui.home.HomeAction
+import store.taleemerp.app.ui.home.HomeActions
+import store.taleemerp.app.ui.home.HomeBar
 import store.taleemerp.app.ui.home.LocalUnreadNotifications
 import store.taleemerp.app.ui.home.LocalUserRole
-import store.taleemerp.app.ui.parent.Chip
-import store.taleemerp.app.ui.parent.InfoCard
-import store.taleemerp.app.ui.parent.ScreenFrame
-import store.taleemerp.app.ui.parent.Tone
+import store.taleemerp.app.ui.home.canOpen
+import store.taleemerp.app.ui.parent.HeroFrame
+import store.taleemerp.app.ui.parent.cardRows
+import store.taleemerp.app.ui.parent.part
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Accent
-import store.taleemerp.core.designsystem.Button
-import store.taleemerp.core.designsystem.Dimens
-import store.taleemerp.core.designsystem.Hero
+import store.taleemerp.core.designsystem.GoldProgress
 import store.taleemerp.core.designsystem.IconTile
-import store.taleemerp.core.designsystem.LocalTaleemColors
-import store.taleemerp.core.designsystem.Pill
-import store.taleemerp.core.designsystem.PillTone
-import store.taleemerp.core.designsystem.RowDivider
+import store.taleemerp.core.designsystem.Lesson
+import store.taleemerp.core.designsystem.ListDivider
+import store.taleemerp.core.designsystem.ListRow
+import store.taleemerp.core.designsystem.RowsPadding
 import store.taleemerp.core.designsystem.SectionHeader
-import store.taleemerp.core.designsystem.SoftButton
-import store.taleemerp.core.designsystem.StatCard
-import store.taleemerp.core.designsystem.TCard
+import store.taleemerp.core.designsystem.SmallAction
+import store.taleemerp.core.designsystem.Timeline
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.Told
-import store.taleemerp.core.network.Register
+import store.taleemerp.core.designsystem.lessonProgress
+import store.taleemerp.core.designsystem.rememberMinuteOfDay
+import store.taleemerp.core.designsystem.withFreeTime
 import store.taleemerp.core.network.TeacherHome
 import store.taleemerp.core.network.TeacherPeriod
 import store.taleemerp.core.util.Formats
 
-enum class Slot { Done, Now, Next, Later }
+/** What a teacher's header tells about the day: the lesson now, the next one, or that there is none. */
+internal class DayNow(val label: String, val title: String, val lesson: TeacherPeriod? = null, val running: Boolean = false)
 
-/** " · PERIOD 3" for a numbered period, " · BREAK" for a named one. */
-private fun periodTag(p: String?): String = when {
-    p.isNullOrBlank() -> ""
-    p.all { it.isDigit() } -> " · PERIOD $p"
-    else -> " · ${p.uppercase()}"
-}
-
-/** Which of today's periods are done, running now, next or later, from their clock times. */
-fun slotsFor(periods: List<TeacherPeriod>, now: Int): List<Slot> {
-    var nextGiven = false
-    return periods.map { p ->
-        val a = Formats.minutesOf(p.starts)
-        val b = Formats.minutesOf(p.ends)
-        when {
-            a != null && b != null && now in a until b -> Slot.Now
-            b != null && now >= b -> Slot.Done
-            a != null && now < a && !nextGiven -> { nextGiven = true; Slot.Next }
-            else -> Slot.Later
-        }
+internal fun dayNow(h: TeacherHome, today: String, now: Int): DayNow {
+    val timed = h.periods.mapNotNull { p -> Formats.minutesOf(p.starts)?.let { from -> Formats.minutesOf(p.ends)?.let { to -> Triple(p, from, to) } } }
+    val running = timed.firstOrNull { now >= it.second && now < it.third }?.first
+    val next = timed.filter { it.second > now }.minByOrNull { it.second }?.first
+    return when {
+        // A saved copy of another day says nothing about now.
+        h.date != today -> DayNow(Formats.dayShort(h.date), "Pull down for today")
+        !h.workingDay -> DayNow("Today", "Not a school day")
+        running != null -> DayNow("Now, until ${running.ends?.take(5)}", running.name(), running, running = true)
+        next != null -> DayNow("Next, at ${next.starts?.take(5)}", next.name(), next)
+        h.periods.isEmpty() -> DayNow("Today", "No lessons on your timetable")
+        else -> DayNow("Today", "No more lessons")
     }
 }
 
+/** "Urdu, Class 5 – A". */
+internal fun TeacherPeriod.name() = listOfNotNull(subject, className).joinToString(", ").ifBlank { period ?: "Period" }
+
+/** The day's lessons for the [Timeline]; free time between them is a thin row. */
+internal fun lessonsOf(periods: List<TeacherPeriod>, onClick: ((TeacherPeriod) -> (() -> Unit)?)? = null, end: ((TeacherPeriod) -> (@Composable () -> Unit)?)? = null): List<Lesson> = withFreeTime(
+    periods.map { p ->
+        Lesson(
+            p.starts, p.ends, p.subject ?: p.period ?: "Period",
+            listOfNotNull(p.className, p.room?.takeIf { it.isNotBlank() }?.let { "Room $it" }).joinToString(", ").ifBlank { null },
+            onClick = onClick?.invoke(p), end = end?.invoke(p),
+        )
+    },
+    name = "Free",
+)
+
 /**
- * Teacher's day (design handoff 2d): greeting, a dark card for the period running
- * now (or next), today's classes with Done / Now / Next tags, registers and hand-ins.
+ * A teacher's day: the lesson that runs now (or comes next) on a dark header, the things done most,
+ * what is still to do, and today's lessons as a line.
  */
 @Composable
 fun TeacherHomeScreen(
@@ -95,161 +91,69 @@ fun TeacherHomeScreen(
     onRegister: (Long) -> Unit,
     onOpen: (String) -> Unit,
     onNewDiary: () -> Unit,
-    onNewHomework: () -> Unit,
-    nowMinutes: Int = Formats.minutesNow(),
-) {
-    val c = LocalTaleemColors.current
-    ScreenFrame(res, onRefresh, header = {
-        NoticeStrip(notice)
-        GreetingHeader(
-            caption = listOfNotNull(res.data?.date?.let { Formats.dayShort(it) }, LocalUserRole.current ?: "Teacher").joinToString(" · "),
-            title = Formats.greeting() + (name?.let { ", ${it.substringBefore(' ')}" } ?: ""),
-            avatarName = name,
-            unread = LocalUnreadNotifications.current > 0,
-            onBell = { onOpen("notifications") },
-            onAvatar = { onOpen("profile") },
-        )
-    }) { h ->
-        val slots = slotsFor(h.periods, nowMinutes)
-        val nowIdx = slots.indexOf(Slot.Now)
-        val nextIdx = slots.indexOf(Slot.Next)
-        val focus = h.periods.getOrNull(if (nowIdx >= 0) nowIdx else nextIdx)
-        val canTake = h.can.attendance && h.attendanceMode != "period" && h.workingDay
-        val focusRegister = focus?.sectionId?.let { id -> h.registers.firstOrNull { it.sectionId == id } }
-
-        Hero(Modifier.fillMaxWidth(), padding = PaddingValues(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(if (nowIdx >= 0) c.heroIcon else c.gold))
-                Text(
-                    when {
-                        !h.workingDay -> "  NOT A SCHOOL DAY"
-                        nowIdx >= 0 -> "  NOW" + periodTag(focus?.period)
-                        focus != null -> "  NEXT UP" + periodTag(focus.period)
-                        else -> "  TODAY"
-                    },
-                    style = MaterialTheme.typography.labelSmall.copy(letterSpacing = androidx.compose.ui.unit.TextUnit(0.04f, androidx.compose.ui.unit.TextUnitType.Em)),
-                    color = Tk.HeroMuted, modifier = Modifier.weight(1f),
-                )
-                focus?.let { Text(listOfNotNull(it.starts?.take(5), it.ends?.take(5)).joinToString(" – "), style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted) }
-            }
-            if (focus != null) {
-                Text(listOfNotNull(focus.className, focus.subject).joinToString(" — ").ifBlank { "Period" }, style = MaterialTheme.typography.displaySmall, color = Color.White)
-                val sub = listOfNotNull(focus.room?.takeIf { it.isNotBlank() }?.let { "Room $it" }, focusRegister?.strength?.takeIf { it > 0 }?.let { "$it students" }).joinToString(" · ")
-                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
-            } else {
-                Text(if (h.periods.isEmpty()) "No periods on your timetable today" else "No more periods today", style = MaterialTheme.typography.displaySmall, color = Color.White)
-                val taken = h.registers.count { it.sheet != null }
-                if (h.registers.isNotEmpty()) Text("Registers: $taken of ${h.registers.size} taken", style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
-            }
-            val takeTarget = focusRegister?.takeIf { it.sheet == null } ?: h.registers.firstOrNull { it.sheet == null }
-            if ((canTake && takeTarget != null) || h.can.homework) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    if (canTake && takeTarget != null) {
-                        Button(
-                            onClick = { onRegister(takeTarget.sectionId) },
-                            colors = ButtonDefaults.buttonColors(containerColor = c.cream, contentColor = Tk.Ink),
-                            modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                        ) { Icon(TkIcons.Attendance, null, Modifier.size(17.dp)); Text("  Take attendance", style = MaterialTheme.typography.labelMedium, maxLines = 1) }
-                    }
-                    if (h.can.homework) {
-                        Button(
-                            onClick = onNewHomework,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.14f), contentColor = Color.White),
-                            modifier = Modifier.heightIn(min = 44.dp).then(if (canTake && takeTarget != null) Modifier else Modifier.weight(1f)),
-                        ) { Text("Homework", style = MaterialTheme.typography.labelMedium, maxLines = 1) }
-                    }
-                }
-            }
-        }
-
-        if (h.periods.isNotEmpty()) {
-            SectionHeader("Today's classes", link = if (store.taleemerp.app.ui.home.canOpen("classes")) "Timetable" else null, onLink = { onOpen("classes") })
-            TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
-                h.periods.forEachIndexed { i, p ->
-                    if (i > 0) RowDivider()
-                    PeriodRow(p, slots[i])
-                }
-            }
-        }
-
-        if (h.can.attendance) {
-            SectionHeader("Attendance today", link = if (h.registers.isNotEmpty() && store.taleemerp.app.ui.home.canOpen("attendance")) "All" else null, onLink = { onOpen("attendance") })
-            when {
-                h.attendanceMode == "period" -> Text("Your school takes attendance in each period. Open My classes to take it period by period.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                h.registers.isEmpty() -> Text("No classes are linked to you yet. Ask the office to make you class teacher or subject teacher.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                else -> h.registers.forEach { r -> RegisterRow(r, h.workingDay) { onRegister(r.sectionId) } }
-            }
-        }
-
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-            StatCard("To review", h.handInsWaiting.toString(), Modifier.weight(1f).fillMaxHeight(), caption = "homework hand-ins", onClick = if (store.taleemerp.app.ui.home.canOpen("homework")) ({ onOpen("homework") }) else null)
-            StatCard(
-                "Diary today", h.diaryToday.toString(), Modifier.weight(1f).fillMaxHeight(),
-                valueColor = if (h.diaryToday == 0 && h.can.diary) c.warning else MaterialTheme.colorScheme.onSurface,
-                caption = if (h.diaryToday == 0) "not written yet" else "entries sent",
-                onClick = if (h.can.diary) onNewDiary else null,
-            )
-        }
+    /** The time in minutes since midnight; null: the phone's clock. */
+    now: Int? = null,
+) = HeroFrame(
+    "Home", res, onRefresh,
+    bar = { HomeBar(name, LocalUserRole.current ?: "Teacher", res.data?.date ?: Formats.today(), LocalUnreadNotifications.current > 0, onProfile = { onOpen("profile") }, onBell = { onOpen("notifications") }) },
+    header = if (notice != null) ({ NoticeStrip(notice) }) else null,
+    hero = { h -> NowCard(h, now, onRegister) },
+) { h ->
+    part("quick", gap = 0.dp) { QuickRow(onOpen) }
+    val jobs = toDo(h, onRegister, onOpen, onNewDiary)
+    if (jobs.isNotEmpty()) part("to-do") { SectionHeader("To do") }
+    cardRows(jobs, "job", { it.key }, padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { j ->
+        val may = j.screen == null || canOpen(j.screen)
+        ListRow(j.title, text = j.text, picture = { IconTile(j.icon, accent = j.accent) }, onClick = if (may) j.open else null) { if (may) SmallAction(j.button, j.open) }
+    }
+    if (h.periods.isNotEmpty()) part("today") {
+        val today = h.date == Formats.today()
+        SectionHeader(if (today) "Today" else Formats.dayShort(h.date), link = if (canOpen("classes")) "Open" else null, onLink = { onOpen("classes") })
+        val lessons = remember(h.periods) { lessonsOf(h.periods) }
+        Timeline(lessons, now = if (today) now ?: rememberMinuteOfDay().value else -1)
     }
 }
 
 @Composable
-private fun PeriodRow(p: TeacherPeriod, slot: Slot) {
-    val c = LocalTaleemColors.current
-    val accent = when (slot) {
-        Slot.Now -> c.good
-        Slot.Next -> c.attention
-        else -> c.divider
-    }
-    Row(
-        Modifier.fillMaxWidth().background(if (slot == Slot.Now) c.tile else Color.Transparent).padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(p.starts?.take(5) ?: p.period.orEmpty(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 44.dp))
-        Box(Modifier.width(3.dp).height(30.dp).clip(RoundedCornerShape(2.dp)).background(accent))
-        Column(Modifier.weight(1f)) {
-            Text(p.className ?: p.period ?: "Period", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(listOfNotNull(p.subject, p.room?.takeIf { it.isNotBlank() }?.let { "Room $it" }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        when (slot) {
-            Slot.Done -> Pill(if (p.taken) "Taken" else "Done", PillTone.Muted)
-            Slot.Now -> Pill("Now", PillTone.Good)
-            Slot.Next -> Pill("Next", PillTone.Warn)
-            Slot.Later -> {}
-        }
+private fun NowCard(h: TeacherHome?, clock: Int?, onRegister: (Long) -> Unit) = HeroCard(Modifier.heightIn(min = 132.dp)) {
+    if (h == null) return@HeroCard
+    val now = clock ?: rememberMinuteOfDay().value
+    val d = dayNow(h, Formats.today(), now)
+    Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(d.label, style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
+        Text(d.title, style = MaterialTheme.typography.headlineMedium, color = Color.White)
+        val register = d.lesson?.sectionId?.let { id -> h.registers.firstOrNull { it.sectionId == id } }
+        val about = listOfNotNull(d.lesson?.room?.takeIf { it.isNotBlank() }?.let { "Room $it" }, register?.strength?.takeIf { it > 0 }?.let { "$it students" }).joinToString(", ")
+        if (about.isNotEmpty()) Text(about, style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
+        if (d.running) GoldProgress(lessonProgress(Lesson(d.lesson?.starts, d.lesson?.ends, ""), now), Modifier.padding(top = 8.dp))
+        // The register of this lesson's class, else the first one that is still to take.
+        val take = if (canTakeRegister(h)) register?.takeIf { it.sheet == null } ?: h.registers.firstOrNull { it.sheet == null } else null
+        if (take != null) CreamButton(if (take === register || h.registers.size == 1) "Take attendance" else "Take attendance of ${take.label}", { onRegister(take.sectionId) }, Modifier.padding(top = 10.dp))
     }
 }
 
-@Composable
-private fun RegisterRow(r: Register, workingDay: Boolean, onClick: () -> Unit) {
-    InfoCard(onClick = onClick) {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconTile(TkIcons.Attendance, accent = if (r.sheet == null && workingDay) Accent.Gold else Accent.Green)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(r.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                val s = r.sheet
-                Text(
-                    if (s == null) "${r.strength} students" else "${s.present + s.late} present · ${s.absent} absent" + (if (s.leave > 0) " · ${s.leave} leave" else ""),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            when {
-                r.sheet != null -> Chip(if (r.sheet!!.locked) "Submitted" else "Taken", Tone.Good)
-                workingDay -> SoftButton(onClick = onClick, modifier = Modifier.heightIn(min = 40.dp)) { Text("Take") }
-                else -> Chip("Holiday", Tone.Muted)
-            }
-        }
-    }
-}
+/** A day's register is taken once a day; schools that take attendance in every lesson fill it from there. */
+private fun canTakeRegister(h: TeacherHome) = h.can.attendance && h.attendanceMode != "period" && h.workingDay && h.date == Formats.today()
 
 @Composable
-private fun PeriodLine(p: TeacherPeriod) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {
-        Text(listOfNotNull(p.starts, p.ends).joinToString("–").ifBlank { p.period.orEmpty() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 88.dp))
-        Column(Modifier.weight(1f)) {
-            Text(listOfNotNull(p.className, p.subject).joinToString(" · ").ifBlank { "Period" }, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-            p.room?.takeIf { it.isNotBlank() }?.let { Text("Room $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
+private fun QuickRow(onOpen: (String) -> Unit) = HomeActions(
+    listOf(
+        "attendance" to HomeAction(TkIcons.Attendance, "Attendance") { onOpen("attendance") },
+        "marks" to HomeAction(TkIcons.Pen, "Marks", Accent.Gold) { onOpen("marks") },
+        "homework" to HomeAction(TkIcons.Book, "Homework", Accent.Gold) { onOpen("homework") },
+        "classes" to HomeAction(TkIcons.Calendar, "My classes") { onOpen("classes") },
+        "diary" to HomeAction(TkIcons.Diary, "Diary") { onOpen("diary") },
+        "students" to HomeAction(TkIcons.Students, "Students") { onOpen("students") },
+    ).filter { (key, _) -> canOpen(key) }.map { it.second },
+)
+
+private class Job(val key: String, val screen: String?, val icon: ImageVector, val accent: Accent, val title: String, val text: String, val button: String, val open: () -> Unit)
+
+/** What still waits today: registers, hand-ins to check, the diary. */
+private fun toDo(h: TeacherHome, onRegister: (Long) -> Unit, onOpen: (String) -> Unit, onNewDiary: () -> Unit): List<Job> = buildList {
+    if (canTakeRegister(h)) h.registers.filter { it.sheet == null }.forEach { r ->
+        add(Job("register:${r.sectionId}", "attendance", TkIcons.Attendance, Accent.Gold, r.label, if (r.strength > 0) "${r.strength} students, attendance not taken" else "Attendance not taken", "Take") { onRegister(r.sectionId) })
     }
+    if (h.handInsWaiting > 0) add(Job("hand-ins", "homework", TkIcons.Book, Accent.Gold, "Homework", if (h.handInsWaiting == 1) "1 hand-in to check" else "${h.handInsWaiting} hand-ins to check", "Check") { onOpen("homework") })
+    if (h.can.diary && h.diaryToday == 0 && h.workingDay && h.date == Formats.today()) add(Job("diary", null, TkIcons.Diary, Accent.Green, "Diary", "Nothing written for today", "Write", onNewDiary))
 }

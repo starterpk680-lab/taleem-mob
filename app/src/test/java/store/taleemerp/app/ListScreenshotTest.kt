@@ -168,7 +168,7 @@ class ListScreenshotTest {
     }
     @Test fun marks() = shot("L39_marks_entry") {
         val sheet = MarksSheet(MarksExam(1, "First term"), MarksPaper(3, "Class 5", "English", 50.0, 20.0, "2026-12-02"), (1..8).map { MarksStudent(it.toLong(), name(it), it, "A", if (it % 3 == 0) null else 30.0 + it, it % 5 == 0) })
-        MarksEntryScreen(Resource(sheet), MarksUi(1, 3), null, {}, {}, { _, _ -> }, { _, _ -> }, {})
+        MarksEntryScreen(Resource(sheet), MarksUi(1, 3), null, {}, { _, _ -> }, { _, _ -> }, {})
     }
     @Test fun leaveApprover() = shot("L40_leave_approver") {
         LeaveScreen(Resource(LeavePage((1..6).map { LeaveItem(it.toLong(), LeaveEmployee(it.toLong(), name(it)), "Casual leave", "2026-12-1$it", "2026-12-1$it", 1.0, reason = "Family work", status = if (it < 3) "pending" else "approved", decidedBy = "Ayesha Khan") }, 2, can = LeaveCan(approve = true))), store.taleemerp.core.designsystem.Told("Leave approved."), {}, {}, { _, _, _ -> }, {})

@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import java.io.File
+import kotlinx.coroutines.launch
 import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.core.data.DraftFile
 import store.taleemerp.core.designsystem.Button
@@ -54,36 +55,8 @@ import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TkIcons
-import store.taleemerp.core.network.HomeworkItem
 import store.taleemerp.core.network.Submission
 import store.taleemerp.core.util.HandInRules
-
-/* ------------------------------------------------------------ On the homework card */
-
-/** The family's hand-in on a homework card: status, what was sent, teacher's note, and the button. */
-@Composable
-fun SubmissionBlock(h: HomeworkItem, hasDraft: Boolean, onHandIn: () -> Unit, onOpen: (store.taleemerp.core.network.Attachment) -> Unit, waiting: Boolean = false) {
-    if (!h.takesHandIn) return
-    val s = h.submission
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        s?.feedback?.takeIf { it.isNotBlank() }?.let { FeedbackNote(it, returned = s.status == "returned") }
-        if (waiting) {
-            Text("Waiting for internet — it will be sent by itself", style = MaterialTheme.typography.labelSmall, color = LocalTaleemColors.current.warning)
-            return@Column
-        }
-        if (hasDraft && h.canHandIn) Text("Not sent yet — saved on this phone", style = MaterialTheme.typography.labelSmall, color = LocalTaleemColors.current.warning)
-        if (h.canHandIn) {
-            val label = when {
-                s?.status == "returned" -> "Send corrected work"
-                hasDraft -> "Finish and send"
-                s != null -> "Send again"
-                else -> "Hand in"
-            }
-            if (s == null || s.status == "returned" || hasDraft) Button(onClick = onHandIn) { Icon(TkIcons.Share, null, Modifier.size(18.dp)); Text("  $label") }
-            else SoftButton(onClick = onHandIn) { Text(label) }
-        }
-    }
-}
 
 fun submissionTone(status: String) = when (status) {
     "completed" -> Tone.Good
@@ -91,8 +64,9 @@ fun submissionTone(status: String) = when (status) {
     else -> Tone.Info
 }
 
+/** What the teacher wrote about the work. */
 @Composable
-private fun FeedbackNote(text: String, returned: Boolean) {
+internal fun FeedbackNote(text: String, returned: Boolean) {
     val c = LocalTaleemColors.current
     Surface(shape = MaterialTheme.shapes.small, color = c.tile, contentColor = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

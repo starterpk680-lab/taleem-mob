@@ -54,6 +54,9 @@ data class IssueUi(val book: LibraryBookRow, val query: String = "", val found: 
 @Immutable
 data class ReportUi(val res: Resource<ReportPage> = Resource(), val table: ReportTable? = null)
 
+/** The sheet with marks that were typed on this phone. */
+internal fun MarksSheet.with(edits: Map<Long, MarkEntry>): MarksSheet = copy(students = students.map { s -> edits[s.id]?.let { s.copy(marks = it.marks, isAbsent = it.absent) } ?: s })
+
 class SchoolViewModel(private val repo: SchoolRepository, private val saver: OfflineSaver? = null) : ViewModel() {
     val notice = MutableStateFlow<Told?>(null)
     private val jobs = mutableMapOf<String, Job>()
@@ -87,20 +90,23 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
         collect("marks", marksSheet, repo.marksSheet(exam, paper))
     }
 
+    /** The paper again from the school; what was typed and not saved stays. */
+    fun refreshPaper() { marks.value?.let { collect("marks", marksSheet, repo.marksSheet(it.exam, it.paper)) } }
+
     /** Typed text → mark (blank clears). Kept as typed until saved. */
     fun setMark(student: Long, text: String) {
-        val m = marks.value ?: return
+        val m = marks.value?.takeUnless { it.save.busy } ?: return
         val clean = text.replace(',', '.').filter { it.isDigit() || it == '.' }.take(6)
         marks.value = m.copy(edits = m.edits + (student to MarkEntry(clean.toDoubleOrNull(), false)), save = Saving())
     }
 
     fun setAbsent(student: Long, absent: Boolean) {
-        val m = marks.value ?: return
+        val m = marks.value?.takeUnless { it.save.busy } ?: return
         marks.value = m.copy(edits = m.edits + (student to MarkEntry(null, absent)), save = Saving())
     }
 
     fun saveMarks() {
-        val m = marks.value ?: return
+        val m = marks.value?.takeUnless { it.save.busy } ?: return
         val sheet = marksSheet.value.data ?: return
         if (m.edits.isEmpty()) return
         val over = m.edits.entries.firstOrNull { (it.value.marks ?: 0.0) > sheet.paper.totalMarks }
@@ -113,10 +119,17 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
         viewModelScope.launch {
             val req = repo.marksRequest(m.exam, m.paper, m.edits)
             val title = "Marks · ${listOfNotNull(sheet.paper.className, sheet.paper.subject).joinToString(" ")}"
-            when (val o = persist("marks", title, req, state.key) { repo.saveMarks(req, state.key) }) {
-                is SaveOutcome.Sent -> { marks.value = m.copy(edits = emptyMap(), save = Saving()); tell("Marks saved."); openPaper(m.exam, m.paper) }
-                SaveOutcome.Queued -> { marks.value = m.copy(edits = emptyMap(), save = Saving()); tell(OfflineSaver.QUEUED) }
-                is SaveOutcome.Failed -> marks.value = marks.value?.copy(save = state.copy(busy = false, error = o.error.message))
+            val o = persist("marks", title, req, state.key) { repo.saveMarks(req, state.key) }
+            // The answer may come after the teacher went back or opened another paper: that one stays as it is.
+            val here = marks.value?.takeIf { it.exam == m.exam && it.paper == m.paper }
+            when (o) {
+                is SaveOutcome.Sent -> { tell("Marks saved."); if (here != null) openPaper(m.exam, m.paper) else if (marks.value == null) loadExams() }
+                SaveOutcome.Queued -> {
+                    // They wait on the phone now; the screen goes on with them as if they were saved.
+                    if (here != null) { marksSheet.value = marksSheet.value.let { r -> r.copy(data = r.data?.with(m.edits)) }; marks.value = here.copy(edits = emptyMap(), save = Saving()) }
+                    tell(OfflineSaver.QUEUED)
+                }
+                is SaveOutcome.Failed -> if (here != null) marks.value = here.copy(save = state.copy(busy = false, error = o.error.message)) else tell("Marks were not saved: ${o.error.message}", ok = false)
             }
         }
     }
@@ -150,7 +163,7 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
     }
 
     fun savePeriod() {
-        val p = period.value ?: return
+        val p = period.value?.takeUnless { it.save.busy } ?: return
         val d = periodSheet.value.data ?: return
         val left = d.students.count { it.id !in p.marks }
         if (left > 0) { period.value = p.copy(save = p.save.copy(error = "Mark every student before saving ($left left).")); return }
@@ -159,10 +172,12 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
         viewModelScope.launch {
             val req = repo.periodRequest(p.section, p.period, p.date, p.marks)
             val title = "Period attendance · ${d.section.label} · ${d.period.name.orEmpty()}"
-            when (val o = persist("period", title, req, state.key) { repo.save(req, state.key) }) {
-                is SaveOutcome.Sent -> { period.value = null; tell((o.value as? store.taleemerp.core.network.SaveResult)?.message ?: "Attendance saved.") }
-                SaveOutcome.Queued -> { period.value = null; tell(OfflineSaver.QUEUED) }
-                is SaveOutcome.Failed -> period.value = period.value?.copy(save = state.copy(busy = false, error = o.error.message))
+            val o = persist("period", title, req, state.key) { repo.save(req, state.key) }
+            val here = period.value?.takeIf { it.section == p.section && it.period == p.period }
+            when (o) {
+                is SaveOutcome.Sent -> { if (here != null) period.value = null; tell((o.value as? store.taleemerp.core.network.SaveResult)?.message ?: "Attendance saved.") }
+                SaveOutcome.Queued -> { if (here != null) period.value = null; tell(OfflineSaver.QUEUED) }
+                is SaveOutcome.Failed -> if (here != null) period.value = here.copy(save = state.copy(busy = false, error = o.error.message)) else tell("Attendance was not saved: ${o.error.message}", ok = false)
             }
         }
     }

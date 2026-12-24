@@ -39,6 +39,7 @@ import store.taleemerp.app.ui.parent.HandInUi
 import store.taleemerp.app.ui.parent.HomeworkScreen
 import store.taleemerp.app.ui.parent.ParentHome
 import store.taleemerp.app.ui.parent.ResultsScreen
+import store.taleemerp.app.ui.parent.TimetableScreen
 import store.taleemerp.app.ui.login.LoginState
 import store.taleemerp.app.ui.school.FindSchoolContent
 import store.taleemerp.app.ui.school.FindSchoolState
@@ -158,6 +159,10 @@ class ScreenshotTest {
     )
     private val kids = listOf(Child(11, "Ahmed Raza", "AN-0012", "Class 5 – A"), Child(12, "Sara Raza", "AN-0031", "Class 2 – B"))
     private val header: @Composable () -> Unit = { ChildSwitcher(kids, 11) {} }
+    private val darkHeader: @Composable () -> Unit = { ChildSwitcher(kids, 11, onDark = true) {} }
+
+    /** 9:30 in the morning: the second lesson runs. */
+    private val halfPastNine = 9 * 60 + 30
 
 
     /** Who is signed in, as the app frame provides it (role, name, unread bell dot). */
@@ -171,7 +176,7 @@ class ScreenshotTest {
     @Composable
     private fun parentFrame(selected: String, body: @Composable () -> Unit) {
         val items = RoleNav.items("parent", false, parent.permissions, parent.school.modules)
-        ShellFrame(items, selected, {}, online = true, schoolName = parent.school.name, schoolLogo = null, badges = mapOf("notifications" to 2), userName = "Raza Ahmed", userRole = "Parent") { _, _ -> signedIn("Parent", "Raza Ahmed", body) }
+        ShellFrame(items, selected, {}, online = true, schoolName = parent.school.name, schoolLogo = null, badges = mapOf("notifications" to 2), userName = "Raza Ahmed", userRole = "Parent", edgeToEdge = { store.taleemerp.app.ui.home.drawsItsOwnTop(it, store.taleemerp.app.navigation.Layout.Parent) }) { _, _ -> signedIn("Parent", "Raza Ahmed", body) }
     }
 
     @Composable
@@ -193,25 +198,25 @@ class ScreenshotTest {
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun parentHome_tallPhone() = shot("03_parent_home_tall_phone") { parentFrame("home") { ParentHome(Resource(summary), false, {}, {}, {}, header) } }
+    fun parentHome_tallPhone() = shot("03_parent_home_tall_phone") { parentFrame("home") { ParentHome(Resource(summary), {}, {}, {}, darkHeader, halfPastNine) } }
 
     @Test @Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
-    fun parentHome_dark() = shot("04_parent_home_dark", dark = true) { parentFrame("home") { ParentHome(Resource(summary), false, {}, {}, {}, header) } }
+    fun parentHome_dark() = shot("04_parent_home_dark", dark = true) { parentFrame("home") { ParentHome(Resource(summary), {}, {}, {}, darkHeader, halfPastNine) } }
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
-    fun attendance_smallPhone() = shot("09_attendance_calendar") { parentFrame("attendance") { AttendanceScreen(Resource(attendance), "2026-12", {}, {}, header) } }
+    fun attendance_smallPhone() = shot("09_attendance_calendar") { parentFrame("attendance") { AttendanceScreen(Resource(attendance), "2026-12", {}, {}, darkHeader) } }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun results_tallPhone() = shot("10_results") { parentFrame("results") { ResultsScreen(Resource(listOf(result)), {}, header) } }
+    fun results_tallPhone() = shot("10_results") { parentFrame("results") { ResultsScreen(Resource(listOf(result, result.copy(examId = 2, exam = "Monthly test, September", date = "2026-09-28", percentage = 74.0))), {}, darkHeader, {}) } }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun fees_tallPhone() = shot("11_fees") { parentFrame("fees") { FeesScreen(Resource(fees), {}, header) } }
+    fun fees_tallPhone() = shot("11_fees") { parentFrame("fees") { FeesScreen(Resource(fees), {}, darkHeader, "Ahmed Raza") } }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun diary_offlineSaved() = shot("12_diary_offline") { parentFrame("diary") { DiaryScreen(Resource(diary, error = "No internet connection.", savedAt = System.currentTimeMillis() - 3_600_000, fromCache = true), true, {}, {}, {}, header) } }
 
     @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
-    fun parentHome_tablet() = shot("13_parent_home_tablet") { parentFrame("home") { ParentHome(Resource(summary), true, {}, {}, {}, header) } }
+    fun parentHome_tablet() = shot("13_parent_home_tablet") { parentFrame("home") { ParentHome(Resource(summary), {}, {}, {}, darkHeader, halfPastNine) } }
 
     @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
     fun ownerHome_smallPhone() = shot("05_owner_home_small_phone") { home(owner) }
@@ -331,7 +336,7 @@ class ScreenshotTest {
 
     @Composable
     private fun teacherFrame(selected: String, body: @Composable () -> Unit) =
-        ShellFrame(teacherItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Sana Malik", userRole = "Teacher", actions = RoleNav.quickActions("staff", false, teacherPermissions, teacherItems)) { _, _ -> signedIn("Teacher", "Sana Malik", body) }
+        ShellFrame(teacherItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Sana Malik", userRole = "Teacher", actions = RoleNav.quickActions("staff", false, teacherPermissions, teacherItems), edgeToEdge = { store.taleemerp.app.ui.home.drawsItsOwnTop(it, store.taleemerp.app.navigation.Layout.Teacher) }) { _, _ -> signedIn("Teacher", "Sana Malik", body) }
 
     /** A screen over the tabs. */
     @Composable
@@ -363,7 +368,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun teacher_home() = shot("20_teacher_home") {
-        teacherFrame("home") { store.taleemerp.app.ui.teacher.TeacherHomeScreen(Resource(tHome), "Sana Malik", null, {}, {}, {}, {}, {}, nowMinutes = 9 * 60 + 30) }
+        teacherFrame("home") { store.taleemerp.app.ui.teacher.TeacherHomeScreen(Resource(tHome), "Sana Malik", null, {}, {}, {}, {}, now = halfPastNine) }
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -423,7 +428,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w891dp-h411dp-night-xxhdpi")
     fun teacher_home_landscape_dark() = shot("23_teacher_home_landscape_dark", dark = true) {
-        teacherFrame("home") { store.taleemerp.app.ui.teacher.TeacherHomeScreen(Resource(tHome), "Sana Malik", store.taleemerp.core.designsystem.Told("Attendance saved: 25 present, 2 absent, 1 late."), {}, {}, {}, {}, {}, nowMinutes = 8 * 60 + 50) }
+        teacherFrame("home") { store.taleemerp.app.ui.teacher.TeacherHomeScreen(Resource(tHome), "Sana Malik", store.taleemerp.core.designsystem.Told("Attendance saved: 25 present, 2 absent, 1 late."), {}, {}, {}, {}, now = 8 * 60 + 50) }
     }
 
     private val tOptions = store.taleemerp.core.network.TeacherOptions(
@@ -463,7 +468,7 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun teacher_check() = shot("26_check_hand_ins") {
-        teacherFrame("homework") { Pushed { store.taleemerp.app.ui.teacher.CheckScreen(Resource(checkData), mapOf(2L to "late"), store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}) } }
+        teacherFrame("homework") { Pushed { store.taleemerp.app.ui.teacher.CheckScreen(Resource(checkData), mapOf(2L to "late"), store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, { _, _ -> }, {}, {}, {}, {}, {}) } }
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -474,13 +479,95 @@ class ScreenshotTest {
     /** Tablet: side rail, content kept at a readable width. */
     @Test @Config(qualifiers = "w1280dp-h800dp-xhdpi")
     fun teacher_check_tablet() = shot("28_check_tablet") {
-        teacherFrame("homework") { Pushed { store.taleemerp.app.ui.teacher.CheckScreen(Resource(checkData), emptyMap(), store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}, {}, {}) } }
+        teacherFrame("homework") { Pushed { store.taleemerp.app.ui.teacher.CheckScreen(Resource(checkData), emptyMap(), store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, { _, _ -> }, {}, {}, {}, {}, {}) } }
     }
 
     /** Parent home on a small phone with large text: stat cards stack instead of squeezing. */
     @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
     fun parent_home_smallPhone_largeText() = shot("29_parent_home_small_phone_text_150", fontScale = 1.5f) {
-        parentFrame("home") { ParentHome(Resource(summary), false, {}, {}, {}, header) }
+        parentFrame("home") { ParentHome(Resource(summary), {}, {}, {}, darkHeader, halfPastNine) }
+    }
+
+    /* Parents: small phones, dark, the largest text */
+
+    private val week = (1..5).flatMap { d ->
+        listOf(
+            Period(d, 1, "Period 1", "08:00–08:40", "English", "Hina Shah", "4"), Period(d, 2, "Period 2", "08:40–09:20", "Mathematics", "Imran Qureshi"), Period(d, 3, "Period 3", "09:20–10:00", "Urdu", "Sana Malik"),
+            Period(d, 4, "Period 4", "10:30–11:10", "General Science", "Muhammad Abdullah Siddiqui"), Period(d, 5, "Period 5", "11:10–11:50", "Islamiyat", "Sana Malik"),
+        )
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun parent_timetable() = shot("18b_timetable") { parentFrame("timetable") { TimetableScreen(Resource(week), {}, header, today = 3, now = halfPastNine) } }
+
+    @Test @Config(qualifiers = "w320dp-h1000dp-night-xhdpi")
+    fun parent_timetable_dark_largestText() = shot("18c_timetable_dark_text_200", dark = true, fontScale = 2f) { parentFrame("timetable") { TimetableScreen(Resource(week), {}, header, today = 3, now = halfPastNine) } }
+
+    @Test @Config(qualifiers = "w320dp-h1200dp-night-xhdpi")
+    fun parent_home_dark_largestText() = shot("29b_parent_home_dark_text_200", dark = true, fontScale = 2f) { parentFrame("home") { ParentHome(Resource(summary), {}, {}, {}, darkHeader, halfPastNine) } }
+
+    @Test @Config(qualifiers = "w320dp-h1000dp-night-xhdpi")
+    fun attendance_dark_largestText() = shot("09b_attendance_dark_text_200", dark = true, fontScale = 2f) { parentFrame("attendance") { AttendanceScreen(Resource(attendance), "2026-11", {}, {}, darkHeader) } }
+
+    @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
+    fun attendance_tablet() = shot("09c_attendance_tablet") { parentFrame("attendance") { AttendanceScreen(Resource(attendance), "2026-12", {}, {}, darkHeader) } }
+
+    @Test @Config(qualifiers = "w320dp-h1200dp-night-xhdpi")
+    fun results_dark_largestText() = shot("10b_results_dark_text_200", dark = true, fontScale = 2f) { parentFrame("results") { ResultsScreen(Resource(listOf(result.copy(remarks = "Good effort. Read Urdu at home daily."))), {}, darkHeader, {}) } }
+
+    @Test @Config(qualifiers = "w320dp-h1200dp-night-xhdpi")
+    fun fees_dark_largestText() = shot("11b_fees_dark_text_200", dark = true, fontScale = 2f) { parentFrame("fees") { FeesScreen(Resource(fees), {}, darkHeader, "Ahmed Raza") } }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun fees_paid() = shot("11c_fees_nothing_due") {
+        val paid = fees.copy(totals = FeeTotals(lastPaid = LastPaid("2026-12-08", 3750.0)), invoices = fees.invoices.map { it.copy(paid = it.total, balance = 0.0, status = "paid") })
+        parentFrame("fees") { FeesScreen(Resource(paid), {}, { }, "Ahmed Raza") }
+    }
+
+    @Test @Config(qualifiers = "w320dp-h1200dp-night-xhdpi")
+    fun homework_dark_largestText() = shot("14b_homework_dark_text_200", dark = true, fontScale = 2f) {
+        parentFrame("homework") { HomeworkScreen(Resource(handInItems), {}, {}, header, pending = setOf(21L), onHandIn = {}, waiting = setOf(23L)) }
+    }
+
+    /** Five children: a card that opens a list instead of pills. */
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun many_children() = shot("09d_five_children") {
+        val five = (1..5).map { Child(it.toLong(), "Child number $it", "AN-$it", "Class $it – A") }
+        parentFrame("attendance") { AttendanceScreen(Resource(attendance), "2026-12", {}, {}, { ChildSwitcher(five, 2, onDark = true) {} }) }
+    }
+
+    /* Teachers: the same */
+
+    @Test @Config(qualifiers = "w320dp-h1200dp-night-xhdpi")
+    fun teacher_home_dark_largestText() = shot("20b_teacher_home_dark_text_200", dark = true, fontScale = 2f) {
+        teacherFrame("home") { store.taleemerp.app.ui.teacher.TeacherHomeScreen(Resource(tHome), "Sana Malik", null, {}, {}, {}, {}, now = halfPastNine) }
+    }
+
+    private val inEveryLesson = tHome.copy(attendanceMode = "period", periods = tHome.periods.mapIndexed { i, p -> p.copy(periodId = i + 1L, taken = i == 1) } + store.taleemerp.core.network.TeacherPeriod("5", "10:30", "11:10", "Mathematics", "Class 4 A", 14, "9", 5))
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun my_classes() = shot("20c_my_classes_every_lesson") {
+        teacherFrame("classes") { store.taleemerp.app.ui.school.MyClassesScreen(Resource(inEveryLesson), null, {}, { _, _ -> }, now = halfPastNine) }
+    }
+
+    @Test @Config(qualifiers = "w320dp-h1200dp-night-xhdpi")
+    fun check_dark_largestText() = shot("26b_check_dark_text_200", dark = true, fontScale = 2f) {
+        teacherFrame("homework") { Pushed { store.taleemerp.app.ui.teacher.CheckScreen(Resource(checkData), mapOf(2L to "late"), store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, { _, _ -> }, {}, {}, {}, {}, {}) } }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun marks_entry() = shot("60b_marks_entry") {
+        teacherFrame("marks") { Pushed { store.taleemerp.app.ui.school.MarksEntryScreen(Resource(marksSheet), store.taleemerp.app.ui.school.MarksUi(1, 3, mapOf(13L to store.taleemerp.core.data.MarkEntry(30.0, false))), null, {}, { _, _ -> }, { _, _ -> }, {}) } }
+    }
+
+    @Test @Config(qualifiers = "w320dp-h1200dp-night-xhdpi")
+    fun marks_entry_dark_largestText() = shot("60c_marks_entry_dark_text_200", dark = true, fontScale = 2f) {
+        teacherFrame("marks") { Pushed { store.taleemerp.app.ui.school.MarksEntryScreen(Resource(marksSheet), store.taleemerp.app.ui.school.MarksUi(1, 3, mapOf(13L to store.taleemerp.core.data.MarkEntry(60.0, false)), store.taleemerp.app.ui.school.Saving(error = "Marks cannot be more than 50.")), null, {}, { _, _ -> }, { _, _ -> }, {}) } }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun marks_locked() = shot("60d_marks_locked") {
+        teacherFrame("marks") { Pushed { store.taleemerp.app.ui.school.MarksEntryScreen(Resource(marksSheet.copy(exam = store.taleemerp.core.network.MarksExam(1, "First term", published = true))), store.taleemerp.app.ui.school.MarksUi(1, 3), null, {}, { _, _ -> }, { _, _ -> }, {}) } }
     }
 
     /* Phase 7: owner / admin app */
@@ -597,7 +684,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
     fun student_home() = shot("36_student_home") {
         val items = RoleNav.items("student", false, listOf("portal.access"), listOf("homework", "exams", "communication"))
-        ShellFrame(items, "home", {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> signedIn("Student", "Ahmed Raza") { ParentHome(Resource(summary), false, {}, {}, {}, {}) } }
+        ShellFrame(items, "home", {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, edgeToEdge = { it == "home" }) { _, _ -> signedIn("Student", "Ahmed Raza") { ParentHome(Resource(summary), {}, {}, {}, {}) } }
     }
 
     private val waitingItems = listOf(
@@ -670,18 +757,19 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w320dp-h900dp-mdpi")
     fun marks_entry_small_large_text() = shot("60_marks_entry_small_text_130", fontScale = 1.3f) {
-        store.taleemerp.app.ui.school.MarksEntryScreen(Resource(marksSheet), store.taleemerp.app.ui.school.MarksUi(1, 3, mapOf(13L to store.taleemerp.core.data.MarkEntry(30.0, false))), null, {}, {}, { _, _ -> }, { _, _ -> }, {})
+        store.taleemerp.app.ui.school.MarksEntryScreen(Resource(marksSheet), store.taleemerp.app.ui.school.MarksUi(1, 3, mapOf(13L to store.taleemerp.core.data.MarkEntry(30.0, false))), null, {}, { _, _ -> }, { _, _ -> }, {})
     }
 
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
     fun marks_papers() = shot("61_marks_papers") {
-        store.taleemerp.app.ui.school.TeacherMarksScreen(Resource(store.taleemerp.core.network.TeacherExams(listOf(store.taleemerp.core.network.TeacherExam(1, "First term", from = "2026-12-01", to = "2026-12-08", papers = listOf(store.taleemerp.core.network.TeacherPaper(3, "Class 5", "English", "2026-12-02", 50.0, 18, 32), store.taleemerp.core.network.TeacherPaper(4, "Class 6", "English", "2026-12-03", 50.0, 0, 28)))))), null, {}, { _, _ -> })
+        store.taleemerp.app.ui.school.TeacherMarksScreen(Resource(store.taleemerp.core.network.TeacherExams(listOf(store.taleemerp.core.network.TeacherExam(1, "First term", from = "2026-12-01", to = "2026-12-08", papers = listOf(store.taleemerp.core.network.TeacherPaper(3, "Class 5", "English", "2026-12-02", 50.0, 18, 32), store.taleemerp.core.network.TeacherPaper(4, "Class 6", "English", "2026-12-03", 50.0, 28, 28), store.taleemerp.core.network.TeacherPaper(5, "Class 7", "English", "2026-12-04", 50.0, 0, 30))),
+            store.taleemerp.core.network.TeacherExam(2, "Monthly test, September", published = true, papers = listOf(store.taleemerp.core.network.TeacherPaper(6, "Class 5", "English", "2026-09-28", 25.0, 32, 32)))))), null, {}, { _, _ -> })
     }
 
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
     fun period_register() = shot("62_period_register") {
         val sheet = store.taleemerp.core.network.PeriodSheet("2026-12-10", store.taleemerp.core.network.IdLabel(1, "Class 5 A"), store.taleemerp.core.network.PeriodInfo(2, "Period 2", "08:40–09:20", "Maths"), listOf(store.taleemerp.core.network.PeriodStudent(11, "Ahmed Raza", 1, daily = "present"), store.taleemerp.core.network.PeriodStudent(12, "Bilal Khan", 2, daily = "absent"), store.taleemerp.core.network.PeriodStudent(13, "Sara Ali", 3)), canMark = true)
-        store.taleemerp.app.ui.school.PeriodRegisterScreen(Resource(sheet), store.taleemerp.app.ui.school.PeriodUi(1, 2, "2026-12-10", mapOf(11L to "present", 12L to "absent")), {}, {}, { _, _ -> }, {}, {})
+        store.taleemerp.app.ui.school.PeriodRegisterScreen(Resource(sheet), store.taleemerp.app.ui.school.PeriodUi(1, 2, "2026-12-10", mapOf(11L to "present", 12L to "absent")), {}, { _, _ -> }, {}, {})
     }
 
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")

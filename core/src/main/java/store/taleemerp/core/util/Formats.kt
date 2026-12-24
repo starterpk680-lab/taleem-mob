@@ -58,6 +58,9 @@ object Formats {
     /** Minutes since midnight in Pakistan time (e.g. 9:15 → 555). */
     fun minutesNow(): Int = Calendar.getInstance(tz).let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
 
+    /** The day of the week in Pakistan: 1 = Monday … 7 = Sunday, as the server counts. */
+    fun weekday(): Int = (Calendar.getInstance(tz).get(Calendar.DAY_OF_WEEK) + 5) % 7 + 1
+
     /** "09:15" or "9:15:00" → 555; null when it cannot be read. */
     fun minutesOf(hhmm: String?): Int? {
         val p = hhmm?.trim()?.split(':') ?: return null
@@ -104,6 +107,15 @@ object Formats {
     fun plain(text: String): String = text.replace('\u00A0', ' ')
 
     fun percent(p: Double?): String = p?.let { if (it % 1.0 == 0.0) "${it.toInt()}%" else "${"%.1f".format(Locale.ENGLISH, it)}%" } ?: "—"
+
+    /** 1 → "1st", 2 → "2nd", 11 → "11th", 23 → "23rd". */
+    fun nth(n: Int): String = n.toString() + when {
+        n % 100 in 11..13 -> "th"
+        n % 10 == 1 -> "st"
+        n % 10 == 2 -> "nd"
+        n % 10 == 3 -> "rd"
+        else -> "th"
+    }
 
     /** Calendar grid for a month: leading blanks (null) then day numbers; week starts Monday. */
     fun monthGrid(ym: String): List<Int?> {

@@ -1,38 +1,38 @@
 package store.taleemerp.app.ui.teacher
 
-import androidx.compose.runtime.Immutable
 import android.net.Uri
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.io.File
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import store.taleemerp.app.AttachmentOpener
 import store.taleemerp.app.TeacherFiles
+import store.taleemerp.app.ui.parent.Paging
+import store.taleemerp.app.ui.parent.plusNew
 import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.data.DiaryDraft
 import store.taleemerp.core.data.HomeworkDraft
 import store.taleemerp.core.data.OfflineSaver
 import store.taleemerp.core.data.OutboxRequest
-import store.taleemerp.core.data.SaveOutcome
-import store.taleemerp.core.designsystem.Told
-import store.taleemerp.core.network.SaveResult
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.data.SaveOutcome
 import store.taleemerp.core.data.SubmissionDrafts
 import store.taleemerp.core.data.TeacherRepository
+import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.CheckData
 import store.taleemerp.core.network.CheckStudent
 import store.taleemerp.core.network.RegisterSheet
+import store.taleemerp.core.network.SaveResult
 import store.taleemerp.core.network.TeacherDiary
 import store.taleemerp.core.network.TeacherHome
 import store.taleemerp.core.network.TeacherHomework
 import store.taleemerp.core.network.TeacherOptions
 import store.taleemerp.core.util.Formats
-import java.io.File
-import store.taleemerp.app.ui.parent.Paging
-import store.taleemerp.app.ui.parent.plusNew
 
 /** Something being saved: shows progress and errors; the key makes retries safe and changes when the content changes. */
 data class SaveState(val saving: Boolean = false, val error: String? = null, val key: String = SubmissionDrafts.newKey())
@@ -45,6 +45,9 @@ data class HomeworkEditor(val draft: HomeworkDraft, val files: List<ApiWriter.Up
 
 @Immutable
 data class ReviewUi(val student: CheckStudent, val feedback: String = "", val save: SaveState = SaveState())
+
+/** The list with the ticks that were set on this phone. */
+internal fun CheckData.with(ticks: Map<Long, String?>): CheckData = copy(students = students.map { s -> if (ticks.containsKey(s.id)) s.copy(status = ticks[s.id]) else s })
 
 class TeacherViewModel(
     private val repo: TeacherRepository,
@@ -350,6 +353,7 @@ class TeacherViewModel(
     }
 
     fun setCheck(student: Long, status: String?) {
+        if (checkSave.value.saving) return
         checkMarks.value = checkMarks.value + (student to status)
         checkSave.value = SaveState()
     }
@@ -357,17 +361,28 @@ class TeacherViewModel(
     fun saveChecks() {
         val id = checkFor.value ?: return
         if (checkMarks.value.isEmpty()) return
+        if (checkSave.value.saving) return
+        val sent = checkMarks.value
         val state = checkSave.value.copy(saving = true, error = null)
         checkSave.value = state
         viewModelScope.launch {
             val title = "Homework checks · ${check.value.data?.homework?.title?.take(40) ?: "homework"}"
-            when (val o = persist("checks", title, repo.checksRequest(id, checkMarks.value), state.key)) {
-                is SaveOutcome.Sent -> { checkSave.value = SaveState(); checkMarks.value = emptyMap(); tell(o.value.message); openCheck(id); loadHomework() }
-                SaveOutcome.Queued -> { checkSave.value = SaveState(); checkMarks.value = emptyMap(); tell(OfflineSaver.QUEUED) }
-                is SaveOutcome.Failed -> checkSave.value = state.copy(saving = false, error = o.error.message)
+            val o = persist("checks", title, repo.checksRequest(id, sent), state.key)
+            // The answer may come after the teacher went back or opened other homework: that stays as it is.
+            val here = checkFor.value == id
+            when (o) {
+                is SaveOutcome.Sent -> { if (here) openCheck(id); tell(o.value.message); loadHomework() }
+                SaveOutcome.Queued -> {
+                    if (here) { check.value = check.value.let { r -> r.copy(data = r.data?.with(sent)) }; checkSave.value = SaveState(); checkMarks.value = emptyMap() }
+                    tell(OfflineSaver.QUEUED)
+                }
+                is SaveOutcome.Failed -> if (here) checkSave.value = state.copy(saving = false, error = o.error.message) else tell("Homework marks were not saved: ${o.error.message}", ok = false)
             }
         }
     }
+
+    /** The open homework again from the school; ticks that are not saved yet stay. */
+    fun refreshCheck() { checkFor.value?.let { collect("check", check, repo.check(it)) } }
 
     fun openReview(s: CheckStudent?) {
         review.value = s?.let { ReviewUi(it) }
@@ -389,7 +404,7 @@ class TeacherViewModel(
         viewModelScope.launch {
             val title = (if (complete) "Checked: " else "Returned: ") + r.student.name
             when (val o = persist("review", title, repo.reviewRequest(sub.id, complete, r.feedback), state.key)) {
-                is SaveOutcome.Sent -> { review.value = null; tell(o.value.message); checkFor.value?.let(::openCheck); loadHomework(); loadHome() }
+                is SaveOutcome.Sent -> { review.value = null; tell(o.value.message); refreshCheck(); loadHomework(); loadHome() }
                 SaveOutcome.Queued -> { review.value = null; tell(OfflineSaver.QUEUED) }
                 is SaveOutcome.Failed -> review.value = review.value?.copy(save = state.copy(saving = false, error = o.error.message))
             }

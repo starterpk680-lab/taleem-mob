@@ -1,29 +1,24 @@
 package store.taleemerp.app.ui.admin
 
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import store.taleemerp.app.ui.home.CreamButton
+import store.taleemerp.app.ui.home.HeroCard
+import store.taleemerp.app.ui.home.HomeAction
+import store.taleemerp.app.ui.home.HomeActions
 import store.taleemerp.app.ui.home.HomeBar
 import store.taleemerp.app.ui.home.LocalOpenTools
 import store.taleemerp.app.ui.home.LocalUnreadNotifications
@@ -35,10 +30,8 @@ import store.taleemerp.app.ui.parent.part
 import store.taleemerp.app.ui.teacher.NoticeStrip
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Accent
-import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.CountCard
 import store.taleemerp.core.designsystem.DotFigures
-import store.taleemerp.core.designsystem.EvenRow
 import store.taleemerp.core.designsystem.GoldProgress
 import store.taleemerp.core.designsystem.HeroHeadline
 import store.taleemerp.core.designsystem.Lamp
@@ -46,7 +39,6 @@ import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.MoneyTotal
 import store.taleemerp.core.designsystem.Pill
 import store.taleemerp.core.designsystem.PillTone
-import store.taleemerp.core.designsystem.QuickTile
 import store.taleemerp.core.designsystem.ResponsiveGrid
 import store.taleemerp.core.designsystem.RowDivider
 import store.taleemerp.core.designsystem.SectionHeader
@@ -98,10 +90,7 @@ fun AdminHomeScreen(
 @Composable
 private fun LampCard(a: AttendanceToday?, canTake: Boolean, onTake: () -> Unit) {
     val large = LocalDensity.current.fontScale > 1.3f
-    Box(
-        Modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
-            .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.05f)))),
-    ) {
+    HeroCard {
         if (!large) Lamp(132.dp, Modifier.align(Alignment.BottomEnd))
         Column(Modifier.fillMaxWidth(if (large) 1f else 0.68f).heightIn(min = 144.dp).padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             HeroHeadline("Light a lamp of learning, ", "it lights others", ".")
@@ -110,18 +99,11 @@ private fun LampCard(a: AttendanceToday?, canTake: Boolean, onTake: () -> Unit) 
                     Text(if (a.taken >= a.sections) "All ${a.sections} registers are taken" else "${a.taken} of ${a.sections} registers taken", style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
                     GoldProgress(a.taken.toFloat() / a.sections)
                 }
-                if (canTake && a.taken < a.sections) {
-                    val c = LocalTaleemColors.current
-                    Button(onClick = onTake, colors = ButtonDefaults.buttonColors(containerColor = c.cream, contentColor = Tk.Ink), modifier = Modifier.heightIn(min = 44.dp)) {
-                        Text("Take attendance", Modifier.wholeWords(), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
-                    }
-                }
+                if (canTake && a.taken < a.sections) CreamButton("Take attendance", onTake)
             }
         }
     }
 }
-
-private class HomeAction(val icon: ImageVector, val label: String, val accent: Accent = Accent.Green, val open: () -> Unit)
 
 /** The things done most: only what this person may open. */
 @Composable
@@ -135,14 +117,7 @@ private fun QuickRow(d: AdminDashboard, onOpen: (String) -> Unit, openTools: (()
         if (size < 3 && d.can.staff) add(HomeAction(TkIcons.People, "Staff", Accent.Gold) { onOpen("staff") })
         openTools?.let { add(HomeAction(TkIcons.Grid, "More", Accent.Gold, it)) }
     }
-    // Four in a row; two when the phone's text is very large, so the names stay whole.
-    val perRow = if (LocalDensity.current.fontScale > 1.4f) 2 else 4
-    actions.take(4).chunked(perRow).forEach { row ->
-        EvenRow(spacing = 6.dp) {
-            row.forEach { QuickTile(it.icon, it.label, it.open, Modifier.weight(1f), it.accent) }
-            repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-        }
-    }
+    HomeActions(actions)
 }
 
 @Composable

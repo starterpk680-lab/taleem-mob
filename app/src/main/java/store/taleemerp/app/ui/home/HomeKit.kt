@@ -1,38 +1,44 @@
 package store.taleemerp.app.ui.home
 
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.background
-import androidx.compose.ui.platform.LocalDensity
-import store.taleemerp.core.util.Formats
-import store.taleemerp.core.designsystem.BarButton
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import store.taleemerp.core.designsystem.Accent
 import store.taleemerp.core.designsystem.Avatar
-import store.taleemerp.core.designsystem.DotBadge
+import store.taleemerp.core.designsystem.BarButton
+import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.EvenRow
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.QuickTile
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.wholeWords
+import store.taleemerp.core.util.Formats
 
 /** Unread notifications, provided by the app frame so every home header can show the bell dot. */
 val LocalUnreadNotifications = androidx.compose.runtime.compositionLocalOf { 0 }
@@ -49,29 +55,6 @@ fun canOpen(key: String): Boolean = LocalOpenable.current?.contains(key) ?: true
 
 /** The signed-in person's name (for greetings). */
 val LocalUserName = androidx.compose.runtime.compositionLocalOf<String?> { null }
-
-/** Greeting header: avatar (opens the profile), "Thu, 11 Dec · Teacher", "Good morning, Sana". */
-@Composable
-fun GreetingHeader(caption: String, title: String, avatarName: String?, unread: Boolean, onBell: (() -> Unit)?, modifier: Modifier = Modifier, onAvatar: (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (avatarName != null) Avatar(avatarName, 44.dp, if (onAvatar != null) Modifier.clip(CircleShape).clickable(onClickLabel = "Profile", role = Role.Button, onClick = onAvatar) else Modifier)
-        Column(Modifier.weight(1f)) {
-            Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (onBell != null) Bell(unread, onBell)
-    }
-}
-
-@Composable
-private fun Bell(unread: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.sizeIn(minWidth = 44.dp, minHeight = 44.dp).clip(CircleShape).clickable(onClick = onClick).semantics { contentDescription = if (unread) "Notifications, new" else "Notifications" },
-        contentAlignment = Alignment.Center,
-    ) {
-        DotBadge(unread) { Icon(TkIcons.Bell, null, Modifier.size(21.dp), tint = LocalTaleemColors.current.text2) }
-    }
-}
 
 /**
  * The bar at the top of a home with a dark header: photo (opens the profile), "Good morning · Thu, 24 Dec",
@@ -91,3 +74,33 @@ fun RowScope.HomeBar(name: String?, role: String?, date: String?, unread: Boolea
         if (unread) Box(Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 11.dp).size(9.dp).clip(CircleShape).background(Tk.Problem))
     }
 }
+
+/** One of the buttons under a home's header. */
+class HomeAction(val icon: ImageVector, val label: String, val accent: Accent = Accent.Green, val open: () -> Unit)
+
+/** The things done most, at most four beside each other; two when the phone's text is very large, so the names stay whole. */
+@Composable
+fun HomeActions(actions: List<HomeAction>) {
+    val perRow = if (LocalDensity.current.fontScale > 1.4f) 2 else 4
+    actions.take(4).chunked(perRow).forEach { row ->
+        EvenRow(spacing = 6.dp) {
+            row.forEach { QuickTile(it.icon, it.label, it.open, Modifier.weight(1f), it.accent) }
+            repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+/** The see-through card on a home's dark header: the lamp, the child, the lesson now. */
+@Composable
+fun HeroCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable BoxScope.() -> Unit) = Box(
+    modifier.padding(top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(24.dp))
+        .background(Brush.linearGradient(listOf(Color.White.copy(alpha = 0.13f), Color.White.copy(alpha = 0.05f))))
+        .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier),
+    content = content,
+)
+
+/** The light button on a dark header ("Take attendance"). */
+@Composable
+fun CreamButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) = Button(
+    onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = LocalTaleemColors.current.cream, contentColor = Tk.Ink), modifier = modifier.heightIn(min = 44.dp),
+) { Text(text, Modifier.wholeWords(), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center) }

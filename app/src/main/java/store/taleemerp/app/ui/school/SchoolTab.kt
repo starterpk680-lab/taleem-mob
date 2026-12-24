@@ -1,35 +1,44 @@
 package store.taleemerp.app.ui.school
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import store.taleemerp.app.ui.motion.OpenOver
 import store.taleemerp.app.ui.parent.ChildSwitcher
-import store.taleemerp.app.ui.parent.Chip
-import store.taleemerp.app.ui.parent.InfoCard
 import store.taleemerp.app.ui.parent.NothingHere
 import store.taleemerp.app.ui.parent.ParentViewModel
-import store.taleemerp.app.ui.parent.ScreenFrame
-import store.taleemerp.app.ui.parent.Tone
+import store.taleemerp.app.ui.parent.TitleFrame
+import store.taleemerp.app.ui.parent.part
+import store.taleemerp.app.ui.teacher.NoticeStrip
 import store.taleemerp.app.ui.teacher.TeacherViewModel
+import store.taleemerp.app.ui.teacher.lessonsOf
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.ConfirmBox
+import store.taleemerp.core.designsystem.SmallAction
 import store.taleemerp.core.designsystem.Tell
-import store.taleemerp.core.designsystem.LargeTitle
+import store.taleemerp.core.designsystem.Timeline
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.Told
+import store.taleemerp.core.designsystem.rememberMinuteOfDay
 import store.taleemerp.core.network.TeacherHome
+import store.taleemerp.core.network.TeacherPeriod
+import store.taleemerp.core.util.Formats
 
 /** Tabs handled here (all roles; each screen shows only what the server allows). */
 val SCHOOL_KEYS = setOf("marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports")
@@ -43,12 +52,16 @@ fun SchoolTab(vm: SchoolViewModel, key: String, family: Boolean, parentVm: Paren
             val ui by vm.marks.collectAsStateWithLifecycle()
             val ex by vm.exams.collectAsStateWithLifecycle()
             val sheet by vm.marksSheet.collectAsStateWithLifecycle()
-            OpenOver(ui, onBack = { vm.openPaper(null, null) }, Modifier.fillMaxSize(), name = "marks-entry", under = {
+            var leaving by rememberSaveable { mutableStateOf(false) }
+            // Forty typed marks must not be gone with one touch on Back.
+            val leave = { if (vm.marks.value.let { it == null || it.edits.isEmpty() || it.save.busy }) vm.openPaper(null, null) else leaving = true }
+            OpenOver(ui, onBack = leave, Modifier.fillMaxSize(), name = "marks-entry", under = {
                 LaunchedEffect(Unit) { vm.loadExams() }
                 TeacherMarksScreen(ex, notice, vm::loadExams, vm::openPaper)
             }) { m ->
-                MarksEntryScreen(sheet, m, notice, { vm.openPaper(null, null) }, { vm.openPaper(m.exam, m.paper) }, vm::setMark, vm::setAbsent, vm::saveMarks)
+                MarksEntryScreen(sheet, m, notice, { if (m.edits.isEmpty()) vm.openPaper(m.exam, m.paper) else vm.refreshPaper() }, vm::setMark, vm::setAbsent, vm::saveMarks)
             }
+            if (leaving) ConfirmBox("Leave without saving?", "The marks you typed are not saved yet.", "Leave", onConfirm = { leaving = false; vm.openPaper(null, null) }, onDismiss = { leaving = false })
         }
         "leave" -> {
             val res by vm.leave.collectAsStateWithLifecycle()
@@ -112,29 +125,45 @@ fun TeacherClassesTab(teacherVm: TeacherViewModel, vm: SchoolViewModel) {
     LaunchedEffect(Unit) { teacherVm.loadHome() }
     val sheet by vm.periodSheet.collectAsStateWithLifecycle()
     OpenOver(period, onBack = { vm.openPeriod(null, null) }, Modifier.fillMaxSize(), name = "period", under = { TodaysPeriods(teacherVm, vm, home, notice) }) { p ->
-        PeriodRegisterScreen(sheet, p, { vm.openPeriod(null, null) }, { vm.openPeriod(p.section, p.period) }, vm::markPeriod, vm::restPresent, vm::savePeriod)
+        PeriodRegisterScreen(sheet, p, { vm.openPeriod(p.section, p.period) }, vm::markPeriod, vm::restPresent, vm::savePeriod)
     }
 }
 
 @Composable
-private fun TodaysPeriods(teacherVm: TeacherViewModel, vm: SchoolViewModel, home: Resource<TeacherHome>, notice: Told?) {
-    val periodMode = home.data?.attendanceMode?.let { it != "daily" } == true
-    ScreenFrame(Resource(home.data?.periods, home.loading, home.error, home.savedAt, home.fromCache), teacherVm::loadHome, header = { store.taleemerp.app.ui.teacher.NoticeStrip(notice); LargeTitle("Today's periods") }, empty = { it.isEmpty() }, emptyContent = {
-        NothingHere(TkIcons.Clock, "No periods today", "Your timetable periods for today appear here.")
-    }) { periods ->
-        if (periodMode) Text("Tap a period to take its attendance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        periods.forEach { t ->
-            val tap = if (periodMode && t.sectionId != null && t.periodId != null) ({ vm.openPeriod(t.sectionId, t.periodId) }) else null
-            InfoCard(onClick = tap) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(listOfNotNull(t.starts, t.ends).joinToString("–").ifBlank { t.period.orEmpty() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.widthIn(min = 88.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(listOfNotNull(t.className, t.subject).joinToString(" · ").ifBlank { "Period" }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        t.room?.takeIf { it.isNotBlank() }?.let { Text("Room $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+private fun TodaysPeriods(teacherVm: TeacherViewModel, vm: SchoolViewModel, home: Resource<TeacherHome>, notice: Told?) = MyClassesScreen(home, notice, teacherVm::loadHome, vm::openPeriod)
+
+/** The teacher's lessons of today as a line. In a school that takes attendance in every lesson, a tap opens the register of that lesson. */
+@Composable
+fun MyClassesScreen(home: Resource<TeacherHome>, notice: Told?, onRefresh: () -> Unit, onTake: (section: Long, period: Long) -> Unit, now: Int? = null) {
+    TitleFrame(
+        "My classes", home, onRefresh, subtitle = home.data?.let { Formats.dayShort(it.date) },
+        header = if (notice != null) ({ NoticeStrip(notice) }) else null,
+        empty = { it.periods.isEmpty() },
+        emptyContent = { NothingHere(TkIcons.Clock, "No lessons today", "Your timetable for today appears here.") },
+    ) { h ->
+        val today = h.date == Formats.today()
+        val each = h.attendanceMode != "daily" && today
+        part("day") {
+            if (each) Text("Tap a lesson to take its attendance.", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val lessons = remember(h) {
+                fun open(p: TeacherPeriod): (() -> Unit)? { val s = p.sectionId; val x = p.periodId; return if (each && s != null && x != null) ({ onTake(s, x) }) else null }
+                lessonsOf(h.periods, onClick = ::open) { p ->
+                    val take = open(p)
+                    when {
+                        take == null -> null
+                        p.taken -> ({ Taken() })
+                        else -> ({ SmallAction("Take", take) })
                     }
-                    if (periodMode) Chip(if (t.taken) "Taken" else "Take", if (t.taken) Tone.Good else Tone.Warn)
                 }
             }
+            Timeline(lessons, now = if (today) now ?: rememberMinuteOfDay().value else -1)
         }
     }
+}
+
+/** On a row, and in white on the green card of the lesson now. */
+@Composable
+private fun Taken() = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    Icon(TkIcons.Tick, null, Modifier.size(16.dp))
+    Text("Taken", style = MaterialTheme.typography.labelMedium)
 }

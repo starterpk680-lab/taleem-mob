@@ -24,6 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -77,22 +78,37 @@ fun HeroButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier: 
     }
 }
 
-/** How much of something is done, as a ring on the dark header. It fills once, when the screen opens for the first time. */
+/** How much of something is done, as a ring; on the dark header unless [track] says otherwise. It fills once, when the screen opens for the first time. */
 @Composable
-fun Ring(fraction: Float, modifier: Modifier = Modifier, size: Dp = 104.dp, content: @Composable () -> Unit) {
+fun Ring(fraction: Float, modifier: Modifier = Modifier, size: Dp = 104.dp, color: Color = RingGreen, track: Color = Color.White.copy(alpha = 0.15f), thick: Dp = 13.dp, content: @Composable () -> Unit) {
     val entrance = LocalEntrance.current
     val fill = remember { Animatable(if (entrance?.counts() == true) 0f else fraction) }
     LaunchedEffect(fraction) { if (fill.value != fraction) fill.animateTo(fraction, Motion.count()) }
     Box(
         modifier.size(size).drawBehind {
-            val line = Stroke(13.dp.toPx(), cap = StrokeCap.Round)
+            val line = Stroke(thick.toPx(), cap = StrokeCap.Round)
             val edge = line.width / 2
             val inside = Size(this.size.width - line.width, this.size.height - line.width)
-            drawArc(Color.White.copy(alpha = 0.15f), 0f, 360f, false, Offset(edge, edge), inside, style = line)
-            if (fill.value > 0f) drawArc(RingGreen, -90f, 360f * fill.value, false, Offset(edge, edge), inside, style = line)
+            drawArc(track, 0f, 360f, false, Offset(edge, edge), inside, style = line)
+            if (fill.value > 0f) drawArc(color, -90f, 360f * fill.value, false, Offset(edge, edge), inside, style = line)
         },
         contentAlignment = Alignment.Center,
     ) { content() }
 }
 
 private val RingGreen = Color(0xFF22C58B)
+
+/** How much of something there is, as a bar on a light card ("84 of 100"). It stands still: a list may have many. */
+@Composable
+fun Meter(fraction: Float, modifier: Modifier = Modifier, color: Color = LocalTaleemColors.current.button) {
+    val track = LocalTaleemColors.current.track
+    Box(
+        modifier.fillMaxWidth().height(8.dp).drawBehind {
+            val r = CornerRadius(size.height / 2)
+            drawRoundRect(track, cornerRadius = r)
+            val w = size.width * fraction.coerceIn(0f, 1f)
+            // Never thinner than it is high, or the round ends would not fit.
+            if (w > 0f) drawRoundRect(color, size = Size(w.coerceAtLeast(size.height), size.height), cornerRadius = r)
+        },
+    )
+}

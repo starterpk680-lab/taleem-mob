@@ -1,6 +1,7 @@
 package store.taleemerp.core.designsystem
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,9 +17,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
@@ -31,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -38,7 +42,15 @@ import store.taleemerp.core.util.Formats
 
 /** One line of a school day. [starts] and [ends] are clock times as the server sends them ("08:40"). */
 @Immutable
-data class Lesson(val starts: String?, val ends: String?, val title: String, val text: String? = null, val isBreak: Boolean = false, val end: (@Composable () -> Unit)? = null)
+data class Lesson(val starts: String?, val ends: String?, val title: String, val text: String? = null, val isBreak: Boolean = false, val onClick: (() -> Unit)? = null, val end: (@Composable () -> Unit)? = null)
+
+/** The same day with a thin row where nothing is on the timetable for ten minutes or more. The school does not say why, so the row does not either. */
+fun withFreeTime(lessons: List<Lesson>, name: String = "No class"): List<Lesson> = lessons.flatMapIndexed { i, l ->
+    val before = lessons.getOrNull(i - 1)?.ends
+    val from = Formats.minutesOf(before)
+    val to = Formats.minutesOf(l.starts)
+    if (from != null && to != null && to - from >= 10) listOf(Lesson(before, l.starts, name, isBreak = true), l) else listOf(l)
+}
 
 enum class LessonState { Done, Now, Later }
 
@@ -115,10 +127,10 @@ private fun TimelineRow(l: Lesson, state: LessonState, now: Int, first: Boolean,
                     Modifier.heightIn(min = 38.dp).padding(vertical = 9.dp), style = MaterialTheme.typography.bodySmall, color = muted,
                 )
             }
-            current -> CurrentLesson(l, now, Modifier.weight(1f).padding(vertical = 8.dp))
+            current -> CompositionLocalProvider(LocalContentColor provides Color.White) { CurrentLesson(l, now, Modifier.weight(1f).padding(vertical = 8.dp)) }
             else -> Column(Modifier.weight(1f)) {
                 if (!first && !afterCard) RowDivider()
-                Row(Modifier.heightIn(min = 64.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.then(if (l.onClick != null) Modifier.clickable(role = Role.Button, onClick = l.onClick) else Modifier).heightIn(min = 64.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(l.title, style = MaterialTheme.typography.titleMedium, color = if (state == LessonState.Done) muted else MaterialTheme.colorScheme.onSurface)
                         l.text?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = muted) }
@@ -137,7 +149,7 @@ private fun CurrentLesson(l: Lesson, now: Int, modifier: Modifier) {
         modifier.clip(RoundedCornerShape(20.dp)).drawWithCache {
             val brush = cssGradient(size, 150f, Tk.HeroEnd, Tk.Green)
             onDrawBehind { drawRect(brush) }
-        }.padding(horizontal = 16.dp, vertical = 14.dp),
+        }.then(if (l.onClick != null) Modifier.clickable(role = Role.Button, onClick = l.onClick) else Modifier).padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {

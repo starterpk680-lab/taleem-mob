@@ -64,6 +64,9 @@ class ParentViewModel(
     val children: StateFlow<List<Child>> = session.me.map { me -> me?.children.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, session.me.value?.children.orEmpty())
 
+    /** The school has linked no child to this account. */
+    val noChild: StateFlow<Boolean> = session.me.map { it != null && it.children.isEmpty() }.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     private val activeKey = store.activeKeyFlow.stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     /** The chosen child (remembered per school account), defaulting to the first. */
