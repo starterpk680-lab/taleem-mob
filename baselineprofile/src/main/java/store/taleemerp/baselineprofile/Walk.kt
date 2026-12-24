@@ -25,7 +25,7 @@ class Walk {
 
     /** Signs in when the app asks for it. A phone that is signed in opens on Home. */
     fun signInIfAsked() {
-        if (device.wait(Until.hasObject(By.text("Log in")), 4_000)) signIn()
+        if (device.wait(Until.hasObject(By.text("Welcome back")), 4_000)) signIn()
     }
 
     /** The finger that receives the money: from the thumb to the end, without haste. */
@@ -37,9 +37,11 @@ class Walk {
     }
 
     fun signIn() {
-        val fields = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), 5_000)
-        fields[0].text = "3001234567"
-        fields[1].text = "made-up-password"
+        fun fields() = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), 5_000)
+        fields().first().text = "3001234567"
+        // With large text the rest of the form is further down.
+        if (!device.hasObject(By.text("Log in"))) scrollDownTo("Log in")
+        fields().last().text = "made-up-password"
         picture("sign-in")
         tap { see("Log in", null) }
         device.wait(Until.gone(By.text("Log in")), 15_000)
@@ -106,7 +108,9 @@ class Walk {
     /** The test tool remembers what was on the screen; without this it "sees" rows that have scrolled away. */
     fun forgetOldScreen() {
         device.waitForIdle()
-        if (Build.VERSION.SDK_INT >= 34) InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache()
+        val tool = InstrumentationRegistry.getInstrumentation().uiAutomation
+        // Before Android 14 the memory is emptied by setting the tool up again as it is.
+        if (Build.VERSION.SDK_INT >= 34) tool.clearCache() else tool.serviceInfo = tool.serviceInfo
     }
 
     fun swipe(from: Double, to: Double) {

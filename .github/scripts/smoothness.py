@@ -19,11 +19,12 @@ for path in sorted(glob.glob(sys.argv[1] + '/**/*benchmarkData.json', recursive=
             rows.append((name, state, f"first picture after {m['median']:.0f} ms (slowest {m['maximum']:.0f} ms)"))
             continue
         sampled = b['sampledMetrics']
-        cpu = sorted(x for run in sampled['frameDurationCpuMs']['runs'] for x in run)
-        over = [x for run in sampled.get('frameOverrunMs', {}).get('runs', []) for x in run]
-        text = f"{len(cpu)} pictures; work for one: usual {part(cpu, .5):.1f} ms, 95% under {part(cpu, .95):.1f} ms, slowest {cpu[-1]:.0f} ms; frozen over 700 ms: {sum(x > 700 for x in cpu)}"
+        def all_of(metric): return sorted(x for run in sampled.get(metric, {}).get('runs', []) for x in run)
+        own, cpu, over = all_of('ownWorkMs'), all_of('frameDurationCpuMs'), all_of('frameOverrunMs')
+        text = f"{len(cpu)} pictures"
+        if own: text += f"; the app's own work for one: usual {part(own, .5):.1f} ms, 95% under {part(own, .95):.1f} ms, slowest {own[-1]:.0f} ms, under 16.7 ms: {100 * sum(x <= 16.7 for x in own) / len(own):.1f}%, under 8.3 ms: {100 * sum(x <= 8.3 for x in own) / len(own):.1f}%"
+        text += f"; with painting: usual {part(cpu, .5):.1f} ms, 95% under {part(cpu, .95):.1f} ms, over 700 ms: {sum(x > 700 for x in cpu)}"
         if over: text += f"; in time {100 * sum(x <= 0 for x in over) / len(over):.1f}%"
-        text += f"; work under 16.7 ms: {100 * sum(x <= 16.7 for x in cpu) / len(cpu):.1f}%"
         rows.append((name, state, text))
 print('| What | State | Result |\n|---|---|---|')
 for name, state, text in sorted(rows, key=lambda r: (list(NAMES).index(r[0]) if r[0] in NAMES else 9, r[1])):

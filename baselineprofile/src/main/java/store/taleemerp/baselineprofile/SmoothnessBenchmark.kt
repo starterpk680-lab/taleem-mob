@@ -3,11 +3,14 @@ package store.taleemerp.baselineprofile
 import android.graphics.Point
 import androidx.benchmark.macro.BaselineProfileMode
 import androidx.benchmark.macro.CompilationMode
+import androidx.benchmark.macro.ExperimentalMetricApi
 import androidx.benchmark.macro.FrameTimingMetric
 import androidx.benchmark.macro.MacrobenchmarkScope
 import androidx.benchmark.macro.StartupMode
 import androidx.benchmark.macro.StartupTimingMetric
+import androidx.benchmark.macro.TraceMetric
 import androidx.benchmark.macro.junit4.MacrobenchmarkRule
+import androidx.benchmark.traceprocessor.TraceProcessor
 import androidx.test.uiautomator.By
 import org.junit.After
 import org.junit.Before
@@ -22,8 +25,9 @@ import org.junit.runners.Parameterized
  * first night (Android has prepared what the Baseline Profile lists).
  *
  * Run it on a real phone for numbers that count: docs/SMOOTHNESS.md. An emulator draws without a
- * graphics chip, so its numbers only show what got better or worse.
+ * graphics chip, so there only [OwnWork] says something: what the app itself has to do for a picture.
  */
+@OptIn(ExperimentalMetricApi::class)
 @RunWith(Parameterized::class)
 class SmoothnessBenchmark(private val state: String) {
     @get:Rule
@@ -58,7 +62,7 @@ class SmoothnessBenchmark(private val state: String) {
     @Test
     fun tabs() {
         var places = emptyList<Point>()
-        rule.measureRepeated(APP, listOf(FrameTimingMetric()), mode, iterations = 6, setupBlock = {
+        rule.measureRepeated(APP, listOf(FrameTimingMetric(), OwnWork()), mode, iterations = 6, setupBlock = {
             openOnHome()
             places = listOf("Students", "Attendance", "Fees", "Home").map { name -> device.findObjects(By.text(name)).maxBy { it.visibleBounds.bottom }.visibleCenter }
         }) {
@@ -68,7 +72,7 @@ class SmoothnessBenchmark(private val state: String) {
     }
 
     @Test
-    fun scrollStudents() = rule.measureRepeated(APP, listOf(FrameTimingMetric()), mode, iterations = 6, setupBlock = {
+    fun scrollStudents() = rule.measureRepeated(APP, listOf(FrameTimingMetric(), OwnWork()), mode, iterations = 6, setupBlock = {
         openOnHome()
         walk.tab("Students")
         walk.see("Student 1", null)
@@ -81,7 +85,7 @@ class SmoothnessBenchmark(private val state: String) {
     @Test
     fun openStudent() {
         var row = Point()
-        rule.measureRepeated(APP, listOf(FrameTimingMetric()), mode, iterations = 6, setupBlock = {
+        rule.measureRepeated(APP, listOf(FrameTimingMetric(), OwnWork()), mode, iterations = 6, setupBlock = {
             openOnHome()
             walk.tab("Students")
             row = walk.see("Student 2", null).visibleCenter
@@ -102,6 +106,26 @@ class SmoothnessBenchmark(private val state: String) {
         val x = device.displayWidth / 2
         device.swipe(x, (h * from).toInt(), x, (h * to).toInt(), 8)
         Thread.sleep(500)
+    }
+
+    /**
+     * How long the app's main thread works for each picture (building, measuring and recording it),
+     * without the painting itself. It has to stay well under the time between two pictures.
+     */
+    private class OwnWork : TraceMetric() {
+        override fun getMeasurements(captureInfo: CaptureInfo, traceSession: TraceProcessor.Session): List<Measurement> {
+            val rows = traceSession.query(
+                """
+                select slice.dur as dur from slice
+                join thread_track on slice.track_id = thread_track.id
+                join thread using (utid) join process using (upid)
+                where process.name = '${captureInfo.targetPackageName}' and thread.tid = process.pid
+                  and slice.name like 'Choreographer#doFrame%' and slice.dur > 0
+                """.trimIndent(),
+            )
+            val all = rows.map { it.long("dur") / 1e6 }.toList()
+            return if (all.isEmpty()) emptyList() else listOf(Measurement("ownWorkMs", all))
+        }
     }
 
     companion object {
