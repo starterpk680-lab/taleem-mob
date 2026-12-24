@@ -59,6 +59,7 @@ import store.taleemerp.app.ui.motion.TabPages
 import store.taleemerp.app.ui.parent.TitleFrame
 import store.taleemerp.app.ui.parent.parts
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.PageBar
 import store.taleemerp.core.designsystem.TaleemTheme
 import store.taleemerp.core.designsystem.ThemeMode
 import store.taleemerp.core.network.CollectedReceipt
@@ -219,7 +220,7 @@ class MotionTest {
     @Test
     fun the_plus_opens_things_to_do_and_all_tools() {
         show {
-            ShellFrame(items.map { it.copy(group = "School") }, selected, { selected = it }, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", actions = listOf(QuickAction("receipts", "See receipts"))) { key, _ -> Text("Page $key") }
+            ShellFrame(items.map { it.copy(group = "School") }, selected, { selected = it }, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", actions = listOf(QuickAction("receipts", "See receipts"))) { key, _ -> PageBar("Page $key") }
         }
         assertEquals(0, shown("More"))
         assertEquals("a tab has no way back", 0, compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().size)
