@@ -233,6 +233,7 @@ fun Walk.office() {
     picture("chat-older")
     tap { see("Message", null, description = true) }
     device.waitForIdle()
+    Thread.sleep(1_000) // the keyboard rises; letters typed before that are lost
     device.executeShellCommand("input text Thank%syou")
     see("Thank you", "chat-keyboard")
     tap { see("Send", null, description = true) }
