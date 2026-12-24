@@ -10,14 +10,17 @@ ADB=$SDK/platform-tools/adb
 PACKAGE="system-images;android-$API;$IMAGE;x86_64"
 KEEP=/sdcard/Android/media/store.taleemerp.baselineprofile/results
 mkdir -p out
+# The tool that makes the phone and the one that starts it must look in the same folder.
+export ANDROID_AVD_HOME=$HOME/.android/avd
+mkdir -p "$ANDROID_AVD_HOME"
 
 (yes || true) | "$TOOLS/sdkmanager" --install emulator platform-tools "$PACKAGE" > /dev/null || exit 1
 echo no | "$TOOLS/avdmanager" create avd --name phone --package "$PACKAGE" --device pixel_6 --force || exit 1
-INI=$(find "$HOME" -path '*phone.avd/config.ini' 2>/dev/null | head -1)
+INI=$ANDROID_AVD_HOME/phone.avd/config.ini
 printf 'hw.ramSize=3072\nhw.cpu.ncore=3\nhw.keyboard=yes\n' >> "$INI"
 "$SDK/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > out/emulator.txt 2>&1 &
 
-"$ADB" wait-for-device
+timeout 180 "$ADB" wait-for-device || { echo "The phone did not start"; tail -20 out/emulator.txt; exit 1; }
 for i in $(seq 1 120); do [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break; sleep 3; done
 [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ] || { echo "The phone did not start"; tail -20 out/emulator.txt; exit 1; }
 sleep 20
