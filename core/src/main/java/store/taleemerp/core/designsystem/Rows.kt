@@ -135,6 +135,10 @@ private fun TitleAndEnd(modifier: Modifier, title: @Composable () -> Unit, end: 
     }
 }
 
+/** Which side the lines at the end of a row stand on. With large text they stand below the title, so on its side. */
+@Composable
+fun rowEnd(): Alignment.Horizontal = if (LocalDensity.current.fontScale > 1.3f) Alignment.Start else Alignment.End
+
 /** The time and a mark under it at the end of a row; with large text, where the end stands below the title, beside each other. */
 @Composable
 fun TimeAndMark(time: @Composable () -> Unit, mark: (@Composable () -> Unit)?) {

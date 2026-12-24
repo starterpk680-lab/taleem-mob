@@ -1,7 +1,8 @@
 #!/bin/bash
 # phone.sh <android api> <image> <test classes> [settings…] — starts an emulator of that Android
 # version, installs the app and its tests (built before with -Pshrunk), runs them and collects what
-# they left in out/. Settings: small (320 x 640 dp), dark, large (text 200%).
+# they left in out/. Settings: small (320 x 640 dp), dark, large (the phone's text at 200%),
+# largest (the same, and "Largest" is chosen when the app asks; without it "Fits the screen").
 set -uo pipefail
 API=$1 IMAGE=$2 TESTS=$3; shift 3
 SDK=${ANDROID_HOME:?}
@@ -26,10 +27,12 @@ for i in $(seq 1 120); do [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/nu
 sleep 20
 "$ADB" shell input keyevent 82
 "$ADB" shell settings put secure show_ime_with_hard_keyboard 1
+TEXT=Fit
 for s in "$@"; do case $s in
   small) "$ADB" shell wm size 640x1280; "$ADB" shell wm density 320 ;;
   dark) "$ADB" shell cmd uimode night yes ;;
   large) "$ADB" shell settings put system font_scale 2.0 ;;
+  largest) "$ADB" shell settings put system font_scale 2.0; TEXT=Largest ;;
 esac; done
 sleep 5
 
@@ -38,7 +41,7 @@ sleep 5
 "$ADB" shell mkdir -p $KEEP
 "$ADB" logcat -c || true
 "$ADB" shell am instrument -w \
-  -e class "$TESTS" -e additionalTestOutputDir $KEEP \
+  -e class "$TESTS" -e text $TEXT -e additionalTestOutputDir $KEEP \
   -e androidx.benchmark.suppressErrors EMULATOR,LOW-BATTERY,UNLOCKED,NOT-SELF-INSTRUMENTING \
   store.taleemerp.baselineprofile/androidx.test.runner.AndroidJUnitRunner | tee out/run.txt
 "$ADB" pull $KEEP/. out/ > /dev/null 2>&1

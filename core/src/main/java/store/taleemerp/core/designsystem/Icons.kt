@@ -72,6 +72,7 @@ object TkIcons {
     val Tick: ImageVector by icon("Tick", "M5 13l4 4L19 7")
     val Moon: ImageVector by icon("Moon", "M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z", "M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z")
     val Lock: ImageVector by icon("Lock", "M8 11h8a3 3 0 0 1 3 3v3a3 3 0 0 1 -3 3h-8a3 3 0 0 1 -3 -3v-3a3 3 0 0 1 3 -3zM8 11V8a4 4 0 0 1 8 0v3", "M8 11h8a3 3 0 0 1 3 3v3a3 3 0 0 1 -3 3h-8a3 3 0 0 1 -3 -3v-3a3 3 0 0 1 3 -3z")
+    val Letters: ImageVector by icon("Letters", "M3 19L8.5 5l5.5 14M5 14.5h7M16 16.2a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0zM21.2 13.4v5.6", "M8.5 5l5.5 14H3z")
     val LogOut: ImageVector by icon("LogOut", "M14 4h5v16h-5M10 8l-4 4 4 4M6 12h9", mirror = true)
     val Backspace: ImageVector by icon("Backspace", "M9 5h11v14H9l-6 -7zM12 9.5l5 5M17 9.5l-5 5")
     val Swap: ImageVector by icon("Swap", "M4 9h14l-4 -4M20 15H6l4 4")

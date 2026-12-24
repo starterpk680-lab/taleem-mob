@@ -53,7 +53,8 @@ One style: 1.8 dp rounded lines with one filled part. Two ways to draw them:
 - **Inter** 400, 500, 600, 700. **Instrument Serif Italic** only for the accent words of the home banner.
 - Large title 34 bold · section title 18 bold · row title 15.5 semibold · body 15 · small text 13.5 · tab label 11.5 · buttons 16 semibold · typed text 16.
 - Headings have −0.024 em letter spacing. All text uses tabular numbers, so money, marks and times line up.
-- Large titles grow only up to 120% with very large phone text (`titleScaled`), so a word never breaks in two. Everything else grows as the person asked.
+- Large titles grow only up to 120% with very large phone text (`titleScaled`), so a word never breaks in two.
+- **The text fits the screen by itself** (`look/TextSize`). On a phone narrower than 360 dp the letters are up to 10% smaller, so a page looks the same there. The phone's own text setting counts up to 115%. Who needs more chooses **Large** (130%) or **Largest** (160 to 200%, as the phone says) in Profile → Text size. A phone set to 130% or more is asked once, at the first start. `MainActivity.attachBaseContext` sets the size, so sheets and boxes have it too; screens read `LocalDensity.current.fontScale` as always.
 - Labels in narrow tiles use `Modifier.wholeWords()`: a word that is too wide is drawn a little smaller instead of being broken in two.
 - **Money never wraps and is never cut.** `Formats.money` puts a space that never breaks after "Rs", and an amount on its own is drawn with `MoneyText`: when the box is too narrow, the whole amount becomes a little smaller. A sentence with an amount in it uses `Modifier.wholeWords()`. Text that leaves the app (WhatsApp) goes through `Formats.plain`. Every screenshot test checks this (`assertAmountsWhole`), and `MoneyTest` checks five widths and four text sizes.
 - **Space for the phone's own buttons, the camera hole and the keyboard is left once.** `ShellFrame` tells the screen inside it what the tab bar already covers (`consumeWindowInsets`), so `StickyBar`, `imePadding` and `navigationBarsPadding` work the same inside and outside the shell. A bar at the bottom adds no padding of its own around its button. `ScreenEdgesTest` checks three buttons, gestures, the keyboard, a phone turned sideways and a tablet.
@@ -157,7 +158,7 @@ Before Android 9 a sheet is our own `PlainSheet` (in `ui/motion/Sheet.kt`): the 
 
 ## Large text
 
-With 200% text on a phone of 320 dp no word may be broken in two. Two things on one line go in `BothEnds`, which puts them under each other when they do not fit; a word that is still too wide gets smaller with `wholeWords()`. Every picture test checks this (`assertAmountsWhole`).
+With 200% text (**Largest** on a phone set to 200%) on a phone of 320 dp no word may be broken in two. Two things on one line go in `BothEnds`, which puts them under each other when they do not fit; a word that is still too wide gets smaller with `wholeWords()`. Every picture test checks this (`assertAmountsWhole`).
 
 ## Honesty
 

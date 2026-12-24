@@ -314,6 +314,7 @@ fun Walk.office() {
     tap { see("Dark", null) }
     picture("profile-dark")
     tap { see("Light", null) }
+    textSizes()
     scrollDownTo("Change password")
     tap { see("Change password", null) }
     see("Save password", "password")
@@ -327,6 +328,23 @@ fun Walk.office() {
     device.pressBack()
     tab("Home")
     see("Your school's plan", null)
+}
+
+/** Another text size is there at once, on the same page, and goes back the same way. */
+private fun Walk.textSizes() {
+    fun choose(size: String, shot: String?) {
+        scrollDownTo("Text size")
+        tap { see("Text size", null) }
+        tap { see(size, shot) }
+        standStill()
+    }
+    val before = see("Change password", null).visibleBounds.height()
+    choose("Largest", "text-size")
+    scrollDownTo("Change password")
+    val after = see("Change password", "profile-largest").visibleBounds.height()
+    check(after > before * 1.2) { "The text did not grow: $before, $after" }
+    scrollUpTo("Text size")
+    choose("Fits the screen", null)
 }
 
 /** Starts the check at the bottom of the profile, uses the app, and reads the result. */

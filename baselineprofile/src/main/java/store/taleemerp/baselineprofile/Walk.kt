@@ -25,6 +25,13 @@ class Walk {
 
     /** Signs in when the app asks for it. A phone that is signed in opens on Home. */
     fun signInIfAsked() {
+        // A phone set to large text: the app asks once how large it shall write.
+        if (InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.fontScale >= 1.3f && device.wait(Until.hasObject(By.text("Which size can you read easily?")), 8_000)) {
+            standStill()
+            val size = InstrumentationRegistry.getArguments().getString("text") ?: "Fit"
+            tap { see(if (size == "Largest") "Largest" else "Fits the screen", "text-size-asked") }
+            standStill()
+        }
         if (device.wait(Until.hasObject(By.text("Welcome back")), 4_000)) signIn()
     }
 

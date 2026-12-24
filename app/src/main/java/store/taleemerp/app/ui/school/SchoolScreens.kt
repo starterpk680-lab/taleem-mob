@@ -73,6 +73,7 @@ import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TextScaleAtMost
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.Told
+import store.taleemerp.core.designsystem.rowEnd
 import store.taleemerp.core.network.AdminExamRow
 import store.taleemerp.core.network.AdminExamsPage
 import store.taleemerp.core.network.Borrower
@@ -172,7 +173,7 @@ fun ChildLibraryScreen(res: Resource<ChildLibrary>, header: @Composable () -> Un
                 b.title.orEmpty(), text = b.author, picture = { IconTile(TkIcons.Book, accent = if (b.overdue) Accent.Red else Accent.Green) },
                 under = { Text("Return by ${Formats.date(b.dueOn)}", style = MaterialTheme.typography.bodyMedium, color = if (b.overdue) LocalTaleemColors.current.danger else MaterialTheme.colorScheme.onSurface) },
             ) {
-                Column(horizontalAlignment = Alignment.End) {
+                Column(horizontalAlignment = rowEnd()) {
                     if (b.overdue) Pill("Overdue", PillTone.Bad)
                     if (b.fine > 0) MoneyText("Fine ${Formats.money(b.fine)}", style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.danger)
                 }
