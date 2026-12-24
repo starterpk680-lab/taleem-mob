@@ -64,7 +64,7 @@ class DesignTokensTest {
     private val icons = TkIcons::class.java.methods.filter { it.returnType == ImageVector::class.java && it.parameterCount == 0 }.associate { it.name.removePrefix("get") to it.invoke(TkIcons) as ImageVector }
 
     @Test fun every_icon_can_be_drawn_in_one_and_two_colours() {
-        assertEquals(65, icons.size)
+        assertEquals(66, icons.size)
         icons.forEach { (name, icon) ->
             assertEquals(name, icon.name)
             assertTrue(name, icon.root.size in 1..2)

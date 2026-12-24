@@ -57,6 +57,7 @@ class TextSizeTest {
         assertEquals("tablet", 1f, textScale(TextSize.Fit, 1f, 800), 0.001f)
         assertEquals("small phone", 0.9f, textScale(TextSize.Fit, 1f, 320), 0.001f)
         assertEquals("a phone set to 200%", 1.15f, textScale(TextSize.Fit, 2f, 360), 0.001f)
+        assertEquals("a small phone set to 200%", 0.95f, textScale(TextSize.Fit, 2f, 320), 0.001f)
         assertEquals("never too small to read", 0.85f, textScale(TextSize.Fit, 0.7f, 280), 0.001f)
         assertEquals("width not known", 1f, textScale(TextSize.Fit, 1f, 0), 0.001f)
     }
