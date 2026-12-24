@@ -41,12 +41,12 @@ class HomeViewModel(
     val accounts: StateFlow<Pair<List<Account>, String?>> = combine(store.accounts, store.activeKeyFlow) { a, k -> a to k }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList<Account>() to null)
 
+    /** True while the school is preparing a signed-in website link. */
+    val openingWebsite = MutableStateFlow(false)
+
     init {
         refresh()
     }
-
-    /** True while the school is preparing a signed-in website link. */
-    val openingWebsite = MutableStateFlow(false)
 
     /**
      * Opens a website page already signed in: the school gives a one-time link that works

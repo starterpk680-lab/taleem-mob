@@ -148,12 +148,6 @@ class ParentViewModel(
         load("attendance", force = true)
     }
 
-    init {
-        viewModelScope.launch { childId.collect { refreshPending() } }
-        // Another child chosen: start the attendance calendar at this month again.
-        viewModelScope.launch { childId.collect { month.value = Formats.thisMonth() } }
-    }
-
     /* ------------------------------------------------------------ Hand-in */
 
     /** The hand-in sheet that is open (null when closed). */
@@ -315,6 +309,13 @@ class ParentViewModel(
 
     fun open(a: Attachment) {
         viewModelScope.launch { opener.open(a).onFailure { openError.value = it.message } }
+    }
+
+    // Last in the class: this starts at once, and may use everything above (StartOrderTest).
+    init {
+        viewModelScope.launch { childId.collect { refreshPending() } }
+        // Another child chosen: start the attendance calendar at this month again.
+        viewModelScope.launch { childId.collect { month.value = Formats.thisMonth() } }
     }
 }
 
