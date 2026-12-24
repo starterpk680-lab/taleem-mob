@@ -194,7 +194,8 @@ class BaselineProfileGenerator {
             see(shown, shot)
             inside()
             device.pressBack()
-            see("All tools", null)
+            Thread.sleep(700) // the page slides away; the menu stands where it was left
+            see(name, null)
         }
         open("Reports", "Class averages", "reports") {
             scrollDownTo("Fee defaulters")
@@ -380,14 +381,16 @@ class BaselineProfileGenerator {
 
     /** Waits for a text on the screen; stops with a picture of the screen when it does not come. */
     private fun MacrobenchmarkScope.see(text: String, shot: String?, contains: Boolean = false, description: Boolean = false): UiObject2 {
-        forgetOldScreen()
-        val found = device.wait(Until.findObject(if (description) By.desc(text) else if (contains) By.textContains(text) else By.text(text)), 15_000)
+        val what = if (description) By.desc(text) else if (contains) By.textContains(text) else By.text(text)
+        // Asked anew every few seconds: the test tool can hold on to a screen that was still moving.
+        var found: UiObject2? = null
+        repeat(6) { if (found == null) { forgetOldScreen(); found = device.wait(Until.findObject(what), 2_500) } }
         if (found == null) {
             picture("missing-$text")
             error("\"$text\" did not appear")
         }
         shot?.let { picture(it) }
-        return found
+        return found!!
     }
 
     /** Finds and taps; looks again when the screen was drawn anew between the two (the test tool then loses its find). */
