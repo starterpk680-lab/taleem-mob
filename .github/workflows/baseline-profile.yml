@@ -46,8 +46,8 @@ jobs:
         run: |
           mkdir -p out
           find baselineprofile/build/outputs -name '*.png' -exec cp {} out/ \;
-          # One profile each for owner, teacher and parent: together they are the app's.
-          find baselineprofile/build/outputs -name '*-baseline-prof.txt' ! -name '*-20*' -exec cat {} + | grep -E '^[HSP]*L|^\[' | sort -u > out/baseline-prof.txt
+          # One profile each for owner, teacher and parent: together they are the app's (awk ends every file with a new line).
+          find baselineprofile/build/outputs -name '*-baseline-prof.txt' ! -name '*-20*' -exec awk 1 {} + | grep -E '^[HSP]*L|^\[' | sort -u > out/baseline-prof.txt
           [ -s out/baseline-prof.txt ] || rm -f out/baseline-prof.txt
           find baselineprofile/build/outputs -name 'logcat-*.txt' -exec sh -c 'grep -E "AndroidRuntime|taleemerp|BaselineProfile|Benchmark" "$1" | tail -n 400 >> out/logcat.txt' _ {} \;
           ls -la out; [ -f out/baseline-prof.txt ] && wc -l out/baseline-prof.txt || echo "No profile was made."
