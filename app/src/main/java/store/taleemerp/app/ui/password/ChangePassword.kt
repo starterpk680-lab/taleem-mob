@@ -1,27 +1,25 @@
 package store.taleemerp.app.ui.password
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,8 +29,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import store.taleemerp.core.data.SessionRepository
 import store.taleemerp.core.designsystem.ErrorNote
+import store.taleemerp.core.designsystem.FormPage
 import store.taleemerp.core.designsystem.PrimaryButton
+import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
+import store.taleemerp.core.designsystem.TextInput
+import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.ApiError
 
 data class PasswordState(
@@ -74,29 +76,41 @@ class ChangePasswordViewModel(private val session: SessionRepository) : ViewMode
 @Composable
 fun ChangePasswordScreen(vm: ChangePasswordViewModel, firstTime: Boolean, onDone: () -> Unit, onCancel: (() -> Unit)?) {
     val s by vm.state.collectAsStateWithLifecycle()
-    val pw = PasswordVisualTransformation()
-    val opts = KeyboardOptions(keyboardType = KeyboardType.Password)
+    ChangePasswordForm(s, firstTime, vm::set, { vm.submit(firstTime, onDone) }, onCancel)
+}
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).safeDrawingPadding().imePadding(), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(if (firstTime) "Choose your own password" else "Change password", style = MaterialTheme.typography.headlineMedium)
-            Text(
-                if (firstTime) "For your safety, replace the password the school gave you. You will use the new one from now on."
-                else "Your other phones will be signed out. This phone stays signed in.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (!firstTime) {
-                OutlinedTextField(s.current, { vm.set(current = it) }, label = { Text("Current password") }, singleLine = true, visualTransformation = pw, keyboardOptions = opts,
-                    isError = s.fieldErrors["current_password"] != null, supportingText = s.fieldErrors["current_password"]?.let { { Text(it) } }, modifier = Modifier.fillMaxWidth())
+/** [onCancel] goes back, or signs out where the school's first password must be replaced ([firstTime]). */
+@Composable
+fun ChangePasswordForm(s: PasswordState, firstTime: Boolean, onChange: (current: String?, password: String?, confirm: String?) -> Unit, onSave: () -> Unit, onCancel: (() -> Unit)?) {
+    FormPage(if (firstTime) "Your own password" else "Change password", onBack = onCancel.takeIf { !firstTime }, bar = { PrimaryButton("Save password", onSave, Modifier.weight(1f), loading = s.loading, enabled = !s.loading) }) {
+        Text(
+            if (firstTime) "For your safety, replace the password the school gave you. You will use the new one from now on."
+            else "Your other phones will be signed out. This phone stays signed in.",
+            Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        s.error?.let { ErrorNote(it) }
+        TCard(spacing = 14.dp) {
+            if (!firstTime) Secret(s.current, { onChange(it, null, null) }, "Current password", s.fieldErrors["current_password"])
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Secret(s.password, { onChange(null, it, null) }, "New password", s.fieldErrors["password"])
+                if (s.fieldErrors["password"] == null) Text("At least 8 characters, with letters and numbers.", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            OutlinedTextField(s.password, { vm.set(password = it) }, label = { Text("New password") }, singleLine = true, visualTransformation = pw, keyboardOptions = opts,
-                isError = s.fieldErrors["password"] != null, supportingText = { Text(s.fieldErrors["password"] ?: "At least 8 characters, with letters and numbers.") }, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(s.confirm, { vm.set(confirm = it) }, label = { Text("Type it again") }, singleLine = true, visualTransformation = pw, keyboardOptions = opts,
-                isError = s.fieldErrors["password_confirmation"] != null, supportingText = s.fieldErrors["password_confirmation"]?.let { { Text(it) } }, modifier = Modifier.fillMaxWidth())
-            s.error?.let { ErrorNote(it) }
-            PrimaryButton("Save password", onClick = { vm.submit(firstTime, onDone) }, loading = s.loading)
-            onCancel?.let { TextButton(onClick = it, modifier = Modifier.fillMaxWidth()) { Text("Cancel") } }
+            Secret(s.confirm, { onChange(null, null, it) }, "New password again", s.fieldErrors["password_confirmation"], last = true, onSave = onSave)
         }
+        if (firstTime && onCancel != null) TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) { Text("Log out") }
     }
+}
+
+/** A password field that can be looked at: most mistakes in a new password are typing mistakes. */
+@Composable
+private fun Secret(value: String, onChange: (String) -> Unit, label: String, error: String?, last: Boolean = false, onSave: () -> Unit = {}) {
+    var shown by rememberSaveable { mutableStateOf(false) }
+    TextInput(
+        value, onChange, label, error = error, visualTransformation = if (shown) VisualTransformation.None else PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = if (last) ImeAction.Done else ImeAction.Next),
+        keyboardActions = KeyboardActions(onDone = { onSave() }),
+        trailing = {
+            IconButton(onClick = { shown = !shown }) { Icon(if (shown) TkIcons.EyeOff else TkIcons.Eye, if (shown) "Hide $label" else "Show $label", tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+        },
+    )
 }

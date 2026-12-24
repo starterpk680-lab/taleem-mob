@@ -48,6 +48,7 @@ class TeacherSavesTest {
                 when {
                     path.endsWith("/marks") -> """{"exam":{"id":1,"name":"First term"},"paper":{"id":3,"class":"Class 5","subject":"English","total_marks":50},"students":[{"id":11,"name":"Ahmed","marks":null},{"id":12,"name":"Bilal","marks":30}]}"""
                     path.endsWith("/check") -> """{"homework":{"id":7,"title":"Essay","due_on":"2026-12-24","submission_type":"any"},"students":[{"id":11,"name":"Ahmed","submission":{"id":31,"status":"submitted"}},{"id":12,"name":"Bilal"}],"canCheck":true}"""
+                    path.contains("/results") -> """{"exam":{"id":1,"name":"Mid-term"},"summary":{"students":2}}"""
                     path.endsWith("/exams") -> """{"exams":[]}"""
                     path.endsWith("/homework") -> """{"data":[]}"""
                     else -> """{"date":"2026-12-24"}"""
@@ -115,6 +116,32 @@ class TeacherSavesTest {
         until("the message") { marks.notice.value != null }
         assertFalse(marks.notice.value!!.ok)
         assertNull(marks.marks.value)
+    }
+
+    @Test
+    fun an_exam_that_was_left_does_not_open_again_when_its_results_are_calculated() {
+        marks.openResults(1)
+        until("the results") { marks.results.value.page != null }
+        school.gate = CountDownLatch(1)
+        marks.resultsAction("calculate")
+        until("it is on its way") { school.sent.size == 1 }
+        marks.openResults(null)
+        school.gate.countDown()
+        until("the message") { marks.notice.value?.text == "Saved." }
+        assertNull("the owner had left", marks.results.value.examId)
+    }
+
+    @Test
+    fun a_leave_application_cannot_be_answered_twice() {
+        school.gate = CountDownLatch(1)
+        marks.decide(4, true)
+        marks.decide(4, true)
+        until("it is on its way") { school.sent.size == 1 }
+        assertEquals(setOf(4L), marks.deciding.value)
+        school.gate.countDown()
+        until("the message") { marks.notice.value != null }
+        assertEquals(1, school.sent.size)
+        until("it can be answered again") { marks.deciding.value.isEmpty() }
     }
 
     @Test

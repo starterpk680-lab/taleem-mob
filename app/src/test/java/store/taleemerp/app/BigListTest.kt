@@ -145,7 +145,7 @@ class BigListTest {
     fun messages_with_the_same_id_never_stop_the_app() {
         val sent = listOf(ChatMessage(1, 1, mine = true, body = "First"), ChatMessage(2, 5, body = "Second"), ChatMessage(1, 1, mine = true, body = "First again"))
         var ui by mutableStateOf(ConversationUi(1, ahmed, sent, loading = false, pending = listOf(PendingMessage("1", "On its way"), PendingMessage("1", "On its way too"))))
-        show { ConversationScreen(ui, {}, {}, {}, {}) }
+        show { ConversationScreen(ui, {}, {}, {}) }
         listOf("First", "Second", "First again", "On its way", "On its way too").forEach { compose.onNodeWithText(it).assertIsDisplayed() }
 
         // The server sends the waiting message back twice as well, and an older page repeats a message.

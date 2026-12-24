@@ -56,16 +56,8 @@ fun AttendanceScreen(res: Resource<AttendanceMonth>, month: String, onRefresh: (
         "Attendance", res, onRefresh,
         hero = { a ->
             header()
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                BarButton(TkIcons.Back, "Previous month", { onShift(-1) }, dark = true)
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(Formats.month(month), style = MaterialTheme.typography.headlineSmall, color = Color.White, textAlign = TextAlign.Center)
-                    val t = a?.monthTotals
-                    Text(if (t?.percent != null) "${Formats.percent(t.percent)} attendance" else " ", style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted, textAlign = TextAlign.Center)
-                }
-                // This month is the last one: the arrow keeps its place but is not there.
-                if (month < Formats.thisMonth()) BarButton(TkIcons.Forward, "Next month", { onShift(1) }, dark = true) else Spacer(Modifier.size(Dimens.Touch))
-            }
+            // This month is the last one.
+            MonthBar(month, a?.monthTotals?.percent?.let { "${Formats.percent(it)} attendance" } ?: " ", onShift, next = month < Formats.thisMonth())
         },
     ) { a ->
         part("calendar", gap = 0.dp) { MonthCard(a) }
@@ -96,6 +88,17 @@ fun AttendanceScreen(res: Resource<AttendanceMonth>, month: String, onRefresh: (
             ListRow(m.subject ?: m.period ?: "Class", text = listOfNotNull(Formats.dayShort(m.date), m.period.takeIf { m.subject != null }).joinToString(", "))
         }
     }
+}
+
+/** A month on a dark header with the arrows to the ones around it. Without a [next] one the arrow keeps its place but is not there. */
+@Composable
+internal fun MonthBar(month: String, text: String, onShift: (Int) -> Unit, next: Boolean = true) = Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    BarButton(TkIcons.Back, "Previous month", { onShift(-1) }, dark = true)
+    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(Formats.month(month), style = MaterialTheme.typography.headlineSmall, color = Color.White, textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted, textAlign = TextAlign.Center)
+    }
+    if (next) BarButton(TkIcons.Forward, "Next month", { onShift(1) }, dark = true) else Spacer(Modifier.size(Dimens.Touch))
 }
 
 private val WEEK = listOf("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")

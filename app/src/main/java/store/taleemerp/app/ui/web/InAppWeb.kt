@@ -47,8 +47,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import store.taleemerp.app.ui.motion.LocalScreenArriving
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.Motion
+import store.taleemerp.core.designsystem.PageBar
 import store.taleemerp.core.designsystem.PrimaryButton
-import store.taleemerp.core.designsystem.ScreenHeader
 import store.taleemerp.core.designsystem.TkIcons
 
 /**
@@ -84,7 +84,7 @@ fun InAppWebScreen(title: String, url: String?, allowedHost: String, onBack: () 
     DisposableEffect(Unit) { onDispose { webView?.apply { stopLoading(); destroy() } } }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        ScreenHeader(title, onBack = { if (canGoBack) webView?.goBack() else onBack() }, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
+        PageBar(title, onBack = { if (canGoBack) webView?.goBack() else onBack() })
         Box(Modifier.fillMaxWidth().height(2.dp)) {
             if (progress in 1..99) LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
         }

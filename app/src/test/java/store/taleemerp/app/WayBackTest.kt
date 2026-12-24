@@ -19,13 +19,18 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import store.taleemerp.app.navigation.NavItem
 import store.taleemerp.app.ui.admin.AdminNoticesScreen
+import store.taleemerp.app.ui.admin.AdmissionScreen
+import store.taleemerp.app.ui.admin.AdmissionState
 import store.taleemerp.app.ui.admin.CollectFeeScreen
 import store.taleemerp.app.ui.admin.CollectState
 import store.taleemerp.app.ui.admin.ExpensesScreen
 import store.taleemerp.app.ui.admin.ExpensesState
 import store.taleemerp.app.ui.admin.FeeActions
 import store.taleemerp.app.ui.admin.FeesBoardScreen
+import store.taleemerp.app.ui.admin.NoticeEditor
+import store.taleemerp.app.ui.admin.NoticeForm
 import store.taleemerp.app.ui.admin.ReceiptsScreen
 import store.taleemerp.app.ui.admin.ReceiptsState
 import store.taleemerp.app.ui.admin.StaffAttendanceScreen
@@ -35,7 +40,11 @@ import store.taleemerp.app.ui.admin.StudentScreen
 import store.taleemerp.app.ui.admin.StudentsScreen
 import store.taleemerp.app.ui.chat.ChatListScreen
 import store.taleemerp.app.ui.chat.ChatListUi
+import store.taleemerp.app.ui.chat.ConversationScreen
+import store.taleemerp.app.ui.chat.ConversationUi
 import store.taleemerp.app.ui.home.AllTools
+import store.taleemerp.app.ui.home.HomeUi
+import store.taleemerp.app.ui.home.OnWebsite
 import store.taleemerp.app.ui.motion.OpenOver
 import store.taleemerp.app.ui.notifications.NotificationsContent
 import store.taleemerp.app.ui.parent.AttendanceScreen
@@ -45,12 +54,21 @@ import store.taleemerp.app.ui.parent.HomeworkScreen
 import store.taleemerp.app.ui.parent.NoticesScreen
 import store.taleemerp.app.ui.parent.ResultsScreen
 import store.taleemerp.app.ui.parent.TimetableScreen
+import store.taleemerp.app.ui.password.ChangePasswordForm
+import store.taleemerp.app.ui.password.PasswordState
+import store.taleemerp.app.ui.profile.ProfileActions
+import store.taleemerp.app.ui.profile.ProfileContent
 import store.taleemerp.app.ui.school.AdminExamsScreen
 import store.taleemerp.app.ui.school.CalendarScreen
 import store.taleemerp.app.ui.school.CertificatesScreen
 import store.taleemerp.app.ui.school.ChildLibraryScreen
 import store.taleemerp.app.ui.school.ClassesScreen
+import store.taleemerp.app.ui.school.ExamResultsScreen
 import store.taleemerp.app.ui.school.InventoryScreen
+import store.taleemerp.app.ui.school.IssueForm
+import store.taleemerp.app.ui.school.IssueUi
+import store.taleemerp.app.ui.school.LeaveForm
+import store.taleemerp.app.ui.school.LeaveFormPage
 import store.taleemerp.app.ui.school.LeaveScreen
 import store.taleemerp.app.ui.school.LibraryDeskScreen
 import store.taleemerp.app.ui.school.MarksEntryScreen
@@ -58,7 +76,9 @@ import store.taleemerp.app.ui.school.MarksUi
 import store.taleemerp.app.ui.school.MyClassesScreen
 import store.taleemerp.app.ui.school.PeriodRegisterScreen
 import store.taleemerp.app.ui.school.PeriodUi
+import store.taleemerp.app.ui.school.ReportScreen
 import store.taleemerp.app.ui.school.ReportsScreen
+import store.taleemerp.app.ui.school.ResultsState
 import store.taleemerp.app.ui.school.TeacherMarksScreen
 import store.taleemerp.app.ui.teacher.CheckScreen
 import store.taleemerp.app.ui.teacher.RegisterPicker
@@ -66,9 +86,12 @@ import store.taleemerp.app.ui.teacher.RegisterScreen
 import store.taleemerp.app.ui.teacher.SaveState
 import store.taleemerp.app.ui.teacher.TeacherDiaryScreen
 import store.taleemerp.app.ui.teacher.TeacherHomeworkScreen
+import store.taleemerp.core.data.NoticeDraft
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.LocalGoBack
 import store.taleemerp.core.designsystem.TaleemTheme
 import store.taleemerp.core.designsystem.ThemeMode
+import store.taleemerp.core.network.LibraryBookRow
 
 /**
  * The tab bar leaves while a screen lies over the tabs. So each of these screens must show one button
@@ -122,6 +145,16 @@ class WayBackTest {
         "child's homework" to { HomeworkScreen(offline(), {}, {}, {}) },
         "child's timetable" to { TimetableScreen(offline(), {}, {}) },
         "child's diary" to { DiaryScreen(offline(), false, {}, {}, {}, {}) },
+        "a new notice" to { NoticeForm(NoticeEditor(NoticeDraft(publishOn = "2026-12-24")), null, {}, {}) },
+        "admission" to { AdmissionScreen(AdmissionState(form = offline()), {}, {}, {}, { null }, {}, {}, {}, {}, {}, {}, {}) },
+        "a chat" to { ConversationScreen(ConversationUi(1, error = "No internet connection.", loading = false), {}, {}, {}) },
+        "a leave application" to { LeaveFormPage(LeaveForm(from = "2026-12-24", to = "2026-12-24"), null, {}, {}) },
+        "a book to give out" to { IssueForm(IssueUi(LibraryBookRow(1, "Atlas"), due = "2027-01-07"), {}, {}, {}, {}) },
+        "an exam's results" to { ExamResultsScreen(ResultsState(1, error = "No internet connection."), {}, {}, {}, {}) },
+        "a report" to { ReportScreen(offline(), {}) },
+        "a website page" to { OnWebsite(NavItem("web:payroll", "Payroll", 1, "payroll")) {} },
+        "profile" to { ProfileContent(null, HomeUi(), ThemeMode.System, emptyList(), null, null, object : ProfileActions {}) },
+        "password" to { ChangePasswordForm(PasswordState(), false, { _, _, _ -> }, {}, LocalGoBack.current) },
         "family notices" to { NoticesScreen(offline(), {}, {}) },
     )
 

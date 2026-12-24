@@ -1,11 +1,11 @@
 package store.taleemerp.app.navigation
 
-import androidx.compose.runtime.remember
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -19,9 +19,9 @@ import store.taleemerp.app.AppContainer
 import store.taleemerp.app.ui.home.HomeShell
 import store.taleemerp.app.ui.home.HomeViewModel
 import store.taleemerp.app.ui.login.LoginScreen
-import store.taleemerp.app.ui.parent.ParentViewModel
-import store.taleemerp.app.ui.notifications.NotificationsViewModel
 import store.taleemerp.app.ui.login.LoginViewModel
+import store.taleemerp.app.ui.notifications.NotificationsViewModel
+import store.taleemerp.app.ui.parent.ParentViewModel
 import store.taleemerp.app.ui.password.ChangePasswordScreen
 import store.taleemerp.app.ui.password.ChangePasswordViewModel
 import store.taleemerp.core.designsystem.Motion
@@ -101,6 +101,8 @@ fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: St
                 onAddSchool = { nav.navigate(LoginRoute()) },
                 onChangePassword = { nav.navigate(ChangePasswordRoute(firstTime = false)) },
                 onSignedOut = { another -> if (another) nav.goHomeFresh() else nav.goLoginFresh() },
+                // Another school: everything that is open or typed belongs to the old one, so the app starts afresh.
+                onSwitched = { nav.goHomeFresh() },
                 notifVm = viewModel { NotificationsViewModel(container.session, container.portal, container.api, container.push, container.pushArrived) },
                 openRequests = container.openRequests,
                 teacherVm = viewModel { store.taleemerp.app.ui.teacher.TeacherViewModel(container.teacher, container.attachments, container.teacherFiles, container.saver) },

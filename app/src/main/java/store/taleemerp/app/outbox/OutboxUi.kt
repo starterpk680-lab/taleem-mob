@@ -3,6 +3,7 @@ package store.taleemerp.app.outbox
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -21,17 +21,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.core.data.OutboxItem
+import store.taleemerp.core.designsystem.Accent
 import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.Dimens
+import store.taleemerp.core.designsystem.IconTile
+import store.taleemerp.core.designsystem.ListDivider
+import store.taleemerp.core.designsystem.ListRow
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.PrimaryButton
+import store.taleemerp.core.designsystem.RowsPadding
 import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TkIcons
 
@@ -42,8 +49,8 @@ fun OutboxStrip(items: List<OutboxItem>, online: Boolean, onOpen: () -> Unit) {
     val refused = items.count { it.refused }
     val waiting = items.size - refused
     val warn = LocalTaleemColors.current.warning
-    Surface(color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.clickable(onClick = onOpen)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Surface(color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.clickable(role = Role.Button, onClick = onOpen)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = Dimens.Touch).padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(if (refused > 0) TkIcons.Alert else TkIcons.Share, null, Modifier.size(18.dp), tint = if (refused > 0) MaterialTheme.colorScheme.error else warn)
             Text(
                 stripText(waiting, refused, online),
@@ -71,37 +78,41 @@ fun OutboxSheet(waiting: List<OutboxItem>?, onSendNow: () -> Unit, onRetry: (Out
 
 @Composable
 fun OutboxList(items: List<OutboxItem>, onSendNow: () -> Unit, onRetry: (OutboxItem) -> Unit, onDelete: (OutboxItem) -> Unit, onClose: () -> Unit) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Saved on this phone", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Saved on this phone", style = MaterialTheme.typography.titleLarge)
         Text(
-            "These were saved when there was no internet. They are sent by themselves as soon as there is signal, even if the app is closed. You do not need to do anything.",
+            if (items.isEmpty()) "Everything has been sent."
+            else "These were saved when there was no internet. They are sent by themselves as soon as there is signal, even if the app is closed. You do not need to do anything.",
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        if (items.isEmpty()) Text("Everything has been sent.", style = MaterialTheme.typography.bodyMedium)
-        items.forEach { item ->
-            HorizontalDivider()
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(item.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(
-                    "Saved ${savedAt(item.createdAt)}" + if (item.files.isNotEmpty()) " · ${item.files.size} file${if (item.files.size > 1) "s" else ""}" else "",
-                    style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                if (item.refused) {
-                    Text("Not sent: ${item.lastError ?: "the school did not accept it."}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SoftButton(onClick = { onRetry(item) }) { Text("Try again") }
-                        TextButton(onClick = { onDelete(item) }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
-                    }
-                } else {
-                    Text("Waiting to send", style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.warning)
-                }
+        if (items.isNotEmpty()) TCard(padding = RowsPadding, spacing = 0.dp) {
+            items.forEachIndexed { i, item ->
+                if (i > 0) ListDivider()
+                WaitingLine(item, { onRetry(item) }, { onDelete(item) })
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (items.any { !it.refused }) Button(onClick = onSendNow, modifier = Modifier.heightIn(min = 48.dp)) { Text("Send now") }
-            TextButton(onClick = onClose, modifier = Modifier.heightIn(min = 48.dp)) { Text("Close") }
-        }
+        if (items.any { !it.refused }) PrimaryButton("Send now", onSendNow, Modifier.fillMaxWidth())
+        TextButton(onClick = onClose, modifier = Modifier.fillMaxWidth()) { Text("Close") }
     }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WaitingLine(item: OutboxItem, onRetry: () -> Unit, onDelete: () -> Unit) {
+    val c = LocalTaleemColors.current
+    ListRow(
+        item.title, text = "Saved ${savedAt(item.createdAt)}" + if (item.files.isNotEmpty()) ", ${item.files.size} file${if (item.files.size > 1) "s" else ""}" else "",
+        picture = { IconTile(if (item.refused) TkIcons.Alert else TkIcons.Clock, accent = if (item.refused) Accent.Red else Accent.Gold) },
+        under = {
+            if (item.refused) {
+                Text("Not sent: ${item.lastError ?: "the school did not accept it."}", Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodySmall, color = c.danger)
+                FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SoftButton(onClick = onRetry) { Text("Try again") }
+                    TextButton(onClick = onDelete) { Text("Delete", color = c.danger) }
+                }
+            } else Text("Waiting to send", style = MaterialTheme.typography.bodySmall, color = c.warning)
+        },
+    )
 }
 
 private fun savedAt(ms: Long): String {

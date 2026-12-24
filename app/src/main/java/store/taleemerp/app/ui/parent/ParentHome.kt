@@ -25,6 +25,7 @@ import store.taleemerp.app.ui.home.LocalUnreadNotifications
 import store.taleemerp.app.ui.home.LocalUserName
 import store.taleemerp.app.ui.home.LocalUserRole
 import store.taleemerp.app.ui.home.canOpen
+import store.taleemerp.app.ui.home.homeHeader
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Accent
 import store.taleemerp.core.designsystem.Avatar
@@ -63,6 +64,7 @@ fun ParentHome(
     HeroFrame(
         "Home", res, onRefresh,
         bar = { HomeBar(me, role, res.data?.today ?: Formats.today(), LocalUnreadNotifications.current > 0, onProfile = { onOpenTab("profile") }, onBell = { onOpenTab("notifications") }) },
+        header = homeHeader(),
         hero = { d ->
             header()
             ChildCard(d, student, now, if (d != null && canOpen("attendance")) ({ onOpenTab("attendance") }) else null)
@@ -83,7 +85,7 @@ fun ParentHome(
         parts(todays, "diary", { it.id }) { DiaryCard(it, onOpen) }
         if (s.modules.notices && s.notices.isNotEmpty()) {
             part("notices") { SectionHeader("Notices", link = if (canOpen("notices")) "See all" else null, onLink = { onOpenTab("notices") }) }
-            parts(s.notices, "notice", { it.id }) { NoticeCard(it, onOpen) }
+            parts(s.notices, "notice", { it.id }) { NoticeCard(it, s.today, onOpen) }
         }
     }
 }

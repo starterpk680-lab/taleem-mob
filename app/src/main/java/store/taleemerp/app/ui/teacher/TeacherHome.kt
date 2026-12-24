@@ -21,6 +21,7 @@ import store.taleemerp.app.ui.home.HomeBar
 import store.taleemerp.app.ui.home.LocalUnreadNotifications
 import store.taleemerp.app.ui.home.LocalUserRole
 import store.taleemerp.app.ui.home.canOpen
+import store.taleemerp.app.ui.home.homeHeader
 import store.taleemerp.app.ui.parent.HeroFrame
 import store.taleemerp.app.ui.parent.cardRows
 import store.taleemerp.app.ui.parent.part
@@ -96,7 +97,7 @@ fun TeacherHomeScreen(
 ) = HeroFrame(
     "Home", res, onRefresh,
     bar = { HomeBar(name, LocalUserRole.current ?: "Teacher", res.data?.date ?: Formats.today(), LocalUnreadNotifications.current > 0, onProfile = { onOpen("profile") }, onBell = { onOpen("notifications") }) },
-    header = if (notice != null) ({ NoticeStrip(notice) }) else null,
+    header = homeHeader(notice),
     hero = { h -> NowCard(h, now, onRegister) },
 ) { h ->
     part("quick", gap = 0.dp) { QuickRow(onOpen) }

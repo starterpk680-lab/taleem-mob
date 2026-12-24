@@ -24,10 +24,10 @@ import store.taleemerp.app.ui.home.LocalOpenTools
 import store.taleemerp.app.ui.home.LocalUnreadNotifications
 import store.taleemerp.app.ui.home.LocalUserRole
 import store.taleemerp.app.ui.home.canOpen
+import store.taleemerp.app.ui.home.homeHeader
 import store.taleemerp.app.ui.parent.HeroFrame
 import store.taleemerp.app.ui.parent.InfoCard
 import store.taleemerp.app.ui.parent.part
-import store.taleemerp.app.ui.teacher.NoticeStrip
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Accent
 import store.taleemerp.core.designsystem.CountCard
@@ -71,7 +71,7 @@ fun AdminHomeScreen(
     HeroFrame(
         "Home", res, onRefresh,
         bar = { HomeBar(name, role, res.data?.date, unread, onProfile = { onOpen("profile") }, onBell = { onOpen("notifications") }) },
-        header = if (notice != null) ({ NoticeStrip(notice) }) else null,
+        header = homeHeader(notice),
         hero = { d ->
             val place = listOfNotNull(schoolName, d?.branch?.name, d?.session?.name).joinToString(" · ")
             if (place.isNotBlank()) Text(place, style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)

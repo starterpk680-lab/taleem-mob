@@ -1,9 +1,5 @@
 package store.taleemerp.core.designsystem
 
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
@@ -14,39 +10,43 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,14 +92,6 @@ val LocalUnderStatusBar = compositionLocalOf { true }
 @Composable
 fun topBarRoom(): Dp = TopBarHeight + WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
 
-/** For a page with buttons at its end ("Save"): all of it stands above the tab bar. */
-@Composable
-fun AbovePageBottom(content: @Composable () -> Unit) {
-    val room = LocalPageBottom.current
-    // As an inset, so a keyboard that comes up does not add to it.
-    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets(bottom = room))) { CompositionLocalProvider(LocalPageBottom provides 0.dp, content = content) }
-}
-
 /**
  * A page with [bar] at its end ("Save"): the bar stands above the floating tab bar, or above the
  * keyboard. Without a bar the page itself reaches the end of the screen.
@@ -112,6 +104,13 @@ fun PageWithBar(bar: (@Composable RowScope.() -> Unit)?, modifier: Modifier = Mo
         if (bar != null) StickyBar(content = bar)
     }
 }
+
+/** The bar of a page that does not scroll under it: the way back and a small title. */
+@Composable
+fun PageBar(title: String, modifier: Modifier = Modifier, onBack: (() -> Unit)? = LocalGoBack.current, action: (@Composable () -> Unit)? = null) =
+    Box(modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).height(TopBarHeight)) {
+        BarInside(title, dark = false, onBack, action)
+    }
 
 /**
  * A page to fill in: the title always small in the bar, the fields below it, the button at the end
@@ -127,9 +126,7 @@ fun FormPage(
     content: @Composable ColumnScope.() -> Unit,
 ) = PageWithBar(bar, modifier.background(MaterialTheme.colorScheme.background)) {
     Column(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).height(TopBarHeight)) {
-            BarInside(title, dark = false, onBack, action)
-        }
+        PageBar(title, onBack = onBack, action = action)
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
             Column(
                 Modifier.widthIn(max = PageWidth + Dimens.Side * 2).fillMaxWidth().padding(start = Dimens.Side, end = Dimens.Side, bottom = Dimens.Side + LocalPageBottom.current),

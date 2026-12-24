@@ -105,9 +105,9 @@ class DesignSheetTest {
     private fun Sheet() {
         val c = LocalTaleemColors.current
         Column(Modifier.padding(Dimens.Side), verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-            ScreenHeader("Section title 18", "Small text 13.5", onBack = {})
-            LargeTitle("Certificates", "Large title 34")
-            Hero(Modifier.fillMaxWidth()) {
+            PageBar("Section title 18", onBack = {})
+            Text("Large title 34", style = MaterialTheme.typography.headlineLarge)
+            DarkCard {
                 HeroHeadline("Light a lamp of learning, ", "it lights others", ".")
                 Text("Small text on the header", color = c.heroMuted, style = MaterialTheme.typography.bodySmall)
             }
@@ -118,10 +118,9 @@ class DesignSheetTest {
                 QuickTile(TkIcons.Grid, "More", {}, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-                StatCard("Students", "1,111", Modifier.weight(1f), TkIcons.Students)
-                StatCard("Fees owed", "8,888", Modifier.weight(1f), TkIcons.Document, Accent.Gold, valueColor = c.warning)
+                CountCard(TkIcons.Students, "1,111", "Students", Modifier.weight(1f))
+                CountCard(TkIcons.Document, "8,888", "Fees owed", Modifier.weight(1f), Accent.Gold, valueColor = c.warning)
             }
-            DarkSummary("Collected this month", 1235000.0)
             SectionHeader("Section title", link = "Link", onLink = {})
             TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
                 listOf(Triple("Ahmed Raza", "Paid", PillTone.Good), Triple("Ayesha Khan", "Waiting", PillTone.Warn), Triple("Bilal Hussain", "Rs 5,000", PillTone.Bad), Triple("Fatima Noor", "On trial", PillTone.Info), Triple("Hamza Ali", "ADM-0005", PillTone.Muted)).forEachIndexed { i, (name, status, tone) ->

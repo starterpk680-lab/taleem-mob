@@ -160,11 +160,11 @@ class ListScreenshotTest {
     @Test fun report() = shot("L37_report_long") {
         val cols = listOf(ReportColumn("name", "Student"), ReportColumn("date", "Due since", "date"), ReportColumn("amount", "Balance", "money"), ReportColumn("percent", "Paid", "percent"))
         val rows = (1..20).map { buildJsonObject { put("name", JsonPrimitive(name(it))); put("date", JsonPrimitive("2026-11-%02d".format(it))); put("amount", JsonPrimitive(1250 * it)); put("percent", JsonPrimitive(it * 2.5)) } }
-        ReportScreen(Resource(ReportPage(ReportMeta("defaulters", "Defaulters", "Students with unpaid fees."), ReportResult(cols, rows, buildJsonObject { put("name", JsonPrimitive("Total")); put("amount", JsonPrimitive(262500)) }, "Fees past the due date only."))), {}, {})
+        ReportScreen(Resource(ReportPage(ReportMeta("defaulters", "Defaulters", "Students with unpaid fees."), ReportResult(cols, rows, buildJsonObject { put("name", JsonPrimitive("Total")); put("amount", JsonPrimitive(262500)) }, "Fees past the due date only."))), {})
     }
     @Test fun examResults() = shot("L38_exam_results") {
         val rows = (1..14).map { ResultRow(it.toLong(), it.toLong(), name(it), "ADM-$it", it, "A", 190.0 - it * 8, 200.0, 95.0 - it * 4, "A", listOf("pass", "fail", "incomplete")[it % 3], if (it % 3 == 1) 2 else 0, it) }
-        ExamResultsScreen(ResultsState(examId = 1, page = ExamResultsPage(ResultExam(1, "Mid-term 2026", true), listOf(IdName(1, "Class 3")), 1, rows, ResultSummary(14, 9, 5, 0, 61.0, 91.0), ResultCan(calculate = true, publish = true))), {}, {}, {}, {}, {})
+        ExamResultsScreen(ResultsState(examId = 1, page = ExamResultsPage(ResultExam(1, "Mid-term 2026", true), listOf(IdName(1, "Class 3")), 1, rows, ResultSummary(14, 9, 5, 0, 61.0, 91.0), ResultCan(calculate = true, publish = true))), {}, {}, {}, {})
     }
     @Test fun marks() = shot("L39_marks_entry") {
         val sheet = MarksSheet(MarksExam(1, "First term"), MarksPaper(3, "Class 5", "English", 50.0, 20.0, "2026-12-02"), (1..8).map { MarksStudent(it.toLong(), name(it), it, "A", if (it % 3 == 0) null else 30.0 + it, it % 5 == 0) })

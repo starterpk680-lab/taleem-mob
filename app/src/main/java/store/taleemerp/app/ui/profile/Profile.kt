@@ -1,29 +1,15 @@
 package store.taleemerp.app.ui.profile
 
-import store.taleemerp.core.designsystem.LargeTitle
-import store.taleemerp.core.designsystem.LocalPageBottom
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,190 +17,211 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import store.taleemerp.app.BuildConfig
+import store.taleemerp.app.push.PushManager
+import store.taleemerp.app.ui.home.HomeUi
 import store.taleemerp.app.ui.home.HomeViewModel
+import store.taleemerp.app.ui.notifications.PushProblem
+import store.taleemerp.app.ui.notifications.openAppNotificationSettings
+import store.taleemerp.app.ui.notifications.pushProblem
+import store.taleemerp.app.ui.notifications.rememberNotificationsAllowed
+import store.taleemerp.app.ui.parent.part
+import store.taleemerp.core.data.Account
+import store.taleemerp.core.designsystem.Accent
+import store.taleemerp.core.designsystem.Avatar
 import store.taleemerp.core.designsystem.ConfirmBox
+import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.ErrorNote
-import store.taleemerp.core.designsystem.InitialsAvatar
+import store.taleemerp.core.designsystem.HeroPage
+import store.taleemerp.core.designsystem.IconTile
+import store.taleemerp.core.designsystem.ListDivider
+import store.taleemerp.core.designsystem.ListRow
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.Pill
+import store.taleemerp.core.designsystem.PillTone
+import store.taleemerp.core.designsystem.RowsPadding
 import store.taleemerp.core.designsystem.SchoolLogo
+import store.taleemerp.core.designsystem.SectionHeader
+import store.taleemerp.core.designsystem.Selector
+import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.ThemeMode
+import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.ticking
+import store.taleemerp.core.network.Me
+import store.taleemerp.core.update.UpdateState
+
+/** What can be done on the profile page. */
+interface ProfileActions {
+    fun switchTo(account: String) {}
+    fun addSchool() {}
+    fun theme(mode: ThemeMode) {}
+    fun notificationSettings() {}
+    fun reminders(evening: Boolean? = null, morning: Boolean? = null) {}
+    fun password() {}
+    fun signOutPhone(id: Long) {}
+    fun signOut() {}
+    fun checkUpdate() {}
+}
 
 @Composable
-fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: () -> Unit, onSignedOut: (Boolean) -> Unit) {
+fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: () -> Unit, onSwitched: () -> Unit, onSignedOut: (Boolean) -> Unit) {
     val me by vm.me.collectAsStateWithLifecycle()
     val ui by vm.ui.collectAsStateWithLifecycle()
     val theme by vm.theme.collectAsStateWithLifecycle()
     val (accounts, activeKey) = vm.accounts.collectAsStateWithLifecycle().value
-    var confirmSignOut by remember { mutableStateOf(false) }
-
+    val context = LocalContext.current
+    val updater = (context.applicationContext as? store.taleemerp.app.TaleemApp)?.container?.updater
+    val update by (updater?.state ?: remember { MutableStateFlow(UpdateState.Idle) }).collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { vm.loadDevices() }
+    val problem = pushProblem(PushManager.inBuild, me?.push, rememberNotificationsAllowed())
+    val actions = remember(vm, updater) {
+        object : ProfileActions {
+            override fun switchTo(account: String) { vm.switchTo(account, onSwitched) }
+            override fun addSchool() = onAddSchool()
+            override fun theme(mode: ThemeMode) { vm.setTheme(mode) }
+            override fun notificationSettings() = openAppNotificationSettings(context)
+            override fun reminders(evening: Boolean?, morning: Boolean?) { vm.setReminders(evening, morning) }
+            override fun password() = onChangePassword()
+            override fun signOutPhone(id: Long) { vm.signOutDevice(id) }
+            override fun signOut() { vm.signOut(onSignedOut) }
+            override fun checkUpdate() { scope.launch { updater?.check(force = true) } }
+        }
+    }
+    val updateText = if (updater == null) null else when (update) {
+        is UpdateState.Checking -> "Checking…"
+        is UpdateState.UpToDate -> "You have the latest version"
+        else -> "Check for updates"
+    }
+    ProfileContent(me, ui, theme, accounts, activeKey, problem, actions, updateText)
+}
 
-    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(16.dp).padding(bottom = LocalPageBottom.current), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            LargeTitle("Profile")
-            me?.let { m ->
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        InitialsAvatar(m.user.name, size = 56.dp)
-                        Column(Modifier.weight(1f)) {
-                            Text(m.user.name, style = MaterialTheme.typography.titleLarge)
-                            Text(m.user.roleLabel, style = MaterialTheme.typography.bodyMedium, color = LocalTaleemColors.current.link)
-                            listOfNotNull(m.user.phone, m.user.email, m.user.username).firstOrNull()?.let {
-                                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
+/** Who is signed in, their schools, how the app looks, notifications, password and phones, and the way out. */
+@Composable
+fun ProfileContent(me: Me?, ui: HomeUi, theme: ThemeMode, accounts: List<Account>, activeKey: String?, problem: PushProblem?, actions: ProfileActions, updateText: String? = null) {
+    var leaving by rememberSaveable { mutableStateOf(false) }
+    var phone by rememberSaveable { mutableStateOf<Long?>(null) }
+    HeroPage("Profile", hero = { Who(me) }) {
+        part("schools", gap = 0.dp) {
+            Rows("Schools") {
+                accounts.forEach { a ->
+                    row {
+                        ListRow(a.schoolName, text = "${a.userName}, ${a.roleLabel}", picture = { SchoolLogo(a.schoolName, a.schoolLogo, size = 42.dp) }, onClick = if (a.key != activeKey) ({ actions.switchTo(a.key) }) else null) {
+                            if (a.key == activeKey) Icon(TkIcons.Tick, "Open now", Modifier.size(22.dp), tint = LocalTaleemColors.current.link)
                         }
                     }
                 }
+                row { ListRow("Add another school", text = "For children in more than one school", picture = { IconTile(TkIcons.Plus) }, onClick = actions::addSchool) { Arrow() } }
             }
-
-            Section("School accounts") {
-                accounts.forEach { a ->
-                    ListItem(
-                        headlineContent = { Text(a.schoolName) },
-                        supportingContent = { Text("${a.userName} · ${a.roleLabel}") },
-                        leadingContent = { SchoolLogo(a.schoolName, a.schoolLogo, size = 40.dp) },
-                        trailingContent = { if (a.key == activeKey) Icon(TkIcons.Done, "Active", tint = MaterialTheme.colorScheme.primary) },
-                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                        modifier = Modifier.clickable(enabled = a.key != activeKey) { vm.switchTo(a.key) {} },
-                    )
-                }
-                ListItem(
-                    headlineContent = { Text("Add another school") },
-                    supportingContent = { Text("For parents with children in more than one school") },
-                    leadingContent = { Icon(TkIcons.Plus, null, tint = MaterialTheme.colorScheme.primary) },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.clickable(onClick = onAddSchool),
-                )
-            }
-
-            Section("Appearance") {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(12.dp)) {
-                    val options = listOf(ThemeMode.System to "System", ThemeMode.Light to "Light", ThemeMode.Dark to "Dark")
-                    options.forEachIndexed { i, (mode, label) ->
-                        SegmentedButton(selected = theme == mode, onClick = { vm.setTheme(mode) }, shape = SegmentedButtonDefaults.itemShape(i, options.size)) { Text(label) }
+        }
+        part("look") {
+            SectionHeader("Appearance")
+            val modes = listOf(ThemeMode.System, ThemeMode.Light, ThemeMode.Dark)
+            Selector(listOf("As the phone", "Light", "Dark"), modes.indexOf(theme), { actions.theme(modes[it]) })
+        }
+        part("notifications") { Notifications(me, ui, problem, actions) }
+        part("security") {
+            Rows("Security") {
+                row { ListRow("Change password", picture = { IconTile(TkIcons.Key, accent = Accent.Gold) }, onClick = actions::password) { Arrow() } }
+                ui.devices.orEmpty().forEach { d ->
+                    row {
+                        ListRow(
+                            d.deviceModel ?: d.name, picture = { IconTile(TkIcons.Mobile) },
+                            text = listOfNotNull(d.osVersion, d.appVersion?.let { "app $it" }, if (d.push) "notifications on" else null).joinToString(", "),
+                        ) { if (d.current) Pill("This phone", PillTone.Good) else TextButton(onClick = { phone = d.id }, modifier = Modifier.heightIn(min = Dimens.Touch)) { Text("Sign out") } }
                     }
                 }
             }
-
-            Section("Notifications") {
-                val allowed = store.taleemerp.app.ui.notifications.rememberNotificationsAllowed()
-                val context = androidx.compose.ui.platform.LocalContext.current
-                val problem = store.taleemerp.app.ui.notifications.pushProblem(store.taleemerp.app.push.PushManager.inBuild, me?.push, allowed)
-                ListItem(
-                    headlineContent = { Text(if (problem == null) "Instant notifications are on" else "Instant notifications are off") },
-                    supportingContent = {
-                        Text(
-                            when (problem) {
-                                null -> "Diary, homework and notices arrive the moment the school sends them. Choose which kinds make a sound in phone settings."
-                                store.taleemerp.app.ui.notifications.PushProblem.PermissionOff -> "Notifications are turned off for this app on your phone."
-                                store.taleemerp.app.ui.notifications.PushProblem.ServerNotSetUp -> "The school's server has not switched on phone notifications yet."
-                                store.taleemerp.app.ui.notifications.PushProblem.NotInBuild -> "This version of the app was built without notifications."
-                            },
-                        )
-                    },
-                    leadingContent = { Icon(if (problem == null) TkIcons.Bell else TkIcons.BellOff, null) },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.clickable { store.taleemerp.app.ui.notifications.openAppNotificationSettings(context) },
-                )
-                me?.let { m ->
-                    val r = m.reminders
-                    if (r.evening || r.morning) {
-                        HorizontalDivider()
-                        Text("Homework reminders", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp))
-                        if (r.evening) ReminderSwitch("Evening · ${clock(r.eveningTime)}", if (m.user.userType == "parent" || m.user.userType == "student") "Homework due tomorrow" else "Hand-ins waiting to be checked", m.preferences.remindersEvening) { vm.setReminders(evening = it) }
-                        if (r.morning && (m.user.userType == "parent" || m.user.userType == "student")) ReminderSwitch("Morning · ${clock(r.morningTime)}", "Homework due today", m.preferences.remindersMorning) { vm.setReminders(morning = it) }
-                        ui.prefsError?.let { ErrorNote(it, Modifier.padding(12.dp)) }
-                    }
+            ui.devicesError?.let { ErrorNote(it) }
+        }
+        part("out") {
+            TCard(onClick = { leaving = true }) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 24.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(TkIcons.LogOut, null, Modifier.size(22.dp), tint = LocalTaleemColors.current.danger)
+                    Text("Log out", style = MaterialTheme.typography.titleMedium, color = LocalTaleemColors.current.danger)
                 }
             }
-
-            Section("Security") {
-                ListItem(
-                    headlineContent = { Text("Change password") },
-                    leadingContent = { Icon(TkIcons.Key, null) },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.clickable(onClick = onChangePassword),
-                )
-                HorizontalDivider()
-                Text("Phones signed in", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 16.dp))
-                ui.devicesError?.let { ErrorNote(it, Modifier.padding(12.dp)) }
-                ui.devices?.forEach { d ->
-                    ListItem(
-                        headlineContent = { Text(d.deviceModel ?: d.name) },
-                        supportingContent = { Text(listOfNotNull(d.osVersion, d.appVersion?.let { "App $it" }, if (d.push) "Notifications on" else null, if (d.current) "This phone" else null).joinToString(" · ")) },
-                        leadingContent = { Icon(TkIcons.Mobile, null) },
-                        trailingContent = { if (!d.current) TextButton(onClick = { vm.signOutDevice(d.id) }) { Text("Sign out") } },
-                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                    )
-                }
-            }
-
-            Section(null) {
-                ListItem(
-                    headlineContent = { Text("Sign out of ${me?.school?.name ?: "this school"}", color = MaterialTheme.colorScheme.error) },
-                    leadingContent = { Icon(TkIcons.LogOut, null, tint = MaterialTheme.colorScheme.error) },
-                    colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-                    modifier = Modifier.clickable { confirmSignOut = true },
-                )
-            }
-
-            val context = androidx.compose.ui.platform.LocalContext.current
-            val updater = (context.applicationContext as? store.taleemerp.app.TaleemApp)?.container?.updater
-            val upd by (updater?.state ?: kotlinx.coroutines.flow.MutableStateFlow(store.taleemerp.core.update.UpdateState.Idle)).collectAsStateWithLifecycle()
-            val scope = androidx.compose.runtime.rememberCoroutineScope()
-            Column(Modifier.align(Alignment.CenterHorizontally).padding(bottom = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        }
+        part("version") {
+            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("TaleemERP ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                if (updater != null) {
-                    TextButton(onClick = { scope.launch { updater.check(force = true) } }, enabled = upd !is store.taleemerp.core.update.UpdateState.Checking) {
-                        Text(
-                            when (upd) {
-                                is store.taleemerp.core.update.UpdateState.Checking -> "Checking…"
-                                is store.taleemerp.core.update.UpdateState.UpToDate -> "You have the latest version · Check again"
-                                else -> "Check for updates"
-                            },
-                        )
-                    }
-                }
+                updateText?.let { TextButton(onClick = actions::checkUpdate, enabled = it != "Checking…") { Text(it) } }
             }
         }
     }
-
-    if (confirmSignOut) {
-        ConfirmBox("Sign out?", "You will need your password to sign in again on this phone.", "Sign out", onConfirm = { confirmSignOut = false; vm.signOut(onSignedOut) }, onDismiss = { confirmSignOut = false })
+    if (leaving) ConfirmBox("Log out of ${me?.school?.name ?: "this school"}?", "You will need your password to sign in again on this phone.", "Log out", onConfirm = { leaving = false; actions.signOut() }, onDismiss = { leaving = false })
+    phone?.let { id ->
+        ConfirmBox("Sign out this phone?", "${ui.devices?.firstOrNull { it.id == id }?.let { it.deviceModel ?: it.name } ?: "It"} will need the password again.", "Sign out", onConfirm = { phone = null; actions.signOutPhone(id) }, onDismiss = { phone = null })
     }
 }
 
 @Composable
-private fun Section(title: String?, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        title?.let { Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp)) }
-        Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-            Column { content() }
+private fun Who(me: Me?) = Row(Modifier.fillMaxWidth().heightIn(min = 92.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+    if (me == null) return@Row
+    if (LocalDensity.current.fontScale <= 1.4f) Avatar(me.user.name, 72.dp, selected = true)
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(me.user.name, style = MaterialTheme.typography.headlineSmall, color = Color.White)
+        Text(listOf(me.user.roleLabel, me.school.name).filter { it.isNotBlank() }.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
+        listOfNotNull(me.user.phone, me.user.email, me.user.username).firstOrNull()?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted) }
+    }
+}
+
+@Composable
+private fun Notifications(me: Me?, ui: HomeUi, problem: PushProblem?, actions: ProfileActions) {
+    val family = me?.user?.userType == "parent" || me?.user?.userType == "student"
+    Rows("Notifications") {
+        row {
+            ListRow(
+                if (problem == null) "Notifications are on" else "Notifications are off", onClick = actions::notificationSettings,
+                picture = { IconTile(if (problem == null) TkIcons.Bell else TkIcons.BellOff, accent = if (problem == null) Accent.Green else Accent.Gold) },
+                text = when (problem) {
+                    null -> "Choose in the phone's settings which kinds make a sound."
+                    PushProblem.PermissionOff -> "They are turned off for this app on your phone. Tap to turn them on."
+                    PushProblem.ServerNotSetUp -> "The school's server has not switched them on yet."
+                    PushProblem.NotInBuild -> "This version of the app was built without them."
+                },
+            ) { Arrow() }
         }
+        val r = me?.reminders ?: return@Rows
+        if (r.evening) row { Reminder("Evening, ${clock(r.eveningTime)}", if (family) "Homework due tomorrow" else "Hand-ins waiting to be checked", me.preferences.remindersEvening) { actions.reminders(evening = it) } }
+        if (r.morning && family) row { Reminder("Morning, ${clock(r.morningTime)}", "Homework due today", me.preferences.remindersMorning) { actions.reminders(morning = it) } }
     }
+    ui.prefsError?.let { ErrorNote(it) }
 }
 
 @Composable
-private fun ReminderSwitch(title: String, subtitle: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    ListItem(
-        headlineContent = { Text(title) },
-        supportingContent = { Text(subtitle) },
-        leadingContent = { Icon(TkIcons.Clock, null) },
-        trailingContent = { Switch(checked = checked, onCheckedChange = null) },
-        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surface),
-        modifier = Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = ticking(onChange)),
-    )
+private fun Reminder(title: String, text: String, on: Boolean, onChange: (Boolean) -> Unit) = ListRow(
+    title, Modifier.toggleable(on, role = Role.Switch, onValueChange = ticking(onChange)), text = text, picture = { IconTile(TkIcons.Clock) },
+) { Switch(checked = on, onCheckedChange = null) }
+
+@Composable
+private fun Arrow() = Icon(TkIcons.Forward, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+
+/** The rows of one card, collected first, so a line stands between any two and nowhere else. */
+private class RowsScope { val rows = mutableListOf<@Composable () -> Unit>(); fun row(content: @Composable () -> Unit) { rows += content } }
+
+@Composable
+private fun Rows(title: String, build: RowsScope.() -> Unit) {
+    SectionHeader(title)
+    val scope = RowsScope().apply(build)
+    TCard(padding = RowsPadding, spacing = 0.dp) {
+        scope.rows.forEachIndexed { i, row -> if (i > 0) ListDivider(); row() }
+    }
 }
 
 /** "20:00" → "8:00 PM". */

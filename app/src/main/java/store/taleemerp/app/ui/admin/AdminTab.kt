@@ -1,21 +1,25 @@
 package store.taleemerp.app.ui.admin
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.Modifier
-import store.taleemerp.app.ui.motion.OpenOver
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import store.taleemerp.core.designsystem.LocalGoBack
+import store.taleemerp.app.ui.motion.OpenOver
 import store.taleemerp.app.ui.teacher.TeacherTab
 import store.taleemerp.app.ui.teacher.TeacherViewModel
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.ConfirmBox
+import store.taleemerp.core.designsystem.LocalGoBack
+import store.taleemerp.core.designsystem.LocalMessages
 import store.taleemerp.core.designsystem.Tell
 import store.taleemerp.core.designsystem.Told
-import store.taleemerp.core.designsystem.LocalMessages
 
 /** Screens the owner/admin app shows itself (the rest open "coming to the app"). */
 val ADMIN_KEYS = setOf("home", "students", "admit", "staff", "attendance", "fees", "collect", "receipts", "expenses", "staff-attendance", "notices")
@@ -92,7 +96,6 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
                 onRetry = vm::openAdmission,
                 onOpenProfile = { id -> onOpenTab("students"); vm.openStudent(id) },
                 onAnother = vm::admitAnother,
-                onBack = { back("students") },
             )
         }
         "staff" -> {
@@ -118,9 +121,14 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
         "notices" -> {
             val n by vm.notices.collectAsStateWithLifecycle()
             val ed by vm.noticeEditor.collectAsStateWithLifecycle()
-            LaunchedEffect(Unit) { vm.loadNotices() }
-            AdminNoticesScreen(n, notice, vm::loadNotices, vm::newNotice, vm::deleteNotice, vm::open)
-            NoticeEditorSheet(ed, n.data, vm::updateNotice, vm::postNotice, vm::closeNotice)
+            var leaving by rememberSaveable { mutableStateOf(false) }
+            // A written notice must not be gone with one touch on Back.
+            val leave = { if (vm.noticeEditor.value?.let { !it.save.saving && (it.draft.title.isNotBlank() || it.draft.body.isNotBlank()) } == true) leaving = true else vm.closeNotice() }
+            OpenOver(ed, onBack = leave, Modifier.fillMaxSize(), name = "notice", under = {
+                LaunchedEffect(Unit) { vm.loadNotices() }
+                AdminNoticesScreen(n, notice, vm::loadNotices, vm::newNotice, vm::deleteNotice, vm::open)
+            }) { NoticeForm(it, n.data, vm::updateNotice, vm::postNotice) }
+            if (leaving) ConfirmBox("Leave without posting?", "The notice you wrote is not posted yet.", "Leave", onConfirm = { leaving = false; vm.closeNotice() }, onDismiss = { leaving = false })
         }
     }
 }

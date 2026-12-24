@@ -21,31 +21,29 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import store.taleemerp.app.navigation.RoleNav
-import store.taleemerp.app.ui.home.OnWebsite
 import store.taleemerp.app.ui.home.AllTools
-import store.taleemerp.app.ui.home.HomeContent
-import store.taleemerp.app.ui.home.HomeUi
+import store.taleemerp.app.ui.home.OnWebsite
 import store.taleemerp.app.ui.home.ShellFrame
 import store.taleemerp.app.ui.login.LoginContent
+import store.taleemerp.app.ui.login.LoginState
+import store.taleemerp.app.ui.notifications.NotificationsContent
+import store.taleemerp.app.ui.notifications.PushProblem
 import store.taleemerp.app.ui.parent.AttendanceScreen
 import store.taleemerp.app.ui.parent.ChildSwitcher
 import store.taleemerp.app.ui.parent.DiaryScreen
 import store.taleemerp.app.ui.parent.FeesScreen
-import store.taleemerp.app.ui.notifications.NotificationsContent
-import store.taleemerp.app.ui.notifications.PushProblem
-import store.taleemerp.core.network.NotificationItem
 import store.taleemerp.app.ui.parent.HandInSheet
 import store.taleemerp.app.ui.parent.HandInUi
 import store.taleemerp.app.ui.parent.HomeworkScreen
 import store.taleemerp.app.ui.parent.ParentHome
 import store.taleemerp.app.ui.parent.ResultsScreen
 import store.taleemerp.app.ui.parent.TimetableScreen
-import store.taleemerp.app.ui.login.LoginState
-import store.taleemerp.app.ui.school.FindSchoolContent
-import store.taleemerp.app.ui.school.FindSchoolState
+import store.taleemerp.core.data.DraftFile
+import store.taleemerp.core.data.Resource
+import store.taleemerp.core.data.SubmissionDraft
 import store.taleemerp.core.designsystem.TaleemTheme
 import store.taleemerp.core.designsystem.ThemeMode
-import store.taleemerp.core.data.Resource
+import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.AttendanceMonth
 import store.taleemerp.core.network.Child
 import store.taleemerp.core.network.ChildSummaryBlock
@@ -56,27 +54,25 @@ import store.taleemerp.core.network.FeeTotals
 import store.taleemerp.core.network.FeesPage
 import store.taleemerp.core.network.HomeworkItem
 import store.taleemerp.core.network.HomeworkPage
-import store.taleemerp.core.network.Attachment
-import store.taleemerp.core.network.Submission
-import store.taleemerp.core.data.DraftFile
-import store.taleemerp.core.data.SubmissionDraft
 import store.taleemerp.core.network.Invoice
 import store.taleemerp.core.network.InvoiceLine
 import store.taleemerp.core.network.LastPaid
 import store.taleemerp.core.network.LatestResult
-import store.taleemerp.core.network.Modules
-import store.taleemerp.core.network.NoticeItem
-import store.taleemerp.core.network.Period
-import store.taleemerp.core.network.PortalSummary
-import store.taleemerp.core.network.Receipt
-import store.taleemerp.core.network.SubjectMark
-import store.taleemerp.core.network.SummaryChild
-import store.taleemerp.core.network.Totals
 import store.taleemerp.core.network.Me
 import store.taleemerp.core.network.MeSchool
 import store.taleemerp.core.network.MeUser
+import store.taleemerp.core.network.Modules
+import store.taleemerp.core.network.NoticeItem
+import store.taleemerp.core.network.NotificationItem
+import store.taleemerp.core.network.Period
+import store.taleemerp.core.network.PortalSummary
+import store.taleemerp.core.network.Receipt
 import store.taleemerp.core.network.School
+import store.taleemerp.core.network.SubjectMark
+import store.taleemerp.core.network.Submission
 import store.taleemerp.core.network.Subscription
+import store.taleemerp.core.network.SummaryChild
+import store.taleemerp.core.network.Totals
 
 /**
  * Renders the main screens on different screen sizes and in dark mode, so the
@@ -176,20 +172,7 @@ class ScreenshotTest {
     @Composable
     private fun parentFrame(selected: String, body: @Composable () -> Unit) {
         val items = RoleNav.items("parent", false, parent.permissions, parent.school.modules)
-        ShellFrame(items, selected, {}, online = true, schoolName = parent.school.name, schoolLogo = null, badges = mapOf("notifications" to 2), userName = "Raza Ahmed", userRole = "Parent", edgeToEdge = { store.taleemerp.app.ui.home.drawsItsOwnTop(it, store.taleemerp.app.navigation.Layout.Parent) }) { _, _ -> signedIn("Parent", "Raza Ahmed", body) }
-    }
-
-    @Composable
-    private fun home(me: Me) {
-        val items = RoleNav.items(me.user.userType, me.user.isOwner, me.permissions, me.school.modules)
-        ShellFrame(items, "home", {}, online = true, schoolName = me.school.name, schoolLogo = null) { _, wide ->
-            HomeContent(me, HomeUi(), items, wide, {}, {}, {})
-        }
-    }
-
-    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
-    fun findSchool_smallPhone() = shot("01_find_school_small_phone") {
-        FindSchoolContent(FindSchoolState(query = "noor", results = schools, searched = true), {}, {})
+        ShellFrame(items, selected, {}, online = true, schoolName = parent.school.name, schoolLogo = null, badges = mapOf("notifications" to 2), userName = "Raza Ahmed", userRole = "Parent") { _, _ -> signedIn("Parent", "Raza Ahmed", body) }
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -217,12 +200,6 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
     fun parentHome_tablet() = shot("13_parent_home_tablet") { parentFrame("home") { ParentHome(Resource(summary), {}, {}, {}, darkHeader, halfPastNine) } }
-
-    @Test @Config(qualifiers = "w360dp-h640dp-xhdpi")
-    fun ownerHome_smallPhone() = shot("05_owner_home_small_phone") { home(owner) }
-
-    @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi")
-    fun ownerHome_tablet() = shot("06_owner_home_tablet") { home(owner) }
 
     @Test @Config(qualifiers = "w891dp-h411dp-land-xxhdpi")
     fun login_landscapePhone() = shot("07_login_landscape") {
@@ -336,7 +313,7 @@ class ScreenshotTest {
 
     @Composable
     private fun teacherFrame(selected: String, body: @Composable () -> Unit) =
-        ShellFrame(teacherItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Sana Malik", userRole = "Teacher", actions = RoleNav.quickActions("staff", false, teacherPermissions, teacherItems), edgeToEdge = { store.taleemerp.app.ui.home.drawsItsOwnTop(it, store.taleemerp.app.navigation.Layout.Teacher) }) { _, _ -> signedIn("Teacher", "Sana Malik", body) }
+        ShellFrame(teacherItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Sana Malik", userRole = "Teacher", actions = RoleNav.quickActions("staff", false, teacherPermissions, teacherItems)) { _, _ -> signedIn("Teacher", "Sana Malik", body) }
 
     /** A screen over the tabs. */
     @Composable
@@ -673,18 +650,18 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w411dp-h891dp-night-xxhdpi")
     fun admin_notice_editor_dark() = shot("35_post_notice_dark", dark = true) {
-        store.taleemerp.app.ui.admin.NoticeEditorForm(
+        Pushed { store.taleemerp.app.ui.admin.NoticeForm(
             store.taleemerp.app.ui.admin.NoticeEditor(store.taleemerp.core.data.NoticeDraft(title = "Winter vacation", body = "School will stay closed from 22 December to 1 January.", audience = "classes", classIds = setOf(1L), publishOn = today)),
             store.taleemerp.core.network.NoticesBoard(audiences = listOf(store.taleemerp.core.network.ValueLabel("everyone", "Everyone"), store.taleemerp.core.network.ValueLabel("classes", "Selected classes")), classes = listOf(store.taleemerp.core.network.IdName(1, "Class 3"), store.taleemerp.core.network.IdName(2, "Class 4")), today = today),
             {}, {},
-        )
+        ) }
     }
 
     /** Student signed in on a small phone: their own screens, no child switcher. */
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
     fun student_home() = shot("36_student_home") {
         val items = RoleNav.items("student", false, listOf("portal.access"), listOf("homework", "exams", "communication"))
-        ShellFrame(items, "home", {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, edgeToEdge = { it == "home" }) { _, _ -> signedIn("Student", "Ahmed Raza") { ParentHome(Resource(summary), {}, {}, {}, {}) } }
+        ShellFrame(items, "home", {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> signedIn("Student", "Ahmed Raza") { ParentHome(Resource(summary), {}, {}, {}, {}) } }
     }
 
     private val waitingItems = listOf(
@@ -730,18 +707,18 @@ class ScreenshotTest {
 
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
     fun chat_conversation() = shot("51_chat_conversation") {
-        store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, chatThreads[0], chatMessages, loading = false, draft = "Ji, we will", pending = listOf(store.taleemerp.app.ui.chat.PendingMessage("k", "Sent without signal"))), {}, {}, {}, {})
+        Pushed { store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, chatThreads[0], chatMessages, loading = false, draft = "Ji, we will", pending = listOf(store.taleemerp.app.ui.chat.PendingMessage("k", "Sent without signal"))), {}, {}, {}) }
     }
 
     @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
     fun chat_conversation_small_large_text_dark() = shot("52_chat_small_text_150_dark", dark = true, fontScale = 1.5f) {
-        store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, chatThreads[0], chatMessages, loading = false), {}, {}, {}, {})
+        Pushed { store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, chatThreads[0], chatMessages, loading = false), {}, {}, {}) }
     }
 
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
     fun chat_owner_reading() = shot("53_chat_owner_reading") {
         val t = chatThreads[0].copy(with = null, mine = false, canSend = false)
-        store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, t, chatMessages.map { it.copy(mine = false) }, loading = false), {}, {}, {}, {})
+        Pushed { store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, t, chatMessages.map { it.copy(mine = false) }, loading = false), {}, {}, {}) }
     }
 
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
@@ -796,7 +773,7 @@ class ScreenshotTest {
         )
         val totals = kotlinx.serialization.json.buildJsonObject { put("class", kotlinx.serialization.json.JsonPrimitive("Total")); put("boys", kotlinx.serialization.json.JsonPrimitive(33)); put("girls", kotlinx.serialization.json.JsonPrimitive(31)); put("total", kotlinx.serialization.json.JsonPrimitive(64)) }
         val cols = listOf(store.taleemerp.core.network.ReportColumn("class", "Class"), store.taleemerp.core.network.ReportColumn("section", "Section"), store.taleemerp.core.network.ReportColumn("boys", "Boys", "number"), store.taleemerp.core.network.ReportColumn("girls", "Girls", "number"), store.taleemerp.core.network.ReportColumn("total", "Total", "number"))
-        store.taleemerp.app.ui.school.ReportScreen(Resource(store.taleemerp.core.network.ReportPage(store.taleemerp.core.network.ReportMeta("student-strength", "Student strength", "Boys and girls in each class and section."), store.taleemerp.core.network.ReportResult(cols, rows, totals))), {}, {})
+        store.taleemerp.app.ui.school.ReportScreen(Resource(store.taleemerp.core.network.ReportPage(store.taleemerp.core.network.ReportMeta("student-strength", "Student strength", "Boys and girls in each class and section."), store.taleemerp.core.network.ReportResult(cols, rows, totals))), {})
     }
 
     /** The whole menu as groups of tiles, opened over the tabs. */
@@ -869,7 +846,7 @@ class ScreenshotTest {
                 ),
                 errors = mapOf("father.phone" to "Give at least one parent or guardian mobile number."),
             ),
-            {}, {}, {}, { null }, {}, {}, {}, {}, {}, {}, {}, {},
+            {}, {}, {}, { null }, {}, {}, {}, {}, {}, {}, {},
         )
     }
 
@@ -880,7 +857,7 @@ class ScreenshotTest {
                 form = store.taleemerp.core.data.Resource(admissionForm),
                 done = store.taleemerp.core.network.AdmittedStudent(7, "Hamza Tariq", "ADM-0142", "Class 1 B", 18),
             ),
-            {}, {}, {}, { null }, {}, {}, {}, {}, {}, {}, {}, {},
+            {}, {}, {}, { null }, {}, {}, {}, {}, {}, {}, {},
         )
     }
 
@@ -1019,7 +996,7 @@ class ScreenshotTest {
                 store.taleemerp.core.network.ResultSummary(4, 3, 1, 0, 69.1, 91.0),
                 store.taleemerp.core.network.ResultCan(calculate = true, publish = true),
             )),
-            {}, {}, {}, {}, {},
+            {}, {}, {}, {},
         )
     }
 
@@ -1037,7 +1014,7 @@ class ScreenshotTest {
     fun loading_admission() = shot("88_loading_admission") {
         store.taleemerp.app.ui.admin.AdmissionScreen(
             store.taleemerp.app.ui.admin.AdmissionState(form = store.taleemerp.core.data.Resource(loading = true)),
-            {}, {}, {}, { null }, {}, {}, {}, {}, {}, {}, {}, {},
+            {}, {}, {}, { null }, {}, {}, {}, {}, {}, {}, {},
         )
     }
 }
