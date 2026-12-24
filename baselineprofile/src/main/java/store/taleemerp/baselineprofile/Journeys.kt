@@ -45,6 +45,8 @@ fun Walk.owner() {
     see("Past the due date", "fees")
     scrollDown(4)
     scrollUpTo("Expenses")
+    repeat(3) { forgetOldScreen(); if (!device.hasObject(By.text("Collect"))) swipe(from = 0.35, to = 0.75) } // to the very top
+    standStill()
     // "Collect" under the dark header, not a button in a row further down.
     tap { see("Collect", null); device.findObjects(By.text("Collect")).minBy { it.visibleBounds.top } }
     device.waitForIdle()
