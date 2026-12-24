@@ -1,0 +1,64 @@
+Applications Graphics Acceleration Info:
+Uptime: 227795 Realtime: 227795
+
+** Graphics info for pid 2886 [store.taleemerp.app] **
+
+Stats since: 50496267165ns
+Total frames rendered: 2739
+Janky frames: 2275 (83.06%)
+90th percentile: 121ms
+95th percentile: 125ms
+99th percentile: 133ms
+Number Missed Vsync: 1744
+Number High input latency: 179
+Number Slow UI thread: 1208
+Number Slow bitmap uploads: 247
+Number Slow issue draw commands: 2268
+
+Caches:
+Current memory usage / total memory usage (bytes):
+  TextureCache           667553 / 75497472
+  LayerCache           31195136 / 50331648 (numLayers = 3)
+    Layer size 1088x2432; isTextureLayer()=0; texid=645 fbo=0; refs=1
+    Layer size 1088x2432; isTextureLayer()=0; texid=629 fbo=0; refs=1
+    Layer size 1088x2304; isTextureLayer()=0; texid=626 fbo=0; refs=1
+  Layers total   31195136 (numLayers = 3)
+  RenderBufferCache     5292032 /  8388608
+  GradientCache           32768 /  1048576
+  PathCache            13111248 / 33554432
+  TessellationCache      765552 /  1048576
+  TextDropShadowCache         0 /  6291456
+  PatchCache                  0 /   131072
+  FontRenderer 0 A8     3145728 /  3145728
+  FontRenderer 0 RGBA         0 /        0
+  FontRenderer 0 total  3145728 /  3145728
+Other:
+  FboCache                    0 /        0
+Total memory usage:
+  54210017 bytes, 51.70 MB
+
+Profile data in ms:
+
+	store.taleemerp.app/store.taleemerp.app.MainActivity/android.view.ViewRootImpl@bece0b5 (visibility=0)
+Stats since: 50496267165ns
+Total frames rendered: 2739
+Janky frames: 2275 (83.06%)
+90th percentile: 121ms
+95th percentile: 125ms
+99th percentile: 133ms
+Number Missed Vsync: 1744
+Number High input latency: 179
+Number Slow UI thread: 1208
+Number Slow bitmap uploads: 247
+Number Slow issue draw commands: 2268
+
+View hierarchy:
+
+  store.taleemerp.app/store.taleemerp.app.MainActivity/android.view.ViewRootImpl@bece0b5
+  8 views, 9.30 kB of display lists
+
+
+Total ViewRootImpl: 1
+Total Views:        8
+Total DisplayList:  9.30 kB
+
