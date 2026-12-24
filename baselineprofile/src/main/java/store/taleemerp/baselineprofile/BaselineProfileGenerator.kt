@@ -158,6 +158,117 @@ class BaselineProfileGenerator {
         see("Ahmed’s day", "parent-home-again")
     }
 
+    /** The chat, what the school told, and the pages behind "All tools". */
+    @Test
+    fun office() = use(FakeSchool.Who.Office, rounds = 4) {
+        see("Your school's plan", "office-home")
+
+        tab("Chats")
+        see("Father 1", "chats")
+        scrollDown(1)
+        scrollUpTo("Father 1")
+        tap { see("Father 1", null) }
+        see("Message 40", "chat", contains = true)
+        repeat(3) { swipe(from = 0.35, to = 0.65) } // the older ones are above
+        picture("chat-older")
+        tap { see("Message", null, description = true) }
+        device.waitForIdle()
+        device.executeShellCommand("input text Thank%syou")
+        see("Thank you", "chat-keyboard")
+        tap { see("Send", null, description = true) }
+        see("9:41 am", "chat-sent")
+        device.pressBack() // the keyboard
+        device.waitForIdle()
+        if (!device.hasObject(By.desc("New chat"))) device.pressBack()
+        tap { see("New chat", null, description = true) }
+        see("Student name", "new-chat")
+        device.pressBack()
+        see("Father 1", null)
+
+        tap { see("Quick actions", null, description = true) }
+        tap { see("All tools", null) }
+        see("Search menu", null)
+        fun open(name: String, shown: String, shot: String, inside: () -> Unit = {}) {
+            scrollDownTo(name)
+            tap { see(name, null) }
+            see(shown, shot)
+            inside()
+            device.pressBack()
+            Thread.sleep(700) // the page slides away; the menu stands where it was left
+            see(name, null)
+        }
+        open("Reports", "Class averages", "reports") {
+            scrollDownTo("Fee defaulters")
+            tap { see("Fee defaulters", null) }
+            see("Student 3", "report")
+            scrollDown(3)
+            device.pressBack()
+            see("Fee defaulters", null)
+        }
+        open("Classes & sections", "Class 1", "classes") { scrollDown(1) }
+        open("Exams & marks", "First term", "exams") {
+            tap { see("Check and publish", null) }
+            see("Class list", "exam-results")
+            scrollDown(3)
+            device.pressBack()
+            see("Finished", null)
+        }
+        open("Notices", "Notice 1", "notices") {
+            tap { see("Notice 1", null) }
+            see("Show less", "notice-open")
+            scrollDown(2)
+            tap { see("Write a notice", null) }
+            see("Post notice", "write-notice")
+            device.pressBack()
+            see("Write a notice", null)
+        }
+        open("Calendar", "Event 1", "calendar")
+        open("Library", "Books out now", "library") {
+            scrollDownTo("Give out")
+            tap { see("Give out", null) }
+            see("Give out a book", "give-out")
+            device.pressBack()
+            see("Give out", null)
+        }
+        open("Certificates", "Student 1", "certificates")
+        open("Inventory", "Running low", "inventory")
+        open("Leave", "Waiting for you", "leave") {
+            tap { see("Apply for leave", null) }
+            see("Send application", "leave-form")
+            device.pressBack()
+            see("Waiting for you", null)
+        }
+        open("Staff", "Teacher 1", "staff") {
+            tap { see("Teacher 1", null) }
+            see("Call", "staff-open", contains = true)
+            scrollDown(3)
+        }
+        open("Notifications", "Today", "notifications") {
+            tap { see("Diary", null) }
+            see("Notification 5", "notifications-diary")
+        }
+        // The profile is behind the person's name at the top of the menu.
+        scrollUpTo("Test Owner")
+        tap { see("Test Owner", null) }
+        see("Appearance", "profile")
+        tap { see("Dark", null) }
+        picture("profile-dark")
+        tap { see("Light", null) }
+        scrollDownTo("Change password")
+        tap { see("Change password", null) }
+        see("Save password", "password")
+        device.pressBack()
+        see("Change password", null)
+        scrollDownTo("Log out")
+        picture("profile-end")
+        device.pressBack()
+        Thread.sleep(700)
+        see("Search menu", null)
+        device.pressBack()
+        tab("Home")
+        see("Your school's plan", null)
+    }
+
     @Test
     fun owner() = use(FakeSchool.Who.Owner, rounds = 8) {
         see("Home", "home")
@@ -196,7 +307,7 @@ class BaselineProfileGenerator {
         scrollDown(4)
         scrollUpTo("Expenses")
         // "Collect" under the dark header, not a button in a row further down.
-        tap { device.findObjects(By.text("Collect")).minBy { it.visibleBounds.top } }
+        tap { see("Collect", null); device.findObjects(By.text("Collect")).minBy { it.visibleBounds.top } }
         device.waitForIdle()
         forgetOldScreen()
         val search = device.wait(Until.findObject(By.clazz("android.widget.EditText")), 15_000)
@@ -221,7 +332,7 @@ class BaselineProfileGenerator {
         tap { see("Receipts", "back-on-fees") }
         see("Receipt no. or student", "receipts") // its search box
         scrollDown(1)
-        tap { device.findObjects(By.textStartsWith("Student ")).maxBy { it.visibleBounds.top } }
+        tap { see("Student ", null, contains = true); device.findObjects(By.textStartsWith("Student ")).maxBy { it.visibleBounds.top } }
         see("Received from", "receipt")
         device.pressBack()
         see("Receipts", "receipts-again") // the list stands where it was left
@@ -234,7 +345,7 @@ class BaselineProfileGenerator {
         see("Reject this expense?", "box")
         device.findObject(By.clazz("android.widget.EditText")).text = "Not ours"
         device.waitForIdle()
-        tap { device.findObjects(By.text("Reject")).maxBy { it.visibleBounds.bottom } }
+        tap { see("Reject", null); device.findObjects(By.text("Reject")).maxBy { it.visibleBounds.bottom } }
         // The capsule takes no touches, so the test tool can't find its text; the picture shows it.
         Thread.sleep(1_000)
         picture("message-above-box")
@@ -277,14 +388,16 @@ class BaselineProfileGenerator {
 
     /** Waits for a text on the screen; stops with a picture of the screen when it does not come. */
     private fun MacrobenchmarkScope.see(text: String, shot: String?, contains: Boolean = false, description: Boolean = false): UiObject2 {
-        forgetOldScreen()
-        val found = device.wait(Until.findObject(if (description) By.desc(text) else if (contains) By.textContains(text) else By.text(text)), 15_000)
+        val what = if (description) By.desc(text) else if (contains) By.textContains(text) else By.text(text)
+        // Asked anew every few seconds: the test tool can hold on to a screen that was still moving.
+        var found: UiObject2? = null
+        repeat(6) { if (found == null) { forgetOldScreen(); found = device.wait(Until.findObject(what), 2_500) } }
         if (found == null) {
             picture("missing-$text")
             error("\"$text\" did not appear")
         }
         shot?.let { picture(it) }
-        return found
+        return found!!
     }
 
     /** Finds and taps; looks again when the screen was drawn anew between the two (the test tool then loses its find). */

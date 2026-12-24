@@ -1,18 +1,10 @@
 package store.taleemerp.app.ui.home
 
-import store.taleemerp.core.designsystem.LargeTitle
-import store.taleemerp.core.designsystem.LocalPageBottom
-import store.taleemerp.core.update.showsCard
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,7 +12,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.selected
@@ -37,10 +28,13 @@ import store.taleemerp.app.ui.motion.rememberOpenedScreens
 import store.taleemerp.app.ui.notifications.NotificationsScreen
 import store.taleemerp.app.ui.notifications.NotificationsViewModel
 import store.taleemerp.app.ui.notifications.PushPrompt
+import store.taleemerp.app.ui.parent.part
 import store.taleemerp.app.ui.profile.ProfileScreen
 import store.taleemerp.core.designsystem.EmptyState
+import store.taleemerp.core.designsystem.LargeTitlePage
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.update.showsCard
 
 fun iconFor(key: String): ImageVector = when (key) {
     // Website pages ("web:<path>") get the icon of their area.
@@ -104,9 +98,6 @@ fun openUrl(context: android.content.Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
-/** Opens a page of the school's TaleemERP website in the phone's browser. */
-fun openWebsite(context: android.content.Context, base: String?, path: String) = openUrl(context, websiteUrl(base, path))
-
 @Composable
 fun HomeShell(
     vm: HomeViewModel,
@@ -114,6 +105,7 @@ fun HomeShell(
     onAddSchool: () -> Unit,
     onChangePassword: () -> Unit,
     onSignedOut: (anotherAccountLeft: Boolean) -> Unit,
+    onSwitched: () -> Unit = {},
     notifVm: NotificationsViewModel? = null,
     openRequests: MutableStateFlow<OpenRequest?>? = null,
     teacherVm: store.taleemerp.app.ui.teacher.TeacherViewModel? = null,
@@ -124,6 +116,7 @@ fun HomeShell(
     schoolVm: store.taleemerp.app.ui.school.SchoolViewModel? = null,
 ) {
     val me by vm.me.collectAsStateWithLifecycle()
+    val homeUi by vm.ui.collectAsStateWithLifecycle()
     val online by vm.online.collectAsStateWithLifecycle()
     val activeKey = vm.accounts.collectAsStateWithLifecycle().value.second
     val outboxAll by (saver?.outbox?.items ?: MutableStateFlow(emptyList())).collectAsStateWithLifecycle()
@@ -170,14 +163,18 @@ fun HomeShell(
     }
 
     // A tapped notification: switch to its school if needed, then open its screen (and child).
+    var switching by remember { mutableStateOf(false) }
     LaunchedEffect(request, me?.school?.slug) {
+        // This app is on its way out; the fresh one of the other school opens what was asked for.
+        if (switching) return@LaunchedEffect
         val r = request ?: return@LaunchedEffect
         val m = me ?: return@LaunchedEffect
         if (r.school != null && r.school != m.school.slug) {
             val target = vm.accounts.value.first.firstOrNull { it.schoolSlug == r.school }
             if (target != null) {
-                vm.switchTo(target.key) {}
-                return@LaunchedEffect // runs again once that school's profile is loaded
+                switching = true
+                vm.switchTo(target.key, onSwitched)
+                return@LaunchedEffect // the request waits and is opened in that school
             }
         }
         openRequests?.value = null
@@ -217,7 +214,6 @@ fun HomeShell(
         userName = me?.user?.name,
         userRole = me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) },
         actions = actions,
-        edgeToEdge = { key -> me?.let { drawsItsOwnTop(key, RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions)) } == true },
         topShown = waiting.isNotEmpty() || upd.showsCard,
         top = {
             store.taleemerp.app.outbox.OutboxStrip(waiting, online) { outboxOpen = true }
@@ -233,7 +229,7 @@ fun HomeShell(
             }
         },
     ) { key, wide ->
-      androidx.compose.runtime.CompositionLocalProvider(LocalUnreadNotifications provides unread, LocalUserRole provides me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) }, LocalUserName provides me?.user?.name, LocalOpenable provides openable) {
+      androidx.compose.runtime.CompositionLocalProvider(LocalUnreadNotifications provides unread, LocalUserRole provides me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) }, LocalUserName provides me?.user?.name, LocalOpenable provides openable, LocalSchoolNote provides schoolNote(me, homeUi.blocked)) {
         val item = items.firstOrNull { it.key == key } ?: items.first()
         val family = me?.user?.userType == "parent" || me?.user?.userType == "student"
         val layout = me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } ?: store.taleemerp.app.navigation.Layout.Parent
@@ -246,8 +242,7 @@ fun HomeShell(
             ScreenHost.Parent -> store.taleemerp.app.ui.parent.ParentTab(parentVm, key, choose)
             ScreenHost.Admin -> adminTab()
             ScreenHost.Teacher -> teacherVm?.let { store.taleemerp.app.ui.teacher.TeacherTab(it, key, me?.user?.name, choose) }
-            ScreenHost.Home -> HomeScreen(vm, items, wide, choose)
-            ScreenHost.Profile -> ProfileScreen(vm, onAddSchool, onChangePassword, onSignedOut)
+            ScreenHost.Profile -> ProfileScreen(vm, onAddSchool, onChangePassword, onSwitched, onSignedOut)
             ScreenHost.Website -> OnWebsite(item) { openPage(item) }
         }
       }
@@ -262,16 +257,8 @@ fun HomeShell(
     }
 }
 
-/** Screens with a large title or a dark header: they draw behind the phone's clock themselves. All others start below it. */
-fun drawsItsOwnTop(key: String, layout: store.taleemerp.app.navigation.Layout): Boolean = when (hostFor(key, layout)) {
-    ScreenHost.Admin -> key in setOf("home", "students", "attendance", "staff-attendance", "fees", "collect", "receipts", "expenses")
-    ScreenHost.Parent, ScreenHost.Teacher, ScreenHost.TeacherClasses -> true
-    ScreenHost.School -> key == "marks"
-    else -> false
-}
-
 /** Which part of the app draws a menu item's screen. */
-enum class ScreenHost { School, TeacherClasses, Chat, Notifications, Parent, Admin, Teacher, Home, Profile, Website }
+enum class ScreenHost { School, TeacherClasses, Chat, Notifications, Parent, Admin, Teacher, Profile, Website }
 
 /** The one place that decides where each menu item goes (checked by RoleNavTest for every role). */
 fun hostFor(key: String, layout: store.taleemerp.app.navigation.Layout): ScreenHost {
@@ -286,7 +273,6 @@ fun hostFor(key: String, layout: store.taleemerp.app.navigation.Layout): ScreenH
         // Teachers use the admin screens for the student list and notices (the school decides what they may do).
         layout == store.taleemerp.app.navigation.Layout.Teacher && key in setOf("students", "notices") -> ScreenHost.Admin
         layout == store.taleemerp.app.navigation.Layout.Teacher && key in store.taleemerp.app.ui.teacher.TEACHER_KEYS -> ScreenHost.Teacher
-        key == "home" -> ScreenHost.Home
         key == "profile" -> ScreenHost.Profile
         else -> ScreenHost.Website
     }
@@ -295,17 +281,12 @@ fun hostFor(key: String, layout: store.taleemerp.app.navigation.Layout): ScreenH
 /** Shown only if a menu item has no app screen: it opens on the website, signed in. */
 @Composable
 fun OnWebsite(item: NavItem, onOpen: () -> Unit) {
-    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = LocalPageBottom.current), contentAlignment = Alignment.TopCenter) {
-        LargeTitle(item.label)
-        EmptyState(
-            icon = iconFor(item.key),
-            title = item.label,
-            message = "Tap below to open ${item.label}.",
-            modifier = Modifier.padding(top = 96.dp),
-            action = {
-                Spacer(Modifier.height(4.dp))
-                PrimaryButton("Open ${item.label}", onClick = onOpen, modifier = Modifier.padding(horizontal = 24.dp))
-            },
-        )
+    LargeTitlePage(item.label) {
+        part("open") {
+            EmptyState(
+                iconFor(item.key), "This page is on the website", "It opens here in the app, already signed in.",
+                action = { PrimaryButton("Open ${item.label}", onClick = onOpen, modifier = Modifier.padding(horizontal = 24.dp)) },
+            )
+        }
     }
 }

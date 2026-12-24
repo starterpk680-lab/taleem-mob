@@ -110,7 +110,7 @@ class PartsPictureTest {
         hero = {
             Text("Received in December", color = LocalTaleemColors.current.heroMuted, style = MaterialTheme.typography.bodySmall)
             MoneyText("Rs\u00A01,235,000", style = MaterialTheme.typography.headlineLarge, color = Color.White)
-            HeroInset(Modifier.padding(top = 16.dp).fillMaxWidth()) { Text("37 families are overdue", color = Color.White, style = MaterialTheme.typography.bodyMedium) }
+            Text("37 families are overdue", Modifier.padding(top = 16.dp), color = Color.White, style = MaterialTheme.typography.bodyMedium)
         },
     ) { students() }
 

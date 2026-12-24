@@ -1,6 +1,5 @@
 package store.taleemerp.app.ui.home
 
-import store.taleemerp.core.designsystem.LocalUnderStatusBar
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -66,6 +65,7 @@ import store.taleemerp.core.designsystem.FloatingBarSpace
 import store.taleemerp.core.designsystem.FloatingTabBar
 import store.taleemerp.core.designsystem.LocalPageBottom
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.LocalUnderStatusBar
 import store.taleemerp.core.designsystem.Motion
 import store.taleemerp.core.designsystem.SchoolLogo
 import store.taleemerp.core.designsystem.TabLabel
@@ -101,8 +101,6 @@ fun ShellFrame(
     userName: String? = null,
     userRole: String? = null,
     actions: List<QuickAction> = emptyList(),
-    /** Pages that draw behind the phone's status bar themselves (a large title or a dark header). */
-    edgeToEdge: (key: String) -> Boolean = { false },
     content: @Composable (key: String, wide: Boolean) -> Unit,
 ) {
     var moreOpen by rememberSaveable { mutableStateOf(false) }
@@ -153,10 +151,8 @@ fun ShellFrame(
                 onSelect(picked)
             }
         }
-        val screen: @Composable (String) -> Unit = { key ->
-            val opening = @Composable { FirstOpening(key) { content(key, wide) } }
-            if (edgeToEdge(key)) opening() else BelowStatusBar(opening)
-        }
+        // Every page has a large title or a dark header and draws behind the phone's status bar itself.
+        val screen: @Composable (String) -> Unit = { key -> FirstOpening(key) { content(key, wide) } }
         val strips = !online || topShown
 
         val body: @Composable (Modifier) -> Unit = { mod ->
@@ -220,11 +216,6 @@ fun ShellFrame(
         }
     }
 }
-
-/** A page that does not draw behind the phone's status bar itself. */
-@Composable
-private fun BelowStatusBar(content: @Composable () -> Unit) =
-    Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))) { content() }
 
 @Composable
 private fun OfflineStrip() = Surface(color = MaterialTheme.colorScheme.surfaceVariant) {

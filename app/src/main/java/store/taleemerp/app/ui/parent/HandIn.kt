@@ -20,13 +20,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,6 +42,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,6 +54,7 @@ import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TextInput
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.Submission
 import store.taleemerp.core.util.HandInRules
@@ -140,17 +142,13 @@ fun HandInSheet(
         ui.sent?.let { SentDone(it, onClose); return@Column }
         if (ui.queued) { QueuedDone(onClose); return@Column }
         Text(if (h.submission?.status == "returned") "Send corrected work" else "Hand in homework", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-        Text("${h.title} · ${HandInRules.hint(type)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("${h.title}. ${HandInRules.hint(type)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         h.submission?.takeIf { it.status == "returned" }?.feedback?.let { FeedbackNote(it, returned = true) }
 
         if (HandInRules.allowsText(type)) {
-            OutlinedTextField(
-                value = ui.draft.body,
-                onValueChange = onBody,
-                label = { Text("Answer") },
-                enabled = !ui.sending,
-                minLines = 4,
-                modifier = Modifier.fillMaxWidth(),
+            TextInput(
+                ui.draft.body, { if (!ui.sending) onBody(it) }, "Answer", singleLine = false,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences), fieldModifier = Modifier.heightIn(min = 110.dp),
             )
         }
         if (HandInRules.allowsPhotos(type)) {

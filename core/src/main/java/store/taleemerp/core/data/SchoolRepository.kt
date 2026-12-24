@@ -93,7 +93,8 @@ class SchoolRepository(private val portal: PortalRepository, private val writer:
     suspend fun publishResults(exam: Long, publish: Boolean) =
         writer.json("POST", "api/v1/admin/exams/$exam/" + (if (publish) "publish" else "unpublish"), null, store.taleemerp.core.network.SaveResult.serializer())
     fun reports() = portal.load("api/v1/admin/reports", ReportsIndex.serializer())
-    fun report(key: String) = portal.load("api/v1/admin/reports/$key", ReportPage.serializer())
+    /** A report of the website. Without days the school's own choice counts (mostly this month). */
+    fun report(key: String, from: String? = null, to: String? = null) = portal.load("api/v1/admin/reports/$key" + if (from != null && to != null) "?from=$from&to=$to" else "", ReportPage.serializer())
 }
 
 /** One student's mark: a number, or absent (blank = not entered). */

@@ -14,7 +14,8 @@ import java.time.ZoneId
  * address. Nothing here is real, and nothing here goes into the app.
  */
 class FakeSchool {
-    enum class Who { Owner, Teacher, Parent }
+    /** Office: the owner of a school with every module and the chat, so the tabs are others. */
+    enum class Who { Owner, Teacher, Parent, Office }
 
     /** Who signs in with whatever is typed. */
     @Volatile var who = Who.Owner
@@ -38,6 +39,7 @@ class FakeSchool {
         return when {
             path == "auth/login" -> json("""{"token":"test-token","school":{"slug":"test-school","name":"Test School"},"user":${user()}}""")
             path == "me" -> json(if (who == Who.Owner) ME else me())
+            who == Who.Office -> office(path, request.method == "POST", url.queryParameter("after") != null)
             who == Who.Teacher -> teacher(path, request.method == "POST")
             who == Who.Parent -> parent(path)
             path == "admin/dashboard" -> json(DASHBOARD)
@@ -60,15 +62,16 @@ class FakeSchool {
     /* ------------------------------------------------------------ Teacher and parent */
 
     private fun user() = when (who) {
-        Who.Owner -> """{"id":1,"name":"Test Owner","user_type":"staff","is_owner":true,"role_label":"Owner"}"""
+        Who.Owner, Who.Office -> """{"id":1,"name":"Test Owner","user_type":"staff","is_owner":true,"role_label":"Owner"}"""
         Who.Teacher -> """{"id":2,"name":"Test Teacher","user_type":"staff","role_label":"Teacher"}"""
         Who.Parent -> """{"id":3,"name":"Test Parent","user_type":"parent","role_label":"Parent"}"""
     }
 
-    private fun me() = """{"user":${user()},"school":{"slug":"test-school","name":"Test School","type":"school","city":"Lahore","modules":["fees","attendance","exams","communication","homework","portal"]},
+    private fun me() = """{"user":${user()},"school":{"slug":"test-school","name":"Test School","type":"school","city":"Lahore","modules":["fees","attendance","exams","communication","homework","portal"${if (who == Who.Office) ""","events","library","certificates","inventory","payroll"""" else ""}]},
+        "chat":{"enabled":${who == Who.Office},"can_monitor":true,"unread":1},
         "permissions":[${if (who == Who.Teacher) """"attendance.mark","timetable.view","homework.create","diary.create","students.view","marks.enter"""" else """"portal.access""""}],
         "children":[${if (who == Who.Parent) """{"id":1,"name":"Ahmed Raza","class":"Class 5 – A"},{"id":2,"name":"Sara Raza","class":"Class 2 – B"}""" else ""}],
-        "subscription":{"status":"active","can_write":true}}"""
+        "subscription":{"status":"active","can_write":true${if (who == Who.Office) ""","expiring":true,"days_left":5""" else ""}}}"""
 
     private val today get() = LocalDate.now(ZoneId.of("Asia/Karachi"))
 
@@ -96,6 +99,39 @@ class FakeSchool {
             "students":[${(1..34).joinToString(",") { """{"id":$it,"name":"Student $it","roll_no":$it,"section":"${if (it <= 17) "A" else "B"}"${if (it in 3..22) ""","marks":${20 + it}""" else ""}}""" }}]}""")
         path == "notifications" -> json("""{"data":[],"unread":0}""")
         else -> MockResponse().setResponseCode(404).setBody("""{"message":"Not in the test school"}""")
+    }
+
+    private fun office(path: String, save: Boolean, poll: Boolean): MockResponse {
+        val month = today.toString().take(7)
+        fun thread(i: Int) = """{"id":$i,"student":{"id":$i,"name":"Student $i"},"parent":{"id":${100 + i},"name":"Father $i"},"teacher":{"id":1,"name":"Test Owner"},"with":"Father $i","last_message_at":"${today}T09:00:00+05:00","last_preview":"Message 40 of Father $i","unread":${if (i == 1) 1 else 0},"can_send":true}"""
+        fun report(key: String, title: String, rows: String, columns: String = "", note: String = "") = """{"report":{"key":"$key","title":"$title"},"result":{"columns":[$columns],"rows":[$rows]$note}}"""
+        return when {
+            path.endsWith("/messages") && save -> json("""{"message":{"id":41,"sender_id":1,"mine":true,"body":"Thank you","at":"${today}T09:41:00+05:00"}}""").setBodyDelay(400, java.util.concurrent.TimeUnit.MILLISECONDS)
+            save -> json("""{"message":"Saved."}""")
+            path == "admin/dashboard" -> json(DASHBOARD)
+            path == "chat/threads" -> json("""{"data":[${(1..20).joinToString(",") { thread(it) }}],"unread_total":1,"can_start":true,"can_monitor":true}""")
+            path.startsWith("chat/threads/") -> json("""{"thread":${thread(path.substringAfterLast('/').toInt())},"messages":[${if (poll) "" else (1..40).joinToString(",") { """{"id":$it,"sender_id":${if (it % 3 == 0) 1 else 101},"mine":${it % 3 == 0},"body":"Message $it, about the homework of this week.","at":"${today.minusDays(((40 - it) / 10).toLong())}T09:${(it + 10)}:00+05:00"}""" }}],"has_older":false}""")
+            path == "chat/contacts" -> json("""{"data":[${(1..12).joinToString(",") { """{"student":{"id":$it,"name":"Student $it","class":"Class 5 A"},"people":[{"user_id":${100 + it},"name":"Father $it","role":"father"}]}""" }}]}""")
+            path == "notifications" -> json("""{"data":[${(1..24).joinToString(",") { """{"id":$it,"type":"${listOf("homework", "diary", "notice", "fees")[it % 4]}","title":"Notification $it","body":"What the school told, in one line.","read":${it > 3},"created_at":"${today.minusDays((it / 5).toLong())}T09:15:00+05:00"}""" }}],"unread":3}""")
+            path == "admin/staff" -> json("""{"data":[${(1..46).joinToString(",") { """{"id":$it,"name":"Teacher $it","employee_no":"EMP-$it","designation":"Teacher","phone":"03001234567","today":"${if (it % 9 == 0) "absent" else "present"}"}""" }}]}""")
+            path == "admin/notices" -> json("""{"data":[${(1..12).joinToString(",") { """{"id":$it,"title":"Notice $it","body":"School stays closed from 22 December to 31 December. Please collect the books before the holidays, and see that the holiday homework is done in time. Classes start again on 1 January at 8 in the morning.","audience":"everyone","audience_label":"Everyone","publish_on":"${today.minusDays(it.toLong())}","author":"Test Owner"}""" }}],"audiences":[{"value":"everyone","label":"Everyone"}],"classes":[{"id":1,"name":"Class 1"}],"today":"$today","can":{"create":true,"delete":true}}""")
+            path == "leave" -> json("""{"items":[${(1..14).joinToString(",") { """{"id":$it,"employee":{"id":$it,"name":"Teacher $it"},"type":"Casual leave","from":"$today","to":"$today","days":1,"reason":"Family work","status":"${if (it < 3) "pending" else "approved"}"}""" }}],"pendingCount":2,"types":[{"id":1,"name":"Casual leave"},{"id":2,"name":"Sick leave"}],"me":{"id":1,"name":"Test Owner","balance":[{"type":"Casual leave","allowed":10,"used":3,"remaining":7}]},"can":{"approve":true,"apply":true},"today":"$today"}""")
+            path == "events" -> json("""{"month":"$month","events":[${(1..8).joinToString(",") { """{"id":$it,"title":"Event $it","type":"${if (it % 2 == 0) "holiday" else "meeting"}","starts_on":"$month-1$it","ends_on":"$month-1$it"}""" }}],"types":{"holiday":"Holiday","meeting":"Meeting"},"today":"$today"}""")
+            path == "library" -> json("""{"books":{"data":[${(1..25).joinToString(",") { """{"id":$it,"title":"Book $it","author":"Author $it","accession_no":"A-$it","copies":5,"out":1,"available":4}""" }}],"last_page":4,"total":96},"issues":[${(1..8).joinToString(",") { """{"id":$it,"book":"Borrowed book $it","borrower":"Student $it","issued_on":"$today","due_on":"${today.plusDays(14)}"}""" }}],"stats":{"titles":96,"copies":410,"out":8,"overdue":0},"can":{"issue":true},"today":"$today"}""")
+            path == "library/borrowers" -> json("""[${(1..5).joinToString(",") { """{"type":"student","id":$it,"name":"Student $it","detail":"Class 5 A"}""" }}]""")
+            path == "admin/certificates" -> json("""{"issued":{"data":[${(1..20).joinToString(",") { """{"id":$it,"serial_no":"C-$it","title":"Character certificate","student":"Student $it","issued_on":"$today"}""" }}],"total":20}}""")
+            path == "admin/inventory" -> json("""{"items":[${(1..24).joinToString(",") { """{"id":$it,"name":"Item $it","category":"Category ${it % 3}","unit":"pcs","stock":${it * 2},"min_stock":5,"low":${it < 3}}""" }}],"lowCount":2}""")
+            path == "admin/classes" -> json("""{"classes":[${(1..10).joinToString(",") { """{"id":$it,"name":"Class $it","sections":[{"id":${it * 10},"name":"A","class_teacher":"Teacher $it","room":"$it"},{"id":${it * 10 + 1},"name":"B"}]}""" }}]}""")
+            path == "admin/exams" -> json("""{"exams":[{"id":1,"name":"First term","type_label":"Term exam","start_date":"$today","end_date":"$today","papers":5,"results":34,"marks_entered":170},{"id":2,"name":"Monthly test","type_label":"Test","published_at":"$today","papers":5,"results":34,"marks_entered":170}]}""")
+            path.endsWith("/results") -> json("""{"exam":{"id":1,"name":"First term"},"classes":[{"id":1,"name":"Class 1"},{"id":2,"name":"Class 2"}],"classId":1,"results":[${(1..34).joinToString(",") { """{"id":$it,"student_id":$it,"name":"Student $it","roll_no":$it,"section":"A","obtained":${460 - it * 5},"total":500,"percentage":${92 - it},"grade":"A","result":"pass","position_class":$it}""" }}],"summary":{"students":34,"pass":34,"fail":0,"average":74.5,"highest":91},"can":{"calculate":true,"publish":true}}""")
+            path == "admin/reports" -> json("""{"groups":[{"key":"attendance","label":"Attendance","reports":[{"key":"attendance-daily","title":"Daily attendance summary","description":"Present, absent, late and leave for each school day."}]},{"key":"fees","label":"Fees","reports":[{"key":"fee-collection","title":"Fee collection"},{"key":"fee-defaulters","title":"Fee defaulters"}]},{"key":"exams","label":"Examinations","reports":[{"key":"exam-class-summary","title":"Exam result summary"}]}]}""")
+            path == "admin/reports/fee-collection" -> json(MONTHS)
+            path == "admin/reports/attendance-daily" -> json(report("attendance-daily", "Daily attendance summary", (1..5).joinToString(",") { """{"date":"${today.minusDays(6L - it)}","percent":${90 + it}}""" }))
+            path == "admin/reports/exam-class-summary" -> json(report("exam-class-summary", "Exam result summary", (1..8).joinToString(",") { """{"class":"Class $it","average":${60 + it * 3}}""" }, note = ""","note":"First term""""))
+            path == "admin/reports/fee-defaulters" -> json(report("fee-defaulters", "Fee defaulters", (1..200).joinToString(",") { """{"name":"Student $it","class":"Class ${it % 10 + 1}","due":"$today","balance":${it * 250}}""" }, """{"key":"name","label":"Name"},{"key":"class","label":"Class"},{"key":"due","label":"Due since","type":"date"},{"key":"balance","label":"Balance","type":"money"}"""))
+            path == "devices" -> json("""{"data":[{"id":1,"name":"Test phone","device_model":"Test phone","os_version":"Android 14","current":true}]}""")
+            else -> MockResponse().setResponseCode(404).setBody("""{"message":"Not in the test school"}""")
+        }
     }
 
     private fun parent(path: String): MockResponse {

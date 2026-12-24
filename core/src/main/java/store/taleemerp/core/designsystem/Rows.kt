@@ -91,10 +91,11 @@ fun ListRow(
             Modifier.weight(1f),
             {
                 // Large text: a word (or an amount) that is wider than the row gets smaller instead of breaking.
-                val whole = if (LocalDensity.current.fontScale > 1.3f) Modifier.wholeWords() else Modifier
+                val large = LocalDensity.current.fontScale > 1.3f
+                val whole = if (large) Modifier.wholeWords() else Modifier
                 Column {
                     Text(title, whole, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    if (!text.isNullOrBlank()) Text(text, whole, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    if (!text.isNullOrBlank()) Text(text, whole, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (large) 8 else 3, overflow = TextOverflow.Ellipsis)
                     under?.invoke()
                 }
             },
@@ -132,6 +133,13 @@ private fun TitleAndEnd(modifier: Modifier, title: @Composable () -> Unit, end: 
         val under = 4.dp.roundToPx()
         layout(width, p.height + under + e.height) { p.placeRelative(0, 0); e.placeRelative(0, p.height + under) }
     }
+}
+
+/** The time and a mark under it at the end of a row; with large text, where the end stands below the title, beside each other. */
+@Composable
+fun TimeAndMark(time: @Composable () -> Unit, mark: (@Composable () -> Unit)?) {
+    if (LocalDensity.current.fontScale > 1.3f) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { time(); mark?.invoke() }
+    else Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) { time(); mark?.invoke() }
 }
 
 /** A real action at the end of a row ("Take", "Check"): a small solid dark button. 36 dp to see, 44 dp to touch. */

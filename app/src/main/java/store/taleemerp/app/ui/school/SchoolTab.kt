@@ -66,9 +66,11 @@ fun SchoolTab(vm: SchoolViewModel, key: String, family: Boolean, parentVm: Paren
         "leave" -> {
             val res by vm.leave.collectAsStateWithLifecycle()
             val form by vm.leaveForm.collectAsStateWithLifecycle()
-            LaunchedEffect(Unit) { vm.loadLeave() }
-            LeaveScreen(res, notice, vm::loadLeave, vm::newLeave, vm::decide, vm::cancelLeave)
-            LeaveFormSheet(form, res.data, vm::updateLeave, vm::applyLeave, vm::closeLeave)
+            val busy by vm.deciding.collectAsStateWithLifecycle()
+            OpenOver(form, onBack = vm::closeLeave, Modifier.fillMaxSize(), name = "leave-form", under = {
+                LaunchedEffect(Unit) { vm.loadLeave() }
+                LeaveScreen(res, notice, vm::loadLeave, vm::newLeave, vm::decide, vm::cancelLeave, busy)
+            }) { LeaveFormPage(it, res.data, vm::updateLeave, vm::applyLeave) }
         }
         "calendar" -> {
             val res by vm.events.collectAsStateWithLifecycle()
@@ -86,9 +88,11 @@ fun SchoolTab(vm: SchoolViewModel, key: String, family: Boolean, parentVm: Paren
             val res by vm.library.collectAsStateWithLifecycle()
             val q by vm.librarySearch.collectAsStateWithLifecycle()
             val issue by vm.issue.collectAsStateWithLifecycle()
-            LaunchedEffect(Unit) { vm.loadLibrary() }
-            LibraryDeskScreen(res, q, notice, vm::searchLibrary, vm::loadLibrary, vm::startIssue, vm::returnBook)
-            IssueSheet(issue, vm::findBorrower, vm::chooseBorrower, { d -> vm.issue.value = vm.issue.value?.copy(due = d) }, vm::saveIssue) { vm.startIssue(null) }
+            val returning by vm.returning.collectAsStateWithLifecycle()
+            OpenOver(issue, onBack = { if (issue?.save?.busy != true) vm.startIssue(null) }, Modifier.fillMaxSize(), name = "issue", under = {
+                LaunchedEffect(Unit) { vm.loadLibrary() }
+                LibraryDeskScreen(res, q, notice, vm::searchLibrary, vm::loadLibrary, vm::startIssue, vm::returnBook, returning)
+            }) { IssueForm(it, vm::findBorrower, vm::chooseBorrower, { d -> vm.issue.value = vm.issue.value?.copy(due = d) }, vm::saveIssue) }
         }
         "certificates" -> { val r by vm.certificates.collectAsStateWithLifecycle(); LaunchedEffect(Unit) { vm.loadCertificates() }; CertificatesScreen(r, vm::loadCertificates) }
         "inventory" -> { val r by vm.inventory.collectAsStateWithLifecycle(); LaunchedEffect(Unit) { vm.loadInventory() }; InventoryScreen(r, vm::loadInventory) }
@@ -100,7 +104,7 @@ fun SchoolTab(vm: SchoolViewModel, key: String, family: Boolean, parentVm: Paren
                 LaunchedEffect(Unit) { vm.loadAdminExams() }
                 AdminExamsScreen(r, vm::loadAdminExams, onOpen = { id -> vm.openResults(id) })
             }) { s ->
-                ExamResultsScreen(s, { cid -> vm.openResults(s.examId, cid) }, vm::resultsAction, vm::askResults, { vm.openResults(s.examId, s.page?.classId) }, { vm.openResults(null) })
+                ExamResultsScreen(s, { cid -> vm.openResults(s.examId, cid) }, vm::resultsAction, vm::askResults) { vm.openResults(s.examId, s.classId ?: s.page?.classId) }
             }
         }
         "reports" -> {
@@ -109,8 +113,14 @@ fun SchoolTab(vm: SchoolViewModel, key: String, family: Boolean, parentVm: Paren
             val report by vm.report.collectAsStateWithLifecycle()
             OpenOver(open?.let { it to report }, onBack = { vm.openReport(null) }, Modifier.fillMaxSize(), name = "report", under = {
                 LaunchedEffect(Unit) { vm.loadReports() }
-                ReportsScreen(list, vm::loadReports, vm::openReport)
-            }) { (key, r) -> ReportScreen(r.res, { vm.openReport(null) }, { vm.openReport(key) }, r.table) }
+                val fees by vm.feeMonths.collectAsStateWithLifecycle()
+                val days by vm.attendanceDays.collectAsStateWithLifecycle()
+                val averages by vm.averages.collectAsStateWithLifecycle()
+                ReportsScreen(list, vm::loadReports, vm::openReport, fees, days, averages)
+            }) { (key, r) ->
+                val title = remember(list.data, key) { list.data?.groups?.firstNotNullOfOrNull { g -> g.reports.firstOrNull { it.key == key }?.title } }
+                ReportScreen(r.res, { vm.openReport(key) }, r.table, title)
+            }
         }
     }
 }

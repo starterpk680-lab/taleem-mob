@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import store.taleemerp.app.ui.admin.monthAmounts
+import store.taleemerp.app.ui.admin.sixMonths
 import store.taleemerp.core.data.MarkEntry
 import store.taleemerp.core.data.OfflineSaver
 import store.taleemerp.core.data.OutboxRequest
@@ -18,6 +20,7 @@ import store.taleemerp.core.data.Resource
 import store.taleemerp.core.data.SaveOutcome
 import store.taleemerp.core.data.SchoolRepository
 import store.taleemerp.core.data.SubmissionDrafts
+import store.taleemerp.core.designsystem.MonthAmount
 import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.network.AdminExamsPage
 import store.taleemerp.core.network.Borrower
@@ -186,7 +189,6 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
 
     val leave = MutableStateFlow(Resource<LeavePage>())
     val leaveForm = MutableStateFlow<LeaveForm?>(null)
-    val decision = MutableStateFlow<Pair<Long, String>?>(null) // leave id + reject note being typed
 
     fun loadLeave() = collect("leave", leave, repo.leave())
 
@@ -220,14 +222,22 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
         }
     }
 
-    fun decide(id: Long, approve: Boolean, note: String? = null) {
-        viewModelScope.launch {
-            repo.decideLeave(id, approve, note).onSuccess { decision.value = null; tell(it.message); loadLeave() }.onFailure { tell(it.message, ok = false) }
-        }
+    /** Applications whose answer is on its way: they cannot be answered twice. */
+    val deciding = MutableStateFlow<Set<Long>>(emptySet())
+
+    fun decide(id: Long, approve: Boolean, note: String? = null) = once(deciding, id) {
+        repo.decideLeave(id, approve, note).onSuccess { tell(it.message); loadLeave() }.onFailure { tell(it.message, ok = false) }
     }
 
-    fun cancelLeave(id: Long) {
-        viewModelScope.launch { repo.cancelLeave(id).onSuccess { tell(it.message); loadLeave() }.onFailure { tell(it.message, ok = false) } }
+    fun cancelLeave(id: Long) = once(deciding, id) {
+        repo.cancelLeave(id).onSuccess { tell(it.message); loadLeave() }.onFailure { tell(it.message, ok = false) }
+    }
+
+    /** Does [work] for the row [id], unless it is being done already. */
+    private fun once(busy: MutableStateFlow<Set<Long>>, id: Long, work: suspend () -> Unit) {
+        if (id in busy.value) return
+        busy.value += id
+        viewModelScope.launch { try { work() } finally { busy.value -= id } }
     }
 
     /* ------------------------------------------------------------ Calendar */
@@ -293,10 +303,11 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
         }
     }
 
-    fun returnBook(issueId: Long) {
-        viewModelScope.launch {
-            repo.returnBook(issueId, Formats.today(), SubmissionDrafts.newKey()).onSuccess { tell(it.message); loadLibrary() }.onFailure { tell(it.message, ok = false) }
-        }
+    /** Books whose return is being saved. */
+    val returning = MutableStateFlow<Set<Long>>(emptySet())
+
+    fun returnBook(issueId: Long) = once(returning, issueId) {
+        repo.returnBook(issueId, Formats.today(), SubmissionDrafts.newKey()).onSuccess { tell(it.message); loadLibrary() }.onFailure { tell(it.message, ok = false) }
     }
 
     /* ------------------------------------------------------------ Owner views */
@@ -313,16 +324,44 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
     fun loadInventory() = collect("inventory", inventory, repo.inventory())
     fun loadClasses() = collect("classes", classes, repo.classes())
     fun loadAdminExams() = collect("adminExams", adminExams, repo.exams())
-    fun loadReports() = collect("reports", reports, repo.reports())
+
+    /** Pictures of three reports for the top of the page. Only those this person may see are asked for. */
+    val feeMonths = MutableStateFlow(Resource<List<MonthAmount>>())
+    val attendanceDays = MutableStateFlow(Resource<List<DayPercent>>())
+    val averages = MutableStateFlow(Resource<ClassAverages>())
+
+    fun loadReports() {
+        val asked = HashSet<String>()
+        jobs["reports"]?.cancel()
+        jobs["reports"] = viewModelScope.launch {
+            repo.reports().collect { r ->
+                reports.value = r
+                r.data?.groups?.forEach { g -> g.reports.forEach { if (asked.add(it.key)) loadPicture(it.key) } }
+            }
+        }
+    }
+
+    private fun loadPicture(key: String) {
+        val today = Formats.today()
+        fun <T> Flow<Resource<ReportPage>>.read(read: (ReportPage) -> T) = map { r -> Resource(r.data?.let(read), r.loading, r.error, r.savedAt, r.fromCache) }
+        when (key) {
+            ReportKeys.FEES -> sixMonths(today).let { (from, to) -> collect(key, feeMonths, repo.report(key, from, to).read { monthAmounts(it, today) }) }
+            // Two weeks hold five school days also when there was a holiday.
+            ReportKeys.ATTENDANCE -> collect(key, attendanceDays, repo.report(key, Formats.addDays(today, -13), today).read(::dayPercents))
+            ReportKeys.CLASSES -> collect(key, averages, repo.report(key).read(::classAverages))
+        }
+    }
 
     /* ---------------- Results (Phase 4) */
 
     val results = MutableStateFlow(ResultsState())
 
     fun openResults(examId: Long?, classId: Long? = null) {
+        // Only the last thing asked for counts: the class tapped before, or an exam that was left, must not come up late.
+        jobs["results"]?.cancel()
         if (examId == null) { results.value = ResultsState(); return }
-        results.value = results.value.copy(examId = examId, loading = true, error = null, message = null, page = if (results.value.examId == examId) results.value.page else null)
-        viewModelScope.launch {
+        results.value = results.value.let { if (it.examId == examId) it.copy(loading = true, error = null, classId = classId) else ResultsState(examId, loading = true, classId = classId) }
+        jobs["results"] = viewModelScope.launch {
             repo.examResults(examId, classId)
                 .onSuccess { p -> results.value = results.value.copy(page = p, loading = false) }
                 .onFailure { e -> results.value = results.value.copy(loading = false, error = e.message) }
@@ -336,18 +375,21 @@ class SchoolViewModel(private val repo: SchoolRepository, private val saver: Off
         val s = results.value
         val id = s.examId ?: return
         if (s.busy) return
-        results.value = s.copy(busy = true, confirm = null, error = null, message = null)
+        results.value = s.copy(busy = true, confirm = null, error = null)
         viewModelScope.launch {
             val r = when (action) {
                 "calculate" -> repo.calculateResults(id)
                 else -> repo.publishResults(id, action == "publish")
             }
+            // The person may have gone back meanwhile: the exam does not open again, the message tells how it went.
+            val here = results.value.examId == id
             r.onSuccess { m ->
-                results.value = results.value.copy(busy = false, message = m.message)
-                openResults(id, results.value.page?.classId)
+                tell(m.message)
+                if (here) { results.value = results.value.copy(busy = false); openResults(id, results.value.page?.classId) }
                 loadAdminExams()
             }.onFailure { e ->
-                results.value = results.value.copy(busy = false, error = (e as? store.taleemerp.core.network.ApiError.Validation)?.fields?.values?.firstOrNull() ?: e.message)
+                val why = (e as? store.taleemerp.core.network.ApiError.Validation)?.fields?.values?.firstOrNull() ?: e.message
+                if (here) results.value = results.value.copy(busy = false, error = why) else tell(why, ok = false)
             }
         }
     }

@@ -4,41 +4,49 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import store.taleemerp.app.ui.parent.FullWidthSpacing
+import store.taleemerp.app.ui.admin.pulled
+import store.taleemerp.app.ui.parent.HeroFrame
+import store.taleemerp.app.ui.parent.NothingHere
 import store.taleemerp.app.ui.parent.cardRows
 import store.taleemerp.app.ui.parent.part
 import store.taleemerp.core.designsystem.ChipRow
 import store.taleemerp.core.designsystem.ConfirmBox
-import store.taleemerp.core.designsystem.DarkCard
 import store.taleemerp.core.designsystem.Dimens
-import store.taleemerp.core.designsystem.EmptyState
-import store.taleemerp.core.designsystem.GroupLabel
+import store.taleemerp.core.designsystem.DotFigures
+import store.taleemerp.core.designsystem.ListDivider
+import store.taleemerp.core.designsystem.ListRow
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.PageWithBar
+import store.taleemerp.core.designsystem.PillTone
 import store.taleemerp.core.designsystem.PrimaryButton
-import store.taleemerp.core.designsystem.RowDivider
-import store.taleemerp.core.designsystem.ScreenHeader
+import store.taleemerp.core.designsystem.Ring
+import store.taleemerp.core.designsystem.RowsPadding
+import store.taleemerp.core.designsystem.SectionHeader
 import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TCard
+import store.taleemerp.core.designsystem.TextScaleAtMost
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.ExamResultsPage
@@ -52,65 +60,50 @@ data class ResultsState(
     val loading: Boolean = false,
     val busy: Boolean = false,
     val error: String? = null,
-    val message: String? = null,
     /** "publish" / "unpublish" waiting for a yes. */
     val confirm: String? = null,
+    /** The class that was tapped; its list may still be on the way. */
+    val classId: Long? = null,
 )
-
-private fun pct(v: Double?) = v?.let { if (it % 1.0 == 0.0) "${it.toInt()}%" else "%.1f%%".format(it) } ?: "—"
 
 /** One exam's results: calculate, check the class lists, then publish to parents (the website's own steps and locks). */
 @Composable
-fun ExamResultsScreen(
-    s: ResultsState,
-    onClass: (Long) -> Unit,
-    onAction: (String) -> Unit,
-    onAsk: (String?) -> Unit,
-    onRetry: () -> Unit,
-    onBack: () -> Unit,
-) {
-    val c = LocalTaleemColors.current
-    val p = s.page
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        ScreenHeader(p?.exam?.name ?: "Results", p?.exam?.let { if (it.published) "Published to parents" else "Not published yet" }, onBack = onBack, modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp))
-        when {
-            p == null && s.loading -> store.taleemerp.core.designsystem.SkeletonList()
-            p == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                EmptyState(TkIcons.Star, "Couldn't open the results", s.error ?: "Check the internet connection.", Modifier.padding(top = 40.dp), action = { PrimaryButton("Try again", onRetry, Modifier.padding(horizontal = 24.dp)) })
-            }
-            else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 16.dp)) {
-                part("summary", FullWidthSpacing, gap = 0.dp) {
-                    if (p.classes.size > 1) ChipRow(p.classes.map { it.id }, p.classId, { id -> p.classes.first { it.id == id }.name }, onClass)
-                    val sm = p.summary
-                    DarkCard(spacing = 6.dp) {
-                        if (sm.students == 0) {
-                            Text("No results yet", color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
-                            Text("Enter the marks, then tap Calculate results.", color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall)
-                        } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                                Stat("Students", sm.students.toString(), Color.White)
-                                Stat("Passed", sm.pass.toString(), Tk.HeroGreen)
-                                Stat("Failed", sm.fail.toString(), Tk.HeroRed)
-                                if (sm.incomplete > 0) Stat("Incomplete", sm.incomplete.toString(), Tk.FillGold)
-                            }
-                            Text("Average ${pct(sm.average)} · highest ${pct(sm.highest)}" + (sm.calculatedAt?.let { " · worked out " + Formats.ago(Formats.isoMillis(it)) } ?: ""), color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                    // Actions
-                    val ex = p.exam
-                    if (!ex.published && p.can.calculate) PrimaryButton(if (sm.students == 0) "Calculate results" else "Calculate again", { onAction("calculate") }, Modifier.fillMaxWidth(), loading = s.busy && s.confirm == null, enabled = !s.busy)
-                    if (!ex.published && p.can.publish && sm.students > 0) SoftButton(onClick = { onAsk("publish") }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button), enabled = !s.busy) { Text("Publish to parents") }
-                    if (ex.published && p.can.publish) SoftButton(onClick = { onAsk("unpublish") }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button), enabled = !s.busy) { Text("Unpublish to change marks") }
-                    s.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                    s.message?.let { Text(it, color = c.success, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold)) }
+fun ExamResultsScreen(s: ResultsState, onClass: (Long) -> Unit, onAction: (String) -> Unit, onAsk: (String?) -> Unit, onRetry: () -> Unit) {
+    val page = s.page
+    val ex = page?.exam
+    val none = page?.summary?.students == 0
+    val (res, refresh) = pulled(page, s.loading, s.error, onRetry)
+    val calculate = page != null && !ex!!.published && page.can.calculate
+    val publish = page != null && !ex!!.published && page.can.publish && !none
+    // The next step stands at the bottom; the other one in the page.
+    val bar: (@Composable RowScope.() -> Unit)? = when {
+        publish -> ({ PrimaryButton("Publish to parents", { onAsk("publish") }, Modifier.weight(1f), loading = s.busy, enabled = !s.busy) })
+        calculate && none -> ({ PrimaryButton("Calculate results", { onAction("calculate") }, Modifier.weight(1f), loading = s.busy, enabled = !s.busy) })
+        else -> null
+    }
+    PageWithBar(bar, Modifier.background(MaterialTheme.colorScheme.background)) {
+        HeroFrame(
+            "Results", res, refresh, hero = { p -> ExamHead(p) },
+            header = if (page != null && page.classes.size > 1) ({ ChipRow(page.classes.map { it.id }, s.classId ?: page.classId, { id -> page.classes.first { it.id == id }.name }, onClass) }) else null,
+        ) { p ->
+            val sm = p.summary
+            if (sm.students > 0) part("numbers") {
+                TCard(padding = PaddingValues(vertical = 14.dp, horizontal = 4.dp)) {
+                    DotFigures(listOfNotNull(
+                        Triple(PillTone.Muted, "${sm.students}", "Students"), Triple(PillTone.Good, "${sm.pass}", "Passed"), Triple(PillTone.Bad, "${sm.fail}", "Failed"),
+                        Triple(PillTone.Warn, "${sm.incomplete}", "Incomplete").takeIf { sm.incomplete > 0 },
+                    ))
                 }
-                if (p.results.isNotEmpty()) {
-                    part("list-title", FullWidthSpacing) { GroupLabel("Class list", Modifier.padding(start = 4.dp, top = 6.dp)) }
-                    cardRows(p.results, "result", { it.id }, FullWidthSpacing, padding = PaddingValues(0.dp), between = 0.dp, divider = { RowDivider(Modifier.padding(start = 16.dp)) }) { r -> ResultLine(r) }
-                    part("note", FullWidthSpacing) { Text("Report cards and remarks are on the website.", style = MaterialTheme.typography.bodySmall, color = c.subtle) }
-                }
-                part("end", FullWidthSpacing) { Spacer(Modifier.height(16.dp)) }
             }
+            val again = calculate && !none
+            val back = p.exam.published && p.can.publish
+            if (again || back) part("steps") {
+                if (again) SoftButton(onClick = { onAction("calculate") }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button), enabled = !s.busy) { Text("Calculate again") }
+                if (back) SoftButton(onClick = { onAsk("unpublish") }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button), enabled = !s.busy) { Text("Unpublish to change marks") }
+            }
+            if (p.results.isNotEmpty()) part("list-title") { SectionHeader("Class list") }
+            cardRows(p.results, "result", { it.id }, padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { r -> ResultLine(r) }
+            if (none) part("none") { NothingHere(TkIcons.Star, "No results yet", if (calculate) "When the marks are entered, calculate the results with the button below." else "Results appear here when they are calculated.") }
         }
     }
     when (s.confirm) {
@@ -125,31 +118,57 @@ fun ExamResultsScreen(
     }
 }
 
+/** The exam, whether parents have it, and how the class did. */
 @Composable
-private fun ResultLine(r: ResultRow) {
-    val c = LocalTaleemColors.current
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(r.positionClass?.toString() ?: "–", modifier = Modifier.width(30.dp), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = if ((r.positionClass ?: 99) <= 3) c.warning else c.subtle)
-        Column(Modifier.weight(1f)) {
-            Text(r.name ?: "—", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(listOfNotNull(r.section?.let { "Section $it" }, r.rollNo?.let { "Roll $it" }, r.obtained?.let { o -> r.total?.let { t -> "${Formats.number(o)}/${Formats.number(t)}" } }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = c.subtle)
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(pct(r.percentage) + (r.grade?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold))
-            val (label, color) = when (r.result) {
-                "pass" -> "Pass" to c.success
-                "fail" -> "Fail" + (r.failedSubjects?.takeIf { it > 0 }?.let { " ($it)" } ?: "") to c.danger
-                else -> "Incomplete" to c.warning
+private fun ColumnScope.ExamHead(p: ExamResultsPage?) {
+    val sm = p?.summary
+    val done = (sm?.students ?: 0) > 0
+    Row(Modifier.fillMaxWidth().heightIn(min = 112.dp).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+        if (p == null) return@Row
+        if (done && LocalDensity.current.fontScale <= 1.4f) Ring(((sm!!.average ?: 0.0) / 100).toFloat().coerceIn(0f, 1f), color = Tk.FillGold) {
+            TextScaleAtMost(1.2f) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(Formats.percent(sm.average), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1)
+                    Text("average", style = MaterialTheme.typography.labelSmall, color = Tk.HeroMuted, maxLines = 1)
+                }
             }
-            Text(label, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold), color = color)
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(p.exam.name, style = MaterialTheme.typography.headlineSmall, color = Color.White)
+            listOfNotNull(
+                if (p.exam.published) "Published to parents" else "Not published yet",
+                if (done) listOfNotNull("Average ${Formats.percent(sm!!.average)}".takeIf { LocalDensity.current.fontScale > 1.4f }, "Highest ${Formats.percent(sm.highest)}".takeIf { sm.highest != null }).joinToString(", ").ifBlank { null } else null,
+                sm?.calculatedAt?.let { "Calculated " + Formats.ago(Formats.isoMillis(it)) },
+            ).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted) }
         }
     }
 }
 
 @Composable
-private fun Stat(label: String, value: String, color: Color) {
-    Column {
-        Text(value, color = color, style = MaterialTheme.typography.headlineSmall)
-        Text(label, color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall)
+private fun ResultLine(r: ResultRow) {
+    val c = LocalTaleemColors.current
+    val marks = r.obtained?.let { o -> r.total?.let { t -> "${Formats.number(o)} of ${Formats.number(t)}" } }
+    ListRow(
+        r.name ?: "Without a name", text = listOfNotNull(listOfNotNull(r.section?.let { "Section $it" }, r.rollNo?.let { "Roll $it" }).joinToString(", ").ifBlank { null }, marks).joinToString("\n"),
+        picture = { Place(r.positionClass) },
+    ) {
+        Column(horizontalAlignment = Alignment.End) {
+            Text(listOfNotNull(r.percentage?.let { Formats.percent(it) }, r.grade).joinToString(", "), style = MaterialTheme.typography.titleMedium)
+            val (label, color) = when (r.result) {
+                "pass" -> "Pass" to c.success
+                "fail" -> "Fail" + (r.failedSubjects?.takeIf { it > 0 }?.let { ", $it subject" + if (it > 1) "s" else "" } ?: "") to c.danger
+                else -> "Incomplete" to c.warning
+            }
+            Text(label, style = MaterialTheme.typography.bodySmall, color = color)
+        }
+    }
+}
+
+/** The place in the class; the first three in gold. */
+@Composable
+private fun Place(n: Int?) {
+    val first = n != null && n <= 3
+    Box(Modifier.size(42.dp).clip(CircleShape).background(if (first) Tk.FillGold else LocalTaleemColors.current.tile).semantics { contentDescription = n?.let { "Place $it" } ?: "No place" }, contentAlignment = Alignment.Center) {
+        TextScaleAtMost(1.2f) { Text(n?.toString() ?: "–", Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.titleSmall, color = if (first) Tk.Ink else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
     }
 }

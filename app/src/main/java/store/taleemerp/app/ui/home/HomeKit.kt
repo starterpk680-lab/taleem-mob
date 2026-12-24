@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -28,16 +29,24 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import store.taleemerp.app.ui.teacher.NoticeStrip
 import store.taleemerp.core.designsystem.Accent
 import store.taleemerp.core.designsystem.Avatar
 import store.taleemerp.core.designsystem.BarButton
 import store.taleemerp.core.designsystem.Button
+import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.EvenRow
+import store.taleemerp.core.designsystem.IconTile
+import store.taleemerp.core.designsystem.ListRow
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.QuickTile
+import store.taleemerp.core.designsystem.RowsPadding
+import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.Told
 import store.taleemerp.core.designsystem.wholeWords
+import store.taleemerp.core.network.Me
 import store.taleemerp.core.util.Formats
 
 /** Unread notifications, provided by the app frame so every home header can show the bell dot. */
@@ -104,3 +113,39 @@ fun HeroCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, conte
 fun CreamButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) = Button(
     onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = LocalTaleemColors.current.cream, contentColor = Tk.Ink), modifier = modifier.heightIn(min = 44.dp),
 ) { Text(text, Modifier.wholeWords(), style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center) }
+
+/* ------------------------------------------------------------ The school's plan */
+
+/** What stands at the top of the owner's home: the school's plan ends soon, or nothing can be changed any more. */
+val LocalSchoolNote = androidx.compose.runtime.compositionLocalOf<String?> { null }
+
+/**
+ * The same people as on the website: the owner and whoever may see the bills. Teachers, parents and
+ * students never read here how the school stands with its plan. [blocked]: what the server says when
+ * the school is closed for now.
+ */
+fun schoolNote(me: Me?, blocked: String?): String? {
+    if (me == null || me.user.userType != "staff" || !(me.user.isOwner || "billing.view" in me.permissions)) return null
+    val s = me.subscription
+    return when {
+        blocked != null -> blocked
+        s.status == "grace" -> "Your subscription has ended. You can view information but not change it. Renew on the website to go on."
+        s.expiring -> when (val days = s.daysLeft ?: 0) {
+            0 -> "Your plan ends today."
+            1 -> "Your plan ends tomorrow."
+            else -> "Your plan ends in $days days."
+        } + " Renew on the website to keep every feature."
+        else -> null
+    }
+}
+
+/** The first part of a home, when there is something to say. */
+@Composable
+fun homeHeader(notice: Told? = null): (@Composable ColumnScope.() -> Unit)? {
+    val note = LocalSchoolNote.current
+    if (note == null && notice == null) return null
+    return {
+        NoticeStrip(notice)
+        if (note != null) TCard(Modifier.padding(bottom = Dimens.Gap), padding = RowsPadding) { ListRow("Your school's plan", text = note, picture = { IconTile(TkIcons.Info, accent = Accent.Gold) }) }
+    }
+}

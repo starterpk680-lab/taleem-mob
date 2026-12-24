@@ -1,7 +1,6 @@
 package store.taleemerp.app
 
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.app.navigation.QuickAction
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedDispatcher
@@ -57,9 +56,10 @@ import store.taleemerp.app.ui.motion.OpenOver
 import store.taleemerp.app.ui.motion.OpenedScreens
 import store.taleemerp.app.ui.motion.PageBehindSheets
 import store.taleemerp.app.ui.motion.TabPages
-import store.taleemerp.app.ui.parent.LazyScreenFrame
+import store.taleemerp.app.ui.parent.TitleFrame
 import store.taleemerp.app.ui.parent.parts
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.PageBar
 import store.taleemerp.core.designsystem.TaleemTheme
 import store.taleemerp.core.designsystem.ThemeMode
 import store.taleemerp.core.network.CollectedReceipt
@@ -220,7 +220,7 @@ class MotionTest {
     @Test
     fun the_plus_opens_things_to_do_and_all_tools() {
         show {
-            ShellFrame(items.map { it.copy(group = "School") }, selected, { selected = it }, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", actions = listOf(QuickAction("receipts", "See receipts"))) { key, _ -> LargeTitle("Page $key") }
+            ShellFrame(items.map { it.copy(group = "School") }, selected, { selected = it }, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", actions = listOf(QuickAction("receipts", "See receipts"))) { key, _ -> PageBar("Page $key") }
         }
         assertEquals(0, shown("More"))
         assertEquals("a tab has no way back", 0, compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().size)
@@ -298,7 +298,7 @@ class MotionTest {
     fun rows_that_come_while_scrolling_do_not_rise() {
         show {
             CompositionLocalProvider(LocalOpenedScreens provides seen) {
-                FirstOpening("list") { LazyScreenFrame(Resource((1..100).toList()), {}) { l -> parts(l, "row", { it }) { Text("Row $it", Modifier.height(60.dp)) } } }
+                FirstOpening("list") { TitleFrame("Rows", Resource((1..100).toList()), {}) { l -> parts(l, "row", { it }) { Text("Row $it", Modifier.height(60.dp)) } } }
             }
         }
         compose.onNode(hasScrollToIndexAction()).performScrollToIndex(50)
@@ -313,7 +313,7 @@ class MotionTest {
         var res by mutableStateOf(Resource<List<Int>>(loading = true))
         show {
             OpenOver(open, onBack = { open = null }, Modifier.fillMaxSize(), under = { Text("List") }) {
-                LazyScreenFrame(res, {}) { l -> parts(l, "row", { it }) { Text("Row $it") } }
+                TitleFrame("Rows", res, {}) { l -> parts(l, "row", { it }) { Text("Row $it") } }
             }
         }
         change { open = "x" }

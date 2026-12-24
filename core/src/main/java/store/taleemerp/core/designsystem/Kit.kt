@@ -11,7 +11,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -36,7 +36,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -241,17 +240,6 @@ internal fun cssGradient(size: Size, degrees: Float, from: Color, to: Color): Br
     return Brush.linearGradient(0.1f to from, 1f to to, start = middle - Offset(dx * half, dy * half), end = middle + Offset(dx * half, dy * half))
 }
 
-/** Dark banner with the header's gradient. White text by default. */
-@Composable
-fun Hero(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(20.dp), shape: Shape = CardShape, content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier.clip(shape).heroGradient().padding(padding),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        CompositionLocalProvider(LocalContentColor provides Color.White) { content() }
-    }
-}
-
 /** Headline of the home banner with a gold serif accent: "Every finished task is *time given back*." Nowhere else. */
 @Composable
 fun HeroHeadline(before: String, accent: String, after: String = "", modifier: Modifier = Modifier, color: Color = Color.White) {
@@ -265,21 +253,6 @@ fun HeroHeadline(before: String, accent: String, after: String = "", modifier: M
         style = MaterialTheme.typography.displaySmall,
         color = color,
         modifier = modifier,
-    )
-}
-
-/** Translucent box inside the hero (setup progress, quick figures). */
-@Composable
-fun HeroInset(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val shape = InputShape
-    Column(
-        modifier
-            .clip(shape)
-            .background(Color.White.copy(alpha = 0.09f))
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        content = content,
     )
 }
 
@@ -362,28 +335,6 @@ fun QuickTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: M
             TwoToneIcon(icon, accent = accent, size = 26.dp)
         }
         Text(label, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.wholeWords())
-    }
-}
-
-/** Number card: label, big value, icon in the corner. [accent] says whether the number is fine, needs attention or is a problem. */
-@Composable
-fun StatCard(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    accent: Accent = Accent.Green,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface,
-    caption: String? = null,
-    onClick: (() -> Unit)? = null,
-) {
-    TCard(modifier, onClick = onClick, spacing = 4.dp, button = true) {
-        Row(verticalAlignment = Alignment.Top) {
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f).padding(top = 2.dp, end = 6.dp).wholeWords())
-            if (icon != null) IconTile(icon, accent = accent, size = 38.dp)
-        }
-        MoneyText(value, style = MaterialTheme.typography.headlineSmall, color = valueColor)
-        if (caption != null) Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -580,24 +531,6 @@ fun TextScaleAtMost(most: Float, content: @Composable () -> Unit) {
     if (d.fontScale <= most) content() else CompositionLocalProvider(LocalDensity provides Density(d.density, most), content = content)
 }
 
-/** Large title of a screen (34 sp bold), small subtitle, optional action. */
-@Composable
-fun LargeTitle(title: String, subtitle: String? = null, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
-    val back = LocalGoBack.current
-    val words: @Composable (Modifier) -> Unit = { m ->
-        Column(m) {
-            Text(title, style = MaterialTheme.typography.headlineLarge.titleScaled(), color = MaterialTheme.colorScheme.onSurface)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-    if (back == null) Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { words(Modifier.weight(1f)); action?.invoke() }
-    else Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        // Opened over another screen: the way back is above the title, the button on the other side.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) { RoundIconButton(TkIcons.Back, "Back", back); action?.invoke() }
-        words(Modifier)
-    }
-}
-
 /** Round icon button, 44 dp: white, or green for the main action. */
 @Composable
 fun RoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit, primary: Boolean = false, modifier: Modifier = Modifier) {
@@ -612,19 +545,6 @@ fun RoundIconButton(icon: ImageVector, description: String, onClick: () -> Unit,
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) { Icon(icon, null, tint = if (primary) c.onButton else MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp)) }
-}
-
-/** Back button, title, subtitle and an optional right-hand action. */
-@Composable
-fun ScreenHeader(title: String, subtitle: String? = null, onBack: (() -> Unit)? = LocalGoBack.current, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (onBack != null) RoundIconButton(TkIcons.Back, "Back", onBack)
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge.titleScaled(BAR_TEXT), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall.titleScaled(1.5f), color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        action?.invoke()
-    }
 }
 
 /** Initials in a circle, for people without a photo. */
@@ -646,32 +566,24 @@ fun Avatar(name: String, size: Dp = 46.dp, modifier: Modifier = Modifier, select
     }
 }
 
-/** Dark card with one big amount. */
-@Composable
-fun DarkSummary(label: String, amount: Double, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null) {
-    DarkCard(modifier) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.heroMuted)
-        // The amount comes first: on a narrow card or with large text the note goes under it.
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
-            MoneyTotal(amount, style = MaterialTheme.typography.headlineMedium, color = Color.White)
-            trailing?.invoke()
-        }
-    }
-}
-
-/** Section heading with an optional link on the right ("Today's classes   Timetable"). */
+/** Section heading with an optional link on the right ("Today's classes   Timetable"); with large text the link goes below when there is no room. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, link: String? = null, onLink: (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+    val end: @Composable () -> Unit = {
+        if (link != null && onLink != null) Text(
+            link,
+            style = MaterialTheme.typography.labelMedium,
+            color = LocalTaleemColors.current.link,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onLink).padding(horizontal = 6.dp, vertical = 8.dp),
+        )
+    }
+    if (LocalDensity.current.fontScale > 1.3f) FlowRow(modifier.fillMaxWidth().heightIn(min = 32.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        end()
+    } else Row(modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        if (link != null && onLink != null) {
-            Text(
-                link,
-                style = MaterialTheme.typography.labelMedium,
-                color = LocalTaleemColors.current.link,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onLink).padding(horizontal = 6.dp, vertical = 8.dp),
-            )
-        }
+        end()
     }
 }
 
@@ -679,15 +591,6 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, link: String? = 
 @Composable
 fun GroupLabel(text: String, modifier: Modifier = Modifier, color: Color = MaterialTheme.colorScheme.onSurface) {
     Text(text, style = MaterialTheme.typography.titleLarge, color = color, modifier = modifier)
-}
-
-/** Small red unread dot over an icon. */
-@Composable
-fun DotBadge(show: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier) {
-        content()
-        if (show) Canvas(Modifier.size(7.dp).align(Alignment.TopEnd).offset(x = 1.dp, y = (-1).dp)) { drawCircle(Tk.Problem) }
-    }
 }
 
 /** Keeps a row of tiles to the same width with a gap (used for quick actions). */
@@ -754,13 +657,14 @@ fun TextInput(
             decorationBox = { inner ->
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = Dimens.Button).clip(shape).background(MaterialTheme.colorScheme.surface).border(1.5.dp, borderColor, shape).padding(start = 16.dp, end = if (trailing != null) 4.dp else 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    // A long text begins at the top of its field.
+                    verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
                 ) {
                     if (prefix != null) {
                         Text(prefix, style = InputText, color = MaterialTheme.colorScheme.onSurface)
                         Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(22.dp).background(c.divider))
                     }
-                    Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
+                    Box(Modifier.weight(1f).padding(vertical = if (singleLine) 12.dp else 16.dp)) {
                         if (value.isEmpty() && placeholder != null) Text(placeholder, style = InputText, color = c.subtle, maxLines = 1)
                         inner()
                     }

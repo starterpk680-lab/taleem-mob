@@ -38,29 +38,27 @@ import org.robolectric.annotation.GraphicsMode
 import store.taleemerp.core.designsystem.Accent
 import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.ChipRow
-import store.taleemerp.core.designsystem.DarkSummary
+import store.taleemerp.core.designsystem.CountCard
+import store.taleemerp.core.designsystem.DarkCard
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.ErrorNote
-import store.taleemerp.core.designsystem.Hero
 import store.taleemerp.core.designsystem.HeroHeadline
 import store.taleemerp.core.designsystem.IconTile
-import store.taleemerp.core.designsystem.LargeTitle
-import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.ListDivider
 import store.taleemerp.core.designsystem.ListRow
+import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.Mark
 import store.taleemerp.core.designsystem.MarkKind
 import store.taleemerp.core.designsystem.MarkTrack
+import store.taleemerp.core.designsystem.PageBar
 import store.taleemerp.core.designsystem.Pill
 import store.taleemerp.core.designsystem.PillTone
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.QuickTile
-import store.taleemerp.core.designsystem.ScreenHeader
 import store.taleemerp.core.designsystem.SearchField
 import store.taleemerp.core.designsystem.SectionHeader
 import store.taleemerp.core.designsystem.SegmentedControl
 import store.taleemerp.core.designsystem.SoftButton
-import store.taleemerp.core.designsystem.StatCard
 import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TaleemTheme
 import store.taleemerp.core.designsystem.TextButton
@@ -105,9 +103,9 @@ class DesignSheetTest {
     private fun Sheet() {
         val c = LocalTaleemColors.current
         Column(Modifier.padding(Dimens.Side), verticalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-            ScreenHeader("Section title 18", "Small text 13.5", onBack = {})
-            LargeTitle("Certificates", "Large title 34")
-            Hero(Modifier.fillMaxWidth()) {
+            PageBar("Section title 18", onBack = {})
+            Text("Large title 34", style = MaterialTheme.typography.headlineLarge)
+            DarkCard {
                 HeroHeadline("Light a lamp of learning, ", "it lights others", ".")
                 Text("Small text on the header", color = c.heroMuted, style = MaterialTheme.typography.bodySmall)
             }
@@ -118,10 +116,9 @@ class DesignSheetTest {
                 QuickTile(TkIcons.Grid, "More", {}, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(Dimens.Gap)) {
-                StatCard("Students", "1,111", Modifier.weight(1f), TkIcons.Students)
-                StatCard("Fees owed", "8,888", Modifier.weight(1f), TkIcons.Document, Accent.Gold, valueColor = c.warning)
+                CountCard(TkIcons.Students, "1,111", "Students", Modifier.weight(1f))
+                CountCard(TkIcons.Document, "8,888", "Fees owed", Modifier.weight(1f), Accent.Gold, valueColor = c.warning)
             }
-            DarkSummary("Collected this month", 1235000.0)
             SectionHeader("Section title", link = "Link", onLink = {})
             TCard(padding = PaddingValues(0.dp), spacing = 0.dp) {
                 listOf(Triple("Ahmed Raza", "Paid", PillTone.Good), Triple("Ayesha Khan", "Waiting", PillTone.Warn), Triple("Bilal Hussain", "Rs 5,000", PillTone.Bad), Triple("Fatima Noor", "On trial", PillTone.Info), Triple("Hamza Ali", "ADM-0005", PillTone.Muted)).forEachIndexed { i, (name, status, tone) ->

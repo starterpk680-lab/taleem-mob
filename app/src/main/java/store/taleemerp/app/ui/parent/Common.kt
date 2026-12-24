@@ -134,14 +134,6 @@ fun ChildAvatar(c: Child, size: Int) {
     }
 }
 
-@Composable
-fun SectionTitle(text: String, action: (@Composable () -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        action?.invoke()
-    }
-}
-
 /** A white card as wide as the screen. */
 @Composable
 fun InfoCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =

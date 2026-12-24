@@ -1,16 +1,10 @@
 package store.taleemerp.app.ui.parent
 
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
-import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
-import androidx.compose.foundation.layout.RowScope
-import store.taleemerp.core.designsystem.topBarRoom
-import store.taleemerp.core.designsystem.LargeTitlePage
-import store.taleemerp.core.designsystem.HeroPage
-import store.taleemerp.core.designsystem.LocalPageBottom
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,7 +13,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -27,6 +20,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,10 +37,13 @@ import androidx.compose.ui.unit.dp
 import store.taleemerp.app.ui.motion.afterArriving
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.ErrorNote
+import store.taleemerp.core.designsystem.HeroPage
+import store.taleemerp.core.designsystem.LargeTitlePage
 import store.taleemerp.core.designsystem.Skeleton
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.cardRow
 import store.taleemerp.core.designsystem.rises
+import store.taleemerp.core.designsystem.topBarRoom
 
 /*
  * Lists that can grow (students, receipts, notices…). Only the rows on the screen are built, so a
@@ -58,33 +56,6 @@ import store.taleemerp.core.designsystem.rises
 data class ListSpacing(val gap: Dp = 14.dp, val maxWidth: Dp = 728.dp)
 
 private val FrameSpacing = ListSpacing()
-
-/** Screens with their own title bar (receipts, expenses…): as wide as the screen. */
-val FullWidthSpacing = ListSpacing(gap = 14.dp, maxWidth = Dp.Unspecified)
-
-/** A screen with its data: loading, error, the saved copy, nothing to show, pull to refresh, and a lazy body. New screens use [TitleFrame] or [HeroFrame]. */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun <T> LazyScreenFrame(
-    resource: Resource<T>,
-    onRefresh: () -> Unit,
-    header: (@Composable ColumnScope.() -> Unit)? = null,
-    empty: (T) -> Boolean = { false },
-    emptyContent: @Composable () -> Unit = {},
-    state: LazyListState = rememberLazyListState(),
-    content: LazyListScope.(T) -> Unit,
-) {
-    val data = afterArriving(resource.data)
-    PullToRefreshBox(isRefreshing = resource.loading && resource.data != null, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            Modifier.fillMaxSize(),
-            state = state,
-            // Every part brings the gap above it, so the first one makes up the rest of the 16dp.
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp - FrameSpacing.gap, bottom = 16.dp + LocalPageBottom.current),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) { frame(resource, data, header, empty, emptyContent, content) }
-    }
-}
 
 /** What every list screen shows around its content: header, the note about a saved copy, grey blocks, error, or that there is nothing. */
 private fun <T> LazyListScope.frame(
@@ -120,7 +91,7 @@ private fun RefreshUnderBar(resource: Resource<*>, onRefresh: () -> Unit, conten
     ) { content() }
 }
 
-/** [LazyScreenFrame] with the large title that becomes small in the top bar. It draws behind the phone's status bar itself. */
+/** A screen with its data: a large title that becomes small in the top bar, loading, error, the saved copy, nothing to show, pull to refresh, and a lazy body. */
 @Composable
 fun <T> TitleFrame(
     title: String,
@@ -279,4 +250,3 @@ fun LazyListScope.showMore(paging: Paging, spacing: ListSpacing = FrameSpacing, 
         SoftButton(onClick = onMore, modifier = m, enabled = !paging.loading) { text() }
     }
 }
-

@@ -1,200 +1,117 @@
 package store.taleemerp.app.ui.school
 
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.text.SimpleDateFormat
 import java.util.Locale
 import java.util.TimeZone
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-import store.taleemerp.app.ui.motion.AppSheet
-import store.taleemerp.app.ui.parent.Chip
-import store.taleemerp.app.ui.parent.InfoCard
-import store.taleemerp.app.ui.parent.LazyScreenFrame
+import store.taleemerp.app.ui.parent.HeroFrame
+import store.taleemerp.app.ui.parent.MonthBar
 import store.taleemerp.app.ui.parent.NothingHere
-import store.taleemerp.app.ui.parent.SectionTitle
-import store.taleemerp.app.ui.parent.Tone
+import store.taleemerp.app.ui.parent.TitleFrame
 import store.taleemerp.app.ui.parent.cardRows
 import store.taleemerp.app.ui.parent.part
 import store.taleemerp.app.ui.parent.parts
 import store.taleemerp.app.ui.teacher.NoticeStrip
+import store.taleemerp.app.ui.teacher.dayLabel
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.Accent
+import store.taleemerp.core.designsystem.Avatar
 import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.Dimens
-import store.taleemerp.core.designsystem.FilterChip
-import store.taleemerp.core.designsystem.LargeTitle
+import store.taleemerp.core.designsystem.DotFigures
+import store.taleemerp.core.designsystem.FieldLabel
+import store.taleemerp.core.designsystem.FormPage
+import store.taleemerp.core.designsystem.IconTile
+import store.taleemerp.core.designsystem.InputShape
+import store.taleemerp.core.designsystem.ListDivider
+import store.taleemerp.core.designsystem.ListRow
 import store.taleemerp.core.designsystem.LocalTaleemColors
-import store.taleemerp.core.designsystem.ScreenHeader
+import store.taleemerp.core.designsystem.MoneyText
+import store.taleemerp.core.designsystem.Pill
+import store.taleemerp.core.designsystem.PillTone
+import store.taleemerp.core.designsystem.PrimaryButton
+import store.taleemerp.core.designsystem.RowsPadding
 import store.taleemerp.core.designsystem.SearchField
+import store.taleemerp.core.designsystem.SectionHeader
+import store.taleemerp.core.designsystem.SmallAction
 import store.taleemerp.core.designsystem.SoftButton
+import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
+import store.taleemerp.core.designsystem.TextScaleAtMost
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.Told
-import store.taleemerp.core.designsystem.ticking
-import store.taleemerp.core.designsystem.wholeWords
+import store.taleemerp.core.network.AdminExamRow
 import store.taleemerp.core.network.AdminExamsPage
+import store.taleemerp.core.network.Borrower
 import store.taleemerp.core.network.CertificatesPage
 import store.taleemerp.core.network.ChildLibrary
 import store.taleemerp.core.network.ClassesPage
 import store.taleemerp.core.network.EventsPage
 import store.taleemerp.core.network.InventoryPage
-import store.taleemerp.core.network.LeaveItem
-import store.taleemerp.core.network.LeavePage
+import store.taleemerp.core.network.InventoryRow
+import store.taleemerp.core.network.LibraryBookRow
 import store.taleemerp.core.network.LibraryPage
-import store.taleemerp.core.network.ReportPage
-import store.taleemerp.core.network.ReportsIndex
 import store.taleemerp.core.util.Formats
 
 internal fun range(from: String?, to: String?): String = when {
     from == null -> ""
     to == null || to == from -> Formats.date(from)
+    from.take(7) == to.take(7) -> "${from.takeLast(2).trimStart('0')}–${Formats.date(to)}"
+    from.take(4) == to.take(4) -> "${Formats.dayMonth(from)} – ${Formats.date(to)}"
     else -> "${Formats.date(from)} – ${Formats.date(to)}"
 }
 
-@Composable
-private fun BackRow(title: String, sub: String?, onBack: () -> Unit) = ScreenHeader(title, sub, onBack)
-
 private fun label(s: String) = s.replaceFirstChar { it.uppercase() }
 
-/* ------------------------------------------------------------ Leave */
-
-private fun leaveTone(s: String) = when (s) { "approved" -> Tone.Good; "rejected" -> Tone.Bad; "cancelled" -> Tone.Muted; else -> Tone.Warn }
-
-@Composable
-fun LeaveScreen(res: Resource<LeavePage>, notice: Told?, onRefresh: () -> Unit, onNew: () -> Unit, onDecide: (Long, Boolean, String?) -> Unit, onCancel: (Long) -> Unit) {
-    val apply = res.data?.let { it.can.apply && it.me != null } == true
-    LazyScreenFrame(res, onRefresh, header = {
-        NoticeStrip(notice)
-        LargeTitle("Leave", action = if (apply) ({ Button(onClick = onNew, modifier = Modifier.heightIn(min = 48.dp)) { Icon(TkIcons.Plus, null, Modifier.size(18.dp)); Text(" Apply") } }) else null)
-    }) { d ->
-        part("about") {
-            d.me?.balance?.takeIf { it.isNotEmpty() }?.let { bal ->
-                SectionTitle("Your balance this year")
-                InfoCard {
-                    bal.forEach { b ->
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(b.type, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                            Text(if (b.allowed > 0) "${Formats.number(b.remaining)} of ${Formats.number(b.allowed)} left" else "${Formats.number(b.used)} used", style = MaterialTheme.typography.labelLarge)
-                        }
-                    }
-                }
-            }
-            if (d.can.approve && d.pendingCount > 0) Chip("${d.pendingCount} waiting for your decision", Tone.Warn)
-            if (d.items.isEmpty()) NothingHere(TkIcons.Leave, "No leave this year", if (d.can.apply) "Tap Apply to ask for leave." else "Leave applications appear here.")
-        }
-        parts(d.items, "leave", { it.id }) { l -> LeaveCard(l, d.can.approve, onDecide, onCancel) }
-    }
-}
-
-@Composable
-private fun LeaveCard(l: LeaveItem, approver: Boolean, onDecide: (Long, Boolean, String?) -> Unit, onCancel: (Long) -> Unit) {
-    var rejecting by rememberSaveable { mutableStateOf(false) }
-    var note by rememberSaveable { mutableStateOf("") }
-    InfoCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(if (l.mine) (l.type ?: "Leave") else "${l.employee?.name.orEmpty()} · ${l.type.orEmpty()}", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(range(l.from, l.to) + " · ${Formats.number(l.days)} ${if (l.days == 1.0) "day" else "days"}" + if (l.halfDay) " (half day)" else "", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Chip(label(l.status), leaveTone(l.status))
-        }
-        l.reason?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-        l.decisionNote?.let { Text("${l.decidedBy ?: "Office"}: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (l.status == "pending") {
-            if (approver && !l.mine) {
-                if (rejecting) {
-                    OutlinedTextField(note, { note = it.take(255) }, label = { Text("Reason for rejecting") }, modifier = Modifier.fillMaxWidth())
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        SoftButton(onClick = { onDecide(l.id, false, note) }, enabled = note.isNotBlank(), modifier = Modifier.heightIn(min = 48.dp)) { Text("Reject") }
-                        TextButton(onClick = { rejecting = false }) { Text("Back") }
-                    }
-                } else {
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onDecide(l.id, true, null) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Approve") }
-                        SoftButton(onClick = { rejecting = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Reject") }
-                    }
-                }
-            } else if (l.mine) {
-                TextButton(onClick = { onCancel(l.id) }) { Text("Cancel application", color = MaterialTheme.colorScheme.error) }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
-@Composable
-fun LeaveFormSheet(form: LeaveForm?, page: LeavePage?, onChange: ((LeaveForm) -> LeaveForm) -> Unit, onSave: () -> Unit, onClose: () -> Unit) {
-    AppSheet(form, onClose, locked = form?.save?.busy == true) { f ->
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Apply for leave", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text("Type", style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                page?.types?.filter { it.isActive }?.forEach { t ->
-                    FilterChip(selected = f.typeId == t.id, onClick = { onChange { it.copy(typeId = t.id) } }, label = { Text(t.name + if (!t.isPaid) " (unpaid)" else "") })
-                }
-            }
-            DateButton("First day", f.from) { v -> onChange { it.copy(from = v, to = if (it.to < v) v else it.to) } }
-            if (!f.halfDay) DateButton("Last day", f.to) { v -> onChange { it.copy(to = v) } }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(f.halfDay, ticking { v -> onChange { it.copy(halfDay = v) } })
-                Text("Half day")
-            }
-            OutlinedTextField(f.reason, { v -> onChange { it.copy(reason = v.take(500)) } }, label = { Text("Reason") }, minLines = 3, modifier = Modifier.fillMaxWidth())
-            f.save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            if (f.save.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            Button(onClick = onSave, enabled = !f.save.busy, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Send application") }
-        }
-    }
-}
-
+/** A date in the look of a [store.taleemerp.core.designsystem.TextInput]: a tap opens the calendar. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DateButton(label: String, value: String, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    SoftButton(onClick = { open = true }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) {
-        Icon(TkIcons.Calendar, null, Modifier.size(18.dp))
-        Text("  $label: ${Formats.date(value)}", modifier = Modifier.weight(1f))
+    val c = LocalTaleemColors.current
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        FieldLabel(label)
+        Row(
+            Modifier.fillMaxWidth().heightIn(min = Dimens.Button).clip(InputShape).background(MaterialTheme.colorScheme.surface).border(1.5.dp, c.border, InputShape)
+                .clickable(role = Role.Button) { open = true }.semantics { contentDescription = "$label, ${Formats.date(value)}" }.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(Formats.date(value), Modifier.weight(1f).clearAndSetSemantics { }, style = MaterialTheme.typography.bodyLarge)
+            Icon(TkIcons.Calendar, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
     if (open) {
         val fmt = remember { SimpleDateFormat("yyyy-MM-dd", Locale.ENGLISH).apply { timeZone = TimeZone.getTimeZone("UTC") } }
@@ -209,128 +126,128 @@ fun DateButton(label: String, value: String, onPick: (String) -> Unit) {
 
 /* ------------------------------------------------------------ Calendar */
 
-private fun eventTone(type: String) = when (type) { "holiday" -> Tone.Good; "ptm", "meeting" -> Tone.Info; "sports" -> Tone.Warn; else -> Tone.Muted }
+private fun eventLook(type: String): Pair<ImageVector, Accent> = when (type) {
+    "holiday" -> TkIcons.Moon to Accent.Green
+    "ptm", "meeting" -> TkIcons.People to Accent.Gold
+    "sports" -> TkIcons.Star to Accent.Gold
+    "exam" -> TkIcons.Pen to Accent.Red
+    else -> TkIcons.Calendar to Accent.Green
+}
 
+/** The school's days of one month: holidays, meetings, events. */
 @Composable
 fun CalendarScreen(res: Resource<EventsPage>, month: String, onRefresh: () -> Unit, onShift: (Int) -> Unit) {
-    LazyScreenFrame(res, onRefresh, header = {
-        LargeTitle("Calendar")
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onShift(-1) }) { Icon(TkIcons.Back, "Previous month") }
-            Text(Formats.month(month), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center, modifier = Modifier.weight(1f))
-            IconButton(onClick = { onShift(1) }) { Icon(TkIcons.Forward, "Next month") }
-        }
-    }, empty = { it.events.isEmpty() }, emptyContent = {
-        NothingHere(TkIcons.Calendar, "Nothing this month", "Holidays, events and meetings appear here.")
-    }) { d ->
-        parts(d.events, "event", { it.id }) { e ->
-            InfoCard {
-                Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Column(Modifier.widthIn(min = 52.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(e.startsOn.takeLast(2).trimStart('0'), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = LocalTaleemColors.current.link)
-                        Text(Formats.dayShort(e.startsOn).substringBefore(','), style = MaterialTheme.typography.labelSmall)
-                    }
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(e.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(listOfNotNull(range(e.startsOn, e.endsOn).takeIf { e.endsOn != e.startsOn }, listOfNotNull(e.startTime, e.endTime).joinToString("–").ifBlank { null }, e.location).joinToString(" · ").ifBlank { Formats.date(e.startsOn) }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        e.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                        Chip(d.types[e.type] ?: label(e.type), eventTone(e.type))
-                    }
-                }
-            }
+    HeroFrame(
+        "Calendar", res, onRefresh,
+        hero = { d ->
+            val n = d?.events?.size
+            MonthBar(month, when (n) { null -> " "; 0 -> "Nothing planned"; 1 -> "1 entry"; else -> "$n entries" }, onShift)
+        },
+        empty = { it.events.isEmpty() }, emptyContent = { NothingHere(TkIcons.Calendar, "Nothing this month", "Holidays, events and meetings appear here.") },
+    ) { d ->
+        cardRows(d.events, "event", { it.id }, padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { e ->
+            val (icon, accent) = eventLook(e.type)
+            val days = if (e.endsOn != e.startsOn) range(e.startsOn, e.endsOn) else dayLabel(e.startsOn, d.today)
+            ListRow(
+                e.title, text = listOfNotNull(days, listOfNotNull(e.startTime, e.endTime).joinToString("–").ifBlank { null }, e.location).joinToString(", "),
+                picture = { IconTile(icon, accent = accent) },
+                under = e.description?.takeIf { it.isNotBlank() }?.let { words -> { Text(words, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium) } },
+            ) { Text(d.types[e.type] ?: label(e.type), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }
 }
 
 /* ------------------------------------------------------------ Library */
 
+/** The books a child has at home, and those it brought back. */
 @Composable
 fun ChildLibraryScreen(res: Resource<ChildLibrary>, header: @Composable () -> Unit, onRefresh: () -> Unit) {
-    LazyScreenFrame(res, onRefresh, header = { LargeTitle("Library"); header() }, empty = { it.data.isEmpty() }, emptyContent = {
-        NothingHere(TkIcons.Book, "No library books", "Books borrowed from the school library appear here with their return date.")
+    TitleFrame("Library", res, onRefresh, header = { header() }, empty = { it.data.isEmpty() }, emptyContent = {
+        NothingHere(TkIcons.Library, "No library books", "Books borrowed from the school library appear here with their return date.")
     }) { d ->
-        parts(d.data, "book", { it.id }) { b ->
-            InfoCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(b.title.orEmpty(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        b.author?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        Text(if (b.returnedOn != null) "Returned ${Formats.date(b.returnedOn)}" else "Return by ${Formats.date(b.dueOn)}", style = MaterialTheme.typography.bodySmall)
-                    }
-                    when {
-                        b.returnedOn != null -> Chip("Returned", Tone.Muted)
-                        b.overdue -> Chip("Overdue", Tone.Bad)
-                        else -> Chip("With child", Tone.Info)
-                    }
+        val (back, out) = d.data.partition { it.returnedOn != null }
+        if (out.isNotEmpty()) part("out") { SectionHeader("At home now") }
+        cardRows(out, "book", { it.id }, padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { b ->
+            ListRow(
+                b.title.orEmpty(), text = b.author, picture = { IconTile(TkIcons.Book, accent = if (b.overdue) Accent.Red else Accent.Green) },
+                under = { Text("Return by ${Formats.date(b.dueOn)}", style = MaterialTheme.typography.bodyMedium, color = if (b.overdue) LocalTaleemColors.current.danger else MaterialTheme.colorScheme.onSurface) },
+            ) {
+                Column(horizontalAlignment = Alignment.End) {
+                    if (b.overdue) Pill("Overdue", PillTone.Bad)
+                    if (b.fine > 0) MoneyText("Fine ${Formats.money(b.fine)}", style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.danger)
                 }
-                if (b.fine > 0) Text("Fine Rs ${Formats.number(b.fine)}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+            }
+        }
+        if (back.isNotEmpty()) part("back") { SectionHeader("Returned") }
+        cardRows(back, "returned", { it.id }, contentType = "book", padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { b ->
+            ListRow(b.title.orEmpty(), text = listOfNotNull(b.author, "Returned ${Formats.date(b.returnedOn)}").joinToString("\n"), picture = { IconTile(TkIcons.Book) }) {
+                if (b.fine > 0) MoneyText("Fine ${Formats.money(b.fine)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
 }
 
+/** The library's desk: what is out, and the books to give out. [returning]: books whose return is being saved. */
 @Composable
-fun LibraryDeskScreen(res: Resource<LibraryPage>, search: String, notice: Told?, onSearch: (String) -> Unit, onRefresh: () -> Unit, onIssue: (store.taleemerp.core.network.LibraryBookRow) -> Unit, onReturn: (Long) -> Unit) {
-    LazyScreenFrame(res, onRefresh, header = {
+fun LibraryDeskScreen(res: Resource<LibraryPage>, search: String, notice: Told?, onSearch: (String) -> Unit, onRefresh: () -> Unit, onIssue: (LibraryBookRow) -> Unit, onReturn: (Long) -> Unit, returning: Set<Long> = emptySet()) {
+    TitleFrame("Library", res, onRefresh, header = {
         NoticeStrip(notice)
-        LargeTitle("Library")
         SearchField(search, onSearch, "Book title or author")
     }) { d ->
-        part("stats") {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Chip("${d.stats.out} issued", Tone.Info)
-                if (d.stats.overdue > 0) Chip("${d.stats.overdue} overdue", Tone.Bad)
-                Chip("${d.stats.titles} titles", Tone.Muted)
-            }
-        }
-        if (d.issues.isNotEmpty()) part("out-title") { SectionTitle("Books out now") }
-        cardRows(d.issues, "out", { it.id }) { x ->
-            Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(x.book.orEmpty(), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                    val line = remember(x) { "${x.borrower.orEmpty()} · due ${Formats.date(x.dueOn)}" + if (x.fine > 0) " · fine Rs ${Formats.number(x.fine)}" else "" }
-                    Text(line, style = MaterialTheme.typography.bodySmall, color = if (x.overdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+        if (search.isBlank()) {
+            part("stats") {
+                TCard(padding = PaddingValues(vertical = 14.dp, horizontal = 4.dp)) {
+                    DotFigures(listOf(Triple(PillTone.Good, "${d.stats.titles}", "Titles"), Triple(PillTone.Info, "${d.stats.out}", "Out"), Triple(PillTone.Bad, "${d.stats.overdue}", "Overdue")))
                 }
-                if (d.can.issue) TextButton(onClick = { onReturn(x.id) }) { Text("Returned") }
+            }
+            if (d.issues.isNotEmpty()) part("out-title") { SectionHeader("Books out now") }
+            cardRows(d.issues, "out", { it.id }, padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { x ->
+                ListRow(
+                    x.book.orEmpty(), text = x.borrower, picture = { IconTile(TkIcons.Book, accent = if (x.overdue) Accent.Red else Accent.Green) },
+                    under = {
+                        val bad = LocalTaleemColors.current.danger
+                        Text("Due ${Formats.date(x.dueOn)}" + if (x.fine > 0) ", fine ${Formats.money(x.fine)}" else "", style = MaterialTheme.typography.bodySmall, color = if (x.overdue) bad else MaterialTheme.colorScheme.onSurfaceVariant)
+                    },
+                    end = if (d.can.issue) ({ SmallAction("Returned", { onReturn(x.id) }, enabled = x.id !in returning) }) else null,
+                )
             }
         }
         part("books-title") {
-            SectionTitle("Books")
-            if (d.books.data.isEmpty()) Text("No books found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+            SectionHeader("Books")
+            if (d.books.data.isEmpty()) Text(if (search.isBlank()) "Books added on the website appear here." else "No book matches “$search”.", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        parts(d.books.data, "book", { it.id }) { b ->
-            InfoCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(b.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(listOfNotNull(b.author, b.accessionNo?.let { "No. $it" }, "${b.available} of ${b.copies} on shelf").joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (d.can.issue && b.available > 0) SoftButton(onClick = { onIssue(b) }, modifier = Modifier.heightIn(min = 44.dp)) { Text("Issue") }
-                }
-            }
+        cardRows(d.books.data, "book", { it.id }, padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { b ->
+            ListRow(
+                b.title, text = listOfNotNull(b.author, b.accessionNo?.let { "No.\u00A0$it" }).joinToString(", "), picture = { IconTile(TkIcons.Book, accent = Accent.Gold) },
+                under = { Text("${b.available} of ${b.copies} on the shelf", style = MaterialTheme.typography.bodySmall, color = if (b.available > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant) },
+                end = if (d.can.issue && b.available > 0) ({ SmallAction("Give out", { onIssue(b) }) }) else null,
+            )
         }
+        // The app gets the first page of the books; the others are found by searching.
+        if (d.books.lastPage > 1) part("rest") { Text("Showing ${d.books.data.size} of ${d.books.total} books. Search to find the others.", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+/** Who takes the book, and until when. */
 @Composable
-fun IssueSheet(issue: IssueUi?, onQuery: (String) -> Unit, onPick: (store.taleemerp.core.network.Borrower) -> Unit, onDue: (String) -> Unit, onSave: () -> Unit, onClose: () -> Unit) {
-    AppSheet(issue, onClose, locked = issue?.save?.busy == true) { ui ->
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Issue “${ui.book.title}”", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            OutlinedTextField(ui.query, onQuery, singleLine = true, label = { Text("Student or staff name") }, modifier = Modifier.fillMaxWidth())
-            ui.found.forEach { b ->
-                Surface(onClick = { onPick(b) }, shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(12.dp)) {
-                        Text(b.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        b.detail?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
-                }
-            }
-            DateButton("Return by", ui.due, onDue)
-            ui.save.error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-            Button(onClick = onSave, enabled = ui.who != null && !ui.save.busy, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text(ui.who?.let { "Issue to ${it.name}" } ?: "Choose who takes it") }
+fun IssueForm(ui: IssueUi, onQuery: (String) -> Unit, onPick: (Borrower) -> Unit, onDue: (String) -> Unit, onSave: () -> Unit) {
+    FormPage("Give out a book", bar = {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ui.save.error?.let { Text(it, Modifier.padding(horizontal = 4.dp), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            PrimaryButton(ui.who?.let { "Give to ${it.name}" } ?: "Choose who takes it", onSave, Modifier.fillMaxWidth(), loading = ui.save.busy, enabled = ui.who != null && !ui.save.busy)
         }
+    }) {
+        TCard(padding = RowsPadding) { ListRow(ui.book.title, text = listOfNotNull(ui.book.author, ui.book.accessionNo?.let { "No.\u00A0$it" }).joinToString(", "), picture = { IconTile(TkIcons.Book, accent = Accent.Gold) }) }
+        SearchField(ui.query, onQuery, "Student or staff name")
+        val who = ui.who
+        val people = if (who != null) listOf(who) else ui.found
+        if (people.isNotEmpty()) TCard(padding = RowsPadding, spacing = 0.dp) {
+            people.forEachIndexed { i, b ->
+                if (i > 0) ListDivider()
+                ListRow(b.name, text = b.detail, picture = { Avatar(b.name) }, onClick = if (who == null) ({ onPick(b) }) else null) { if (who != null) Icon(TkIcons.Tick, "Chosen", tint = LocalTaleemColors.current.link) }
+            }
+        } else if (ui.query.isBlank()) Text("Type at least two letters of the name.", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        TCard { DateButton("Return by", ui.due, onDue) }
     }
 }
 
@@ -338,149 +255,85 @@ fun IssueSheet(issue: IssueUi?, onQuery: (String) -> Unit, onPick: (store.taleem
 
 @Composable
 fun CertificatesScreen(res: Resource<CertificatesPage>, onRefresh: () -> Unit) {
-    LazyScreenFrame(res, onRefresh, header = { LargeTitle("Certificates", "Issuing and printing stay on the website.") }, empty = { it.issued.data.isEmpty() }, emptyContent = {
-        NothingHere(TkIcons.Star, "No certificates yet", "Certificates issued on the website appear here.")
+    TitleFrame("Certificates", res, onRefresh, subtitle = "Issuing and printing stay on the website.", empty = { it.issued.data.isEmpty() }, emptyContent = {
+        NothingHere(TkIcons.Certificate, "No certificates yet", "Certificates issued on the website appear here.")
     }) { d ->
-        parts(d.issued.data, "certificate", { it.id }) { c ->
-            InfoCard {
-                Text(c.title.orEmpty(), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(listOfNotNull(c.student, c.serialNo?.let { "No. $it" }, c.issuedOn?.let { Formats.date(it) }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        cardRows(d.issued.data, "certificate", { it.id }, padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { c ->
+            ListRow(c.student ?: c.title.orEmpty(), text = listOfNotNull(c.title.takeIf { c.student != null }, c.serialNo?.let { "No.\u00A0$it" }).joinToString(", "), picture = { IconTile(TkIcons.Certificate, accent = Accent.Gold) }) {
+                c.issuedOn?.let { Text(Formats.dayMonth(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
+        if (d.issued.lastPage > 1) part("rest") { Text("The latest ${d.issued.data.size} of ${d.issued.total}. All of them are on the website.", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
+/** The school's stock. What runs low stands first. */
 @Composable
 fun InventoryScreen(res: Resource<InventoryPage>, onRefresh: () -> Unit) {
-    val groups = remember(res.data) { res.data?.items.orEmpty().groupBy { it.category ?: "Other" }.toList() }
-    LazyScreenFrame(res, onRefresh, header = { LargeTitle("Inventory") }, empty = { it.items.isEmpty() }, emptyContent = {
-        NothingHere(TkIcons.Box, "No items", "Stock items added on the website appear here.")
-    }) { d ->
-        if (d.lowCount > 0) part("low") { Chip("${d.lowCount} running low", Tone.Warn) }
-        groups.forEach { (cat, items) ->
-            part("group:$cat", contentType = "group") { SectionTitle(cat) }
-            cardRows(items, "item:$cat", { it.id }, contentType = "item") {
-                Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(it.name, style = MaterialTheme.typography.bodyLarge)
-                        it.location?.let { l -> Text(l, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
-                    Text("${Formats.number(it.stock)} ${it.unit.orEmpty()}".trim(), style = MaterialTheme.typography.labelLarge, color = if (it.low) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-                }
-            }
+    val items = res.data?.items.orEmpty()
+    val low = remember(items) { items.filter { it.low } }
+    val groups = remember(items) { items.filterNot { it.low }.groupBy { it.category ?: "Other" }.toList() }
+    TitleFrame("Inventory", res, onRefresh, empty = { it.items.isEmpty() }, emptyContent = { NothingHere(TkIcons.Box, "No items", "Stock items added on the website appear here.") }) {
+        if (low.isNotEmpty()) part("low") { SectionHeader("Running low") }
+        cardRows(low, "low", { it.id }, contentType = "item", padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { StockLine(it) }
+        groups.forEach { (category, list) ->
+            part("group:$category", contentType = "group") { SectionHeader(category) }
+            cardRows(list, "item:$category", { it.id }, contentType = "item", padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { StockLine(it) }
         }
     }
 }
 
+@Composable
+private fun StockLine(x: InventoryRow) = ListRow(
+    x.name, text = listOfNotNull(x.category.takeIf { x.low }, x.location, "At least ${Formats.number(x.minStock)}".takeIf { x.low && x.minStock > 0 }).joinToString(", "),
+    picture = { IconTile(TkIcons.Box, accent = if (x.low) Accent.Red else Accent.Green) },
+) { Text("${Formats.number(x.stock)} ${x.unit.orEmpty()}".trim(), style = MaterialTheme.typography.titleMedium, color = if (x.low) LocalTaleemColors.current.danger else MaterialTheme.colorScheme.onSurface) }
+
+/** Each class with its sections, their teacher and room. */
 @Composable
 fun ClassesScreen(res: Resource<ClassesPage>, onRefresh: () -> Unit) {
-    LazyScreenFrame(res, onRefresh, header = { LargeTitle("Classes") }, empty = { it.classes.isEmpty() }, emptyContent = {
-        NothingHere(TkIcons.Book, "No classes", "Classes and sections set up on the website appear here.")
-    }) { d ->
+    TitleFrame("Classes", res, onRefresh, empty = { it.classes.isEmpty() }, emptyContent = { NothingHere(TkIcons.Building, "No classes", "Classes and sections set up on the website appear here.") }) { d ->
         parts(d.classes, "class", { it.id }) { c ->
-            InfoCard {
-                Text(c.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                c.sections.forEach { s ->
-                    Text("Section ${s.name}" + (s.classTeacher?.let { " · $it" } ?: " · no class teacher") + (s.room?.let { " · Room $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TCard(padding = RowsPadding, spacing = 0.dp) {
+                Text(c.name, Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = if (c.sections.isEmpty()) 14.dp else 6.dp), style = MaterialTheme.typography.titleLarge)
+                c.sections.forEachIndexed { i, s ->
+                    if (i > 0) ListDivider()
+                    ListRow(s.classTeacher ?: "No class teacher", text = listOfNotNull("Section ${s.name}", s.room?.takeIf { it.isNotBlank() }?.let { "Room $it" }).joinToString(", "), picture = { SectionBadge(s.name) })
                 }
             }
         }
     }
 }
 
+/** "A" in the round place where other rows have a picture. */
+@Composable
+private fun SectionBadge(name: String) = Box(Modifier.size(42.dp).clip(CircleShape).background(LocalTaleemColors.current.tile), contentAlignment = Alignment.Center) {
+    TextScaleAtMost(1.2f) { Text(name.take(3), Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.titleSmall, color = LocalTaleemColors.current.link, maxLines = 1) }
+}
+
+/** The exams of this session: those still open with their next step, then those the parents have. */
 @Composable
 fun AdminExamsScreen(res: Resource<AdminExamsPage>, onRefresh: () -> Unit, onOpen: ((Long) -> Unit)? = null) {
-    LazyScreenFrame(res, onRefresh, header = { LargeTitle("Exams", if (onOpen != null) "Tap an exam to work out and publish its results." else null) }, empty = { it.exams.isEmpty() }, emptyContent = {
-        NothingHere(TkIcons.Star, "No exams this session", "Exams created on the website appear here.")
-    }) { d ->
-        parts(d.exams, "exam", { it.id }) { e ->
-            InfoCard(onClick = onOpen?.let { { it(e.id) } }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+    TitleFrame("Exams", res, onRefresh, empty = { it.exams.isEmpty() }, emptyContent = { NothingHere(TkIcons.Star, "No exams this session", "Exams created on the website appear here.") }) { d ->
+        val (sent, open) = d.exams.partition { it.publishedAt != null }
+        parts(open, "exam", { it.id }) { e ->
+            TCard(spacing = 12.dp) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    IconTile(TkIcons.Star, accent = Accent.Gold)
                     Column(Modifier.weight(1f)) {
-                        Text(e.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                        Text(listOfNotNull(e.typeLabel, range(e.startDate, e.endDate).ifBlank { null }).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("${e.papers} papers · ${e.marksEntered} marks entered · ${e.results} results", style = MaterialTheme.typography.bodySmall)
-                    }
-                    Chip(if (e.publishedAt != null) "Published" else "Not published", if (e.publishedAt != null) Tone.Good else Tone.Muted)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun ReportsScreen(res: Resource<ReportsIndex>, onRefresh: () -> Unit, onOpen: (String) -> Unit) {
-    LazyScreenFrame(res, onRefresh, header = { LargeTitle("Reports", "Download PDF or Excel from the website.") }, empty = { it.groups.isEmpty() }, emptyContent = {
-        NothingHere(TkIcons.Bars, "No reports", "Reports you are allowed to see appear here.")
-    }) { d ->
-        d.groups.forEachIndexed { x, g ->
-            part("group:$x", contentType = "group") { SectionTitle(g.label) }
-            parts(g.reports, "report:$x", { it.key }, contentType = "report") { r ->
-                InfoCard(onClick = { onOpen(r.key) }) {
-                    Text(r.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    r.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis) }
-                }
-            }
-        }
-    }
-}
-
-private fun cell(o: JsonObject?, key: String, type: String): String {
-    val p = o?.get(key) as? JsonPrimitive ?: return ""
-    val raw = p.contentOrNull ?: return ""
-    return when (type) {
-        "money" -> raw.toDoubleOrNull()?.let { "Rs\u00A0" + String.format(Locale.ENGLISH, "%,.0f", it) } ?: raw
-        "percent" -> raw.toDoubleOrNull()?.let { Formats.number(it) + "%" } ?: raw
-        "number" -> raw.toDoubleOrNull()?.let { Formats.number(it) } ?: raw
-        "date" -> Formats.date(raw).ifBlank { raw }
-        else -> raw
-    }
-}
-
-/** A report ready to draw: the text of every cell and how wide each column is. */
-@androidx.compose.runtime.Immutable
-class ReportTable(val columns: List<store.taleemerp.core.network.ReportColumn>, val widths: List<androidx.compose.ui.unit.Dp>, val rows: List<List<String>>, val hasTotals: Boolean)
-
-/** Works out the whole table. A long report has thousands of cells, so the view model does this off the main thread. */
-fun reportTable(d: ReportPage): ReportTable {
-    val cols = d.result.columns
-    val rows = (d.result.rows + listOfNotNull(d.result.totals)).map { r -> cols.map { c -> cell(r, c.key, c.type) } }
-    // Each column as wide as its longest value (within limits), so short columns do not push numbers off screen.
-    val widths = cols.mapIndexed { i, c -> (maxOf(c.label.length, rows.maxOfOrNull { it[i].length } ?: 0) * 9 + 20).coerceIn(56, 200).dp }
-    return ReportTable(cols, widths, rows, d.result.totals != null)
-}
-
-/** Any report as a scrollable table (wide reports scroll sideways). Only the rows on screen are built. */
-@Composable
-fun ReportScreen(res: Resource<ReportPage>, onBack: () -> Unit, onRefresh: () -> Unit, prepared: ReportTable? = null) {
-    val page = res.data
-    val table = prepared ?: remember(page) { page?.let(::reportTable) }
-    val sideways = rememberScrollState()
-    LazyScreenFrame(res, onRefresh, header = { BackRow(res.data?.report?.title ?: "Report", res.data?.report?.description, onBack) }, empty = { it.result.rows.isEmpty() }, emptyContent = {
-        NothingHere(TkIcons.Bars, "Nothing to show", "There is no data for this report yet.")
-    }) { d ->
-        if (table != null) {
-            // Row 0 is the headings; all rows share one sideways position, so the table moves as one.
-            cardRows(List(table.rows.size + 1) { it }, "row", { it }, between = 0.dp, divider = {}) { i ->
-                Column(Modifier.horizontalScroll(sideways)) {
-                    if (i == 0) {
-                        ReportLine(table, table.columns.map { it.label }, MaterialTheme.typography.labelLarge, FontWeight.SemiBold)
-                        HorizontalDivider()
-                    } else {
-                        ReportLine(table, table.rows[i - 1], MaterialTheme.typography.bodyMedium, if (table.hasTotals && i == table.rows.size) FontWeight.Bold else FontWeight.Normal)
+                        Text(e.name, style = MaterialTheme.typography.titleLarge)
+                        Text(examLine(e), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
+                DotFigures(listOf(Triple(PillTone.Info, "${e.papers}", "Papers"), Triple(PillTone.Good, "${e.marksEntered}", "Marks"), Triple(PillTone.Warn, "${e.results}", "Results")))
+                onOpen?.let { SoftButton(onClick = { it(e.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Touch)) { Text(if (e.results > 0) "Check and publish" else "Work out results") } }
             }
         }
-        d.result.note?.let { note -> part("note") { Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
+        if (sent.isNotEmpty()) part("sent") { SectionHeader("Finished") }
+        cardRows(sent, "sent", { it.id }, padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { e ->
+            ListRow(e.name, text = examLine(e), picture = { IconTile(TkIcons.Star) }, onClick = onOpen?.let { { it(e.id) } }) { Pill("Published", PillTone.Good) }
+        }
     }
 }
 
-@Composable
-private fun ReportLine(t: ReportTable, cells: List<String>, style: androidx.compose.ui.text.TextStyle, weight: FontWeight) {
-    Row {
-        t.columns.forEachIndexed { i, c ->
-            Text(cells[i], style = style, fontWeight = weight, textAlign = if (c.type == "text" || c.type == "date") TextAlign.Start else TextAlign.End, modifier = Modifier.width(t.widths[i]).padding(6.dp).wholeWords(0.4f))
-        }
-    }
-}
+private fun examLine(e: AdminExamRow) = listOfNotNull(e.typeLabel, range(e.startDate, e.endDate).ifBlank { null }).joinToString(", ")

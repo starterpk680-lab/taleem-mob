@@ -1,10 +1,10 @@
 package store.taleemerp.app.ui.parent
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,10 +17,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import store.taleemerp.app.ui.teacher.dayLabel
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.Accent
+import store.taleemerp.core.designsystem.IconTile
 import store.taleemerp.core.designsystem.Lesson
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.Pill
+import store.taleemerp.core.designsystem.PillTone
+import store.taleemerp.core.designsystem.SectionHeader
 import store.taleemerp.core.designsystem.Selector
+import store.taleemerp.core.designsystem.TCard
+import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.Timeline
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.rememberMinuteOfDay
@@ -35,13 +43,15 @@ import store.taleemerp.core.util.Formats
 
 @Composable
 fun DiaryCard(d: DiaryItem, onOpen: (Attachment) -> Unit) {
-    InfoCard {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(TkIcons.Diary, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-            Text(listOfNotNull(d.subject ?: "General", d.title).joinToString(" · "), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+    TCard(spacing = 10.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconTile(TkIcons.Diary)
+            Column(Modifier.weight(1f)) {
+                Text(d.title?.takeIf { it.isNotBlank() } ?: d.subject ?: "General", style = MaterialTheme.typography.titleMedium)
+                listOfNotNull(d.subject.takeIf { !d.title.isNullOrBlank() }, d.teacher).joinToString(", ").takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
         }
         Text(d.body, style = MaterialTheme.typography.bodyMedium)
-        d.teacher?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         Attachments(d.attachments, onOpen)
     }
 }
@@ -55,7 +65,7 @@ fun DiaryScreen(res: Resource<List<DiaryItem>>, hasMore: Boolean, onRefresh: () 
         NothingHere(TkIcons.Diary, "No diary yet", "What teachers write about each day’s classwork appears here.")
     }) {
         days.forEach { (date, items) ->
-            part("day:$date", contentType = "day") { Text(if (date == Formats.today()) "Today" else Formats.dayShort(date), style = MaterialTheme.typography.titleSmall, color = LocalTaleemColors.current.link) }
+            part("day:$date", contentType = "day") { SectionHeader(dayLabel(date, Formats.today())) }
             parts(items, "diary:$date", { it.id }, contentType = "diary") { DiaryCard(it, onOpen) }
         }
         showMore(paging, label = "Show older entries", onMore = onMore)
@@ -64,25 +74,41 @@ fun DiaryScreen(res: Resource<List<DiaryItem>>, hasMore: Boolean, onRefresh: () 
 
 /* --------------------------------------------------------------- Notices */
 
+/** One notice of the school: its beginning, and all of it after a tap. */
 @Composable
-fun NoticeCard(n: NoticeItem, onOpen: (Attachment) -> Unit) {
-    var open by rememberSaveable(n.id) { mutableStateOf(false) }
-    InfoCard(onClick = { open = !open }) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(if (n.isPinned) TkIcons.Pin else TkIcons.Megaphone, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-            Text(n.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-            Text(Formats.dayShort(n.publishOn), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun NoticeCard(
+    id: Long, title: String, line: String, body: String?, pinned: Boolean, files: List<Attachment>, onOpen: (Attachment) -> Unit,
+    pill: Pair<String, PillTone>? = null, onRemove: (() -> Unit)? = null,
+) {
+    var open by rememberSaveable(id) { mutableStateOf(false) }
+    var longer by rememberSaveable(id, body) { mutableStateOf(false) }
+    TCard(onClick = if (longer || open) ({ open = !open }) else null, spacing = 8.dp) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            IconTile(if (pinned) TkIcons.Pin else TkIcons.Megaphone, accent = Accent.Gold)
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                pill?.let { (text, tone) -> Pill(text, tone, Modifier.padding(top = 4.dp)) }
+            }
         }
-        n.body?.let { Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else 3, overflow = TextOverflow.Ellipsis) }
-        n.attachment?.let { Attachments(listOf(it), onOpen) }
+        if (!body.isNullOrBlank()) Text(body, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis, onTextLayout = { if (!open) longer = it.hasVisualOverflow })
+        if (longer || open) Text(if (open) "Show less" else "Read all", style = MaterialTheme.typography.labelLarge, color = LocalTaleemColors.current.link)
+        Attachments(files, onOpen)
+        onRemove?.let { TextButton(onClick = it, modifier = Modifier.align(Alignment.End)) { Text("Remove", color = LocalTaleemColors.current.danger) } }
     }
 }
+
+@Composable
+internal fun NoticeCard(n: NoticeItem, today: String, onOpen: (Attachment) -> Unit) = NoticeCard(n.id, n.title, dayLabel(n.publishOn, today), n.body, n.isPinned, listOfNotNull(n.attachment), onOpen)
 
 @Composable
 fun NoticesScreen(res: Resource<List<NoticeItem>>, onRefresh: () -> Unit, onOpen: (Attachment) -> Unit, header: @Composable () -> Unit = {}) {
     TitleFrame("Notices", res, onRefresh, header = { header() }, empty = { it.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Megaphone, "No notices", "School announcements appear here.")
-    }) { list -> parts(list, "notice", { it.id }) { NoticeCard(it, onOpen) } }
+    }) { list ->
+        val today = Formats.today()
+        parts(list, "notice", { it.id }) { NoticeCard(it, today, onOpen) }
+    }
 }
 
 /* ------------------------------------------------------------- Timetable */

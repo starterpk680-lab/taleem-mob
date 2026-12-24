@@ -14,10 +14,9 @@ import androidx.compose.foundation.interaction.HoverInteraction
 import androidx.compose.foundation.interaction.Interaction
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -169,25 +168,6 @@ fun Modifier.rises(name: Any): Modifier {
     if (!entrance.plays) return this
     val place = remember(entrance) { entrance.place(name) }
     return if (place < 0) this else graphicsLayer { with(entrance) { rise(place) } }
-}
-
-/** Children below each other like in a Column, each rising on its own when the screen opens for the first time. */
-@Composable
-fun RisingColumn(gap: Dp, content: @Composable () -> Unit) {
-    val entrance = LocalEntrance.current?.takeIf { it.plays }
-    remember(entrance) { entrance?.wholeColumn() }
-    androidx.compose.ui.layout.Layout(content, Modifier.fillMaxWidth()) { children, constraints ->
-        val space = gap.roundToPx()
-        val parts = children.map { it.measure(constraints.copy(minWidth = 0, minHeight = 0)) }
-        val height = parts.sumOf { it.height } + space * (parts.size - 1).coerceAtLeast(0)
-        layout(constraints.maxWidth, height) {
-            var y = 0
-            parts.forEachIndexed { i, p ->
-                if (entrance != null) p.placeWithLayer(0, y) { with(entrance) { rise(i.coerceAtMost(Motion.RISE_PARTS - 1)) } } else p.place(0, y)
-                y += p.height + space
-            }
-        }
-    }
 }
 
 /**
