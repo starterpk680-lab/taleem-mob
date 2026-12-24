@@ -568,6 +568,10 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun admin_home() = shot("30_owner_dashboard") { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") } }
 
+    /** What a small phone shows when the text fits the screen by itself. */
+    @Test @Config(qualifiers = "w320dp-h640dp-xhdpi")
+    fun admin_home_smallPhone_fits() = shot("31b_owner_dashboard_small_phone_fits", fontScale = store.taleemerp.app.look.textScale(store.taleemerp.app.look.TextSize.Fit, 1f, 320)) { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") } }
+
     @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
     fun admin_home_smallPhone_largestText() = shot("31_owner_dashboard_small_phone_text_200", fontScale = 2f) { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") } }
 

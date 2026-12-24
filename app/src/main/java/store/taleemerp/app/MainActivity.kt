@@ -1,6 +1,8 @@
 package store.taleemerp.app
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.MotionEvent
 import androidx.activity.ComponentActivity
@@ -9,13 +11,20 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import store.taleemerp.app.look.TextSize
+import store.taleemerp.app.look.TextSizeSheet
+import store.taleemerp.app.look.TextSizes
 import store.taleemerp.app.navigation.AppNavHost
 import store.taleemerp.app.push.OpenRequest
 import store.taleemerp.app.ui.motion.MessageWindow
@@ -28,6 +37,20 @@ class MainActivity : ComponentActivity() {
     /** null while loading the saved sign-in (the splash stays up), then true/false. */
     private val signedIn = MutableStateFlow<Boolean?>(null)
     private val deepLinkSlug = MutableStateFlow<String?>(null)
+
+    private val textSizes by lazy { TextSizes(this) }
+
+    /** The app writes in its own size (see [TextSizes]); set here, it also holds for sheets and boxes, which have windows of their own. */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        applyOverrideConfiguration(Configuration().apply { fontScale = TextSizes(newBase).scale(newBase.resources.configuration) })
+    }
+
+    /** The phone was turned or folded open, or its display size was changed: Android starts again from the size at the start. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        textSizes.apply(this)
+        super.onConfigurationChanged(newConfig)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()
@@ -49,12 +72,22 @@ class MainActivity : ComponentActivity() {
                         PageBehindSheets {
                             ready?.let { start ->
                                 AppNavHost(container = container, startSignedIn = start, deepLinkSlug = link, onDeepLinkHandled = { deepLinkSlug.value = null })
+                                AskTextSize()
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    /** Once, where the phone itself is set to large letters. */
+    @Composable
+    private fun AskTextSize() {
+        val phone = baseContext.resources.configuration
+        var asking by remember { mutableStateOf(textSizes.mayAsk(phone)) }
+        fun choose(size: TextSize) { asking = false; textSizes.choose(size, this) }
+        TextSizeSheet(asking, TextSize.Fit, { textSizes.scale(phone, it) }, asking = true, onChoose = { choose(it) }, onClose = { choose(TextSize.Fit) })
     }
 
     override fun onResume() {

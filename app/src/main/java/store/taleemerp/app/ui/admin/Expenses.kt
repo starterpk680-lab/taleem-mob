@@ -60,6 +60,7 @@ import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TextInput
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.rowEnd
 import store.taleemerp.core.network.ExpenseRow
 import store.taleemerp.core.network.ExpensesPage
 import store.taleemerp.core.util.Formats
@@ -110,7 +111,7 @@ private fun ExpenseRowView(x: ExpenseRow, canApprove: Boolean, c: FeeActions) {
     val line = remember(x) { listOfNotNull(listOfNotNull(x.payee, x.spentOn?.let { Formats.dayMonth(it) }).joinToString(", ").ifBlank { null }, x.description, x.by?.let { "Added by $it" }).joinToString("\n") }
     Column {
         ListRow(x.category ?: "Expense", text = line, picture = { IconTile(TkIcons.Cash, accent = when (x.status) { "pending" -> Accent.Gold; "rejected" -> Accent.Red; else -> Accent.Green }) }) {
-            Column(horizontalAlignment = Alignment.End) {
+            Column(horizontalAlignment = rowEnd()) {
                 MoneyText(amount, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))
                 when (x.status) { "pending" -> Pill("Waiting", PillTone.Warn); "rejected" -> Pill("Rejected", PillTone.Bad) }
             }

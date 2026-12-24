@@ -35,6 +35,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import store.taleemerp.app.BuildConfig
+import store.taleemerp.app.look.TextSize
+import store.taleemerp.app.look.TextSizeSheet
+import store.taleemerp.app.look.TextSizes
+import store.taleemerp.app.look.textScale
 import store.taleemerp.app.push.PushManager
 import store.taleemerp.app.ui.home.HomeUi
 import store.taleemerp.app.ui.home.HomeViewModel
@@ -74,6 +78,7 @@ interface ProfileActions {
     fun switchTo(account: String) {}
     fun addSchool() {}
     fun theme(mode: ThemeMode) {}
+    fun textSize(size: TextSize) {}
     fun notificationSettings() {}
     fun reminders(evening: Boolean? = null, morning: Boolean? = null) {}
     fun password() {}
@@ -98,11 +103,15 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { vm.loadDevices() }
     val problem = pushProblem(PushManager.inBuild, me?.push, rememberNotificationsAllowed())
+    val texts = remember { TextSizes(context) }
+    var textSize by remember { mutableStateOf(texts.chosen) }
+    val phone = ((context as? Activity)?.baseContext ?: context).resources.configuration
     val actions = remember(vm, updater) {
         object : ProfileActions {
             override fun switchTo(account: String) { vm.switchTo(account, onSwitched) }
             override fun addSchool() = onAddSchool()
             override fun theme(mode: ThemeMode) { vm.setTheme(mode) }
+            override fun textSize(size: TextSize) { (context as? Activity)?.let { texts.choose(size, it); textSize = size } }
             override fun notificationSettings() = openAppNotificationSettings(context)
             override fun reminders(evening: Boolean?, morning: Boolean?) { vm.setReminders(evening, morning) }
             override fun password() = onChangePassword()
@@ -117,14 +126,15 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
         is UpdateState.UpToDate -> "You have the latest version"
         else -> "Check for updates"
     }
-    ProfileContent(me, ui, theme, accounts, activeKey, problem, actions, updateText)
+    ProfileContent(me, ui, theme, accounts, activeKey, problem, actions, updateText, textSize) { texts.scale(phone, it) }
 }
 
 /** Who is signed in, their schools, how the app looks, notifications, password and phones, and the way out. */
 @Composable
-fun ProfileContent(me: Me?, ui: HomeUi, theme: ThemeMode, accounts: List<Account>, activeKey: String?, problem: PushProblem?, actions: ProfileActions, updateText: String? = null) {
+fun ProfileContent(me: Me?, ui: HomeUi, theme: ThemeMode, accounts: List<Account>, activeKey: String?, problem: PushProblem?, actions: ProfileActions, updateText: String? = null, textSize: TextSize = TextSize.Fit, scaleOf: (TextSize) -> Float = { textScale(it, phone = 1f, width = 360) }) {
     var leaving by rememberSaveable { mutableStateOf(false) }
     var phone by rememberSaveable { mutableStateOf<Long?>(null) }
+    var sizes by rememberSaveable { mutableStateOf(false) }
     HeroPage("Profile", hero = { Who(me) }) {
         part("schools", gap = 0.dp) {
             Rows("Schools") {
@@ -142,6 +152,7 @@ fun ProfileContent(me: Me?, ui: HomeUi, theme: ThemeMode, accounts: List<Account
             SectionHeader("Appearance")
             val modes = listOf(ThemeMode.System, ThemeMode.Light, ThemeMode.Dark)
             Selector(listOf("As the phone", "Light", "Dark"), modes.indexOf(theme), { actions.theme(modes[it]) })
+            TCard(padding = RowsPadding, spacing = 0.dp) { ListRow("Text size", text = textSize.label, picture = { IconTile(TkIcons.Letters) }, onClick = { sizes = true }) { Arrow() } }
         }
         part("notifications") { Notifications(me, ui, problem, actions) }
         part("security") {
@@ -174,6 +185,7 @@ fun ProfileContent(me: Me?, ui: HomeUi, theme: ThemeMode, accounts: List<Account
             }
         }
     }
+    TextSizeSheet(sizes, textSize, scaleOf, asking = false, onChoose = { sizes = false; actions.textSize(it) }, onClose = { sizes = false })
     if (leaving) ConfirmBox("Log out of ${me?.school?.name ?: "this school"}?", "You will need your password to sign in again on this phone.", "Log out", onConfirm = { leaving = false; actions.signOut() }, onDismiss = { leaving = false })
     phone?.let { id ->
         ConfirmBox("Sign out this phone?", "${ui.devices?.firstOrNull { it.id == id }?.let { it.deviceModel ?: it.name } ?: "It"} will need the password again.", "Sign out", onConfirm = { phone = null; actions.signOutPhone(id) }, onDismiss = { phone = null })

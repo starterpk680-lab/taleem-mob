@@ -49,7 +49,7 @@ Always the shrunk build. A debug build is slower and looks jerky. The goals on a
 **On emulators**: GitHub → Actions → **Phones** → Run workflow (or push to the branch `phones-run`). Results and pictures go to the branches `phones-output-…`.
 
 - `PhoneTest`: an owner, a teacher, a parent and the office use the app on Android 6, 7, 8, 12 (dark) and 16, and the check inside the app is used once.
-- `LookTest`: a picture of every page on a small phone with Android 8, and on a small dark phone with 200% text.
+- `LookTest`: a picture of every page on a small phone with Android 8, on a small dark phone with the largest text, and on a small phone that is set to 200% while the app fits its text to the screen.
 - `SmoothnessBenchmark`: an emulator has no graphics chip and needs about 80 to 130 ms to paint one picture, so its share "in time" says nothing about a phone. `ownWorkMs` does say something: how long the app's main thread really runs for one picture.
 
 24 December 2026, Android 14 emulator, the app's own work for one picture (not a phone; an ordinary phone has a slower processor):

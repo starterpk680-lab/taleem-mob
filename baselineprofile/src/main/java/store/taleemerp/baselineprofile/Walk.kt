@@ -25,6 +25,13 @@ class Walk {
 
     /** Signs in when the app asks for it. A phone that is signed in opens on Home. */
     fun signInIfAsked() {
+        // A phone set to large text: the app asks once how large it shall write.
+        if (InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.fontScale >= 1.3f && device.wait(Until.hasObject(By.text("Which size can you read easily?")), 8_000)) {
+            standStill()
+            val size = InstrumentationRegistry.getArguments().getString("text") ?: "Fit"
+            tap { see(if (size == "Largest") "Largest" else "Fits the screen", "text-size-asked") }
+            standStill()
+        }
         if (device.wait(Until.hasObject(By.text("Welcome back")), 4_000)) signIn()
     }
 
@@ -39,6 +46,8 @@ class Walk {
     fun signIn() {
         fun fields() = device.wait(Until.findObjects(By.clazz("android.widget.EditText")), 5_000)
         fields().first().text = "3001234567"
+        // On old phones the first field has the keyboard from the start, and it can hide the second.
+        if (Build.VERSION.SDK_INT < 28 && "mInputShown=true" in device.executeShellCommand("dumpsys input_method")) { device.pressBack(); device.waitForIdle() }
         // With large text the rest of the form is further down.
         if (!device.hasObject(By.text("Log in"))) scrollDownTo("Log in")
         fields().last().text = "made-up-password"

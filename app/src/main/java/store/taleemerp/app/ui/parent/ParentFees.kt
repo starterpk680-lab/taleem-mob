@@ -34,6 +34,7 @@ import store.taleemerp.core.designsystem.RowsPadding
 import store.taleemerp.core.designsystem.SectionHeader
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.rowEnd
 import store.taleemerp.core.designsystem.titleScaled
 import store.taleemerp.core.designsystem.wholeWords
 import store.taleemerp.core.network.FeeTotals
@@ -101,7 +102,7 @@ private fun InvoiceRow(i: Invoice) {
             text = i.dueDate?.let { if (late) "Due since ${Formats.date(it)}" else if (done) "Was due ${Formats.date(it)}" else "Due ${Formats.date(it)}" },
             picture = { IconTile(if (done) TkIcons.Tick else TkIcons.Wallet, accent = if (late) Accent.Red else if (done) Accent.Green else Accent.Gold) },
         ) {
-            Column(horizontalAlignment = Alignment.End) {
+            Column(horizontalAlignment = rowEnd()) {
                 Amount(if (done) i.total else i.balance)
                 when {
                     done -> {}

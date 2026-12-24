@@ -64,6 +64,7 @@ import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TextInput
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.rowEnd
 import store.taleemerp.core.designsystem.titleScaled
 import store.taleemerp.core.designsystem.wholeWords
 import store.taleemerp.core.network.PaymentRow
@@ -128,7 +129,7 @@ private fun ReceiptRow(r: PaymentRow, onOpen: () -> Unit) {
     // No year: the list only ever shows today or this month.
     val line = remember(r) { listOfNotNull(r.receiptNo, listOfNotNull(r.method, r.paidOn?.let { Formats.dayMonth(it) }).joinToString(", ").ifBlank { null }).joinToString("\n") }
     ListRow(r.student?.name ?: "—", text = line, picture = { Avatar(r.student?.name ?: "?") }, onClick = onOpen) {
-        Column(horizontalAlignment = Alignment.End) {
+        Column(horizontalAlignment = rowEnd()) {
             MoneyText(amount, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold, textDecoration = if (reversed) TextDecoration.LineThrough else null), color = if (reversed) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
             if (reversed) Pill("Reversed", PillTone.Bad)
         }

@@ -49,6 +49,7 @@ import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextScaleAtMost
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.rowEnd
 import store.taleemerp.core.network.ExamResultsPage
 import store.taleemerp.core.network.ResultRow
 import store.taleemerp.core.util.Formats
@@ -152,7 +153,7 @@ private fun ResultLine(r: ResultRow) {
         r.name ?: "Without a name", text = listOfNotNull(listOfNotNull(r.section?.let { "Section $it" }, r.rollNo?.let { "Roll $it" }).joinToString(", ").ifBlank { null }, marks).joinToString("\n"),
         picture = { Place(r.positionClass) },
     ) {
-        Column(horizontalAlignment = Alignment.End) {
+        Column(horizontalAlignment = rowEnd()) {
             Text(listOfNotNull(r.percentage?.let { Formats.percent(it) }, r.grade).joinToString(", "), style = MaterialTheme.typography.titleMedium)
             val (label, color) = when (r.result) {
                 "pass" -> "Pass" to c.success

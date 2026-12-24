@@ -48,7 +48,8 @@ jobs:
           - { name: android-8, api: 26, image: default, tests: PhoneTest, settings: '' }
           - { name: android-12, api: 31, image: default, tests: PhoneTest, settings: dark }
           - { name: android-16, api: 36, image: google_apis, tests: PhoneTest, settings: '' }
-          - { name: small-dark-large-text, api: 34, image: default, tests: LookTest, settings: small dark large }
+          - { name: small-dark-large-text, api: 34, image: default, tests: LookTest, settings: small dark largest }
+          - { name: small-large-text, api: 34, image: default, tests: LookTest, settings: small large }
           - { name: small-android-8, api: 26, image: default, tests: LookTest, settings: small }
           - { name: smoothness, api: 34, image: default, tests: SmoothnessBenchmark, settings: '' }
     steps:
