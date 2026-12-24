@@ -4,19 +4,27 @@ import android.os.Build
 import android.view.WindowManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
@@ -48,6 +56,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -101,10 +110,10 @@ private val BehindPage = Color(0xFF05090F)
 
 /**
  * The library's sheet stops the app on Android 6 as soon as it opens, also with nothing of ours in
- * it (material3 1.3.2). Phones before Android 8 get a plain one that looks and rises the same. It
- * closes with Back or a tap beside it and cannot be dragged.
+ * it (material3 1.3.2), and on Android 8 its first field takes the focus, so that the keyboard jumps
+ * up over it. Phones before Android 9 get a plain one that looks, rises and closes the same.
  */
-internal val LocalPlainSheets = staticCompositionLocalOf { Build.VERSION.SDK_INT < 26 }
+internal val LocalPlainSheets = staticCompositionLocalOf { Build.VERSION.SDK_INT < 28 }
 
 /**
  * A sheet from the bottom, open while [item] is there. It rises with Motion.sheet and goes down again
@@ -147,8 +156,10 @@ fun <T : Any> AppSheet(
     val app = LocalView.current.rootView
     var height by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
+    // A tall sheet ends under the clock and battery: they are white, and so is the sheet.
+    val clock = WindowInsets.statusBars.getTop(density)
     if (sheets != null) DisposableEffect(sheets, state) {
-        val share = { (rise.value * state.visiblePart(app.height, height)).coerceIn(0f, 1f) }
+        val share = { (rise.value * state.visiblePart(app.height - clock, height)).coerceIn(0f, 1f) }
         sheets.add(share)
         onDispose { sheets.remove(share) }
     }
@@ -162,12 +173,24 @@ fun <T : Any> AppSheet(
             // The top of the screen is dark behind the page, so the clock and battery are white.
             if (sheets != null) WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = false
         }
-        // Before Android 9 a new window gives the focus to its first field, and the keyboard jumps up over the sheet.
-        if (Build.VERSION.SDK_INT < 28) Box(Modifier.focusTarget())
         @Suppress("UNCHECKED_CAST")
         content(last[0] as T)
     }
-    if (LocalPlainSheets.current) return PlainSheet(rising, color, pageDarkens = sheets != null, onDismiss = { if (!lockedNow) close() }, inside)
+    if (LocalPlainSheets.current) {
+        val quick = with(density) { 600.dp.toPx() }
+        val drag = Modifier.draggable(
+            rememberDraggableState { by -> if (height > 0) scope.launch { rise.snapTo((rise.value - by / height).coerceIn(0f, 1f)) } },
+            Orientation.Vertical,
+            enabled = open && !locked,
+            onDragStopped = { speed ->
+                if (rise.value < 0.6f || speed > quick) close()
+                withFrameNanos { }
+                withFrameNanos { }
+                if (openNow) rise.animateTo(1f, Motion.sheet())
+            },
+        )
+        return PlainSheet(rising.then(drag), color, pageDarkens = sheets != null, onDismiss = { if (!lockedNow) close() }, inside)
+    }
     ModalBottomSheet(
         onDismissRequest = {
             close()
@@ -178,7 +201,7 @@ fun <T : Any> AppSheet(
                 if (openNow && !state.isVisible) { rise.snapTo(0f); round++; rise.animateTo(1f, Motion.sheet()) }
             }
         },
-        modifier = rising,
+        modifier = Modifier.padding(top = with(density) { clock.toDp() }).then(rising),
         sheetState = state,
         containerColor = color,
         scrimColor = if (sheets != null) Color.Transparent else BottomSheetDefaults.ScrimColor, // else the page itself darkens
@@ -192,15 +215,25 @@ private fun PlainSheet(rising: Modifier, color: Color, pageDarkens: Boolean, onD
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         // The page behind darkens and the sheet rises by our own hand.
-        SideEffect { window?.setWindowAnimations(0); if (pageDarkens) window?.setDimAmount(0f) }
+        SideEffect {
+            window ?: return@SideEffect
+            window.setWindowAnimations(0)
+            if (pageDarkens) window.setDimAmount(0f)
+            WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = color.luminance() > 0.5f
+        }
         Box(Modifier.fillMaxSize().statusBarsPadding().imePadding(), contentAlignment = Alignment.BottomCenter) {
             Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { onDismiss() } })
             Surface(rising.widthIn(max = BottomSheetDefaults.SheetMaxWidth).fillMaxWidth(), shape = SheetShape, color = color) {
                 Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
-                    Box(Modifier.align(Alignment.CenterHorizontally)) { BottomSheetDefaults.DragHandle() }
+                    // Before Android 9 a new window gives the focus to its first field: this takes it instead.
+                    Box(Modifier.fillMaxWidth().focusTarget(), contentAlignment = Alignment.Center) { BottomSheetDefaults.DragHandle() }
                     content()
                 }
             }
+        }
+        // Before Android 8 the phone's own buttons are always white, so they stand on a dark strip, as on every page.
+        if (Build.VERSION.SDK_INT < 26) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+            Spacer(Modifier.fillMaxWidth().windowInsetsBottomHeight(WindowInsets.navigationBars).background(Color(0x801B1B1B)))
         }
     }
 }

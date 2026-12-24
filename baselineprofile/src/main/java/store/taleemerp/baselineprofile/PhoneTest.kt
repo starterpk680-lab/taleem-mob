@@ -64,7 +64,13 @@ class LookTest {
         walk.look("$who", tabs, tools, menu)
     }
 
-    private val throughPlus: Walk.() -> Unit = { tap { see("Quick actions", null, description = true) }; scrollDownTo("All tools"); tap { see("All tools", null) } }
+    private val throughPlus: Walk.() -> Unit = {
+        tap { see("Quick actions", null, description = true) }
+        see("What do you want to do?", null)
+        standStill() // a swipe beside a sheet that is still rising would close it
+        scrollDownTo("All tools")
+        tap { see("All tools", null) }
+    }
 
     @Test fun owner() = use(FakeSchool.Who.Owner, listOf("Home", "Students", "Attendance", "Fees"), listOf("Collect fee", "Receipts", "Expenses"), throughPlus)
     @Test fun office() = use(

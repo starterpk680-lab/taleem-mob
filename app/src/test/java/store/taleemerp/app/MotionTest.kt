@@ -18,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -46,6 +48,7 @@ import store.taleemerp.app.navigation.NavItem
 import store.taleemerp.app.navigation.QuickAction
 import store.taleemerp.app.ui.admin.CollectFeeScreen
 import store.taleemerp.app.ui.admin.CollectState
+import store.taleemerp.app.ui.admin.FeeActions
 import store.taleemerp.app.ui.admin.FeesBoardScreen
 import store.taleemerp.app.ui.home.ShellFrame
 import store.taleemerp.app.ui.motion.AppSheet
@@ -396,6 +399,16 @@ class MotionTest {
         change { locked = false }
         press()
         assertEquals(0, shown("Again"))
+
+        // Pulled down far enough it closes; a little way, and it comes up again.
+        change { item = "Pulled" }; finish()
+        val high = top("Pulled")
+        compose.onNodeWithText("Pulled").performTouchInput { down(center); repeat(8) { moveBy(Offset(0f, 12f)); advanceEventTime(100) }; up() }
+        finish()
+        assertTrue("it came back to $high: ${top("Pulled")}", near(top("Pulled"), high))
+        compose.onNodeWithText("Pulled").performTouchInput { down(center); repeat(10) { moveBy(Offset(0f, 60f)); advanceEventTime(100) }; up() }
+        finish()
+        assertEquals(0, shown("Pulled"))
     }
 
     /* ------------------------------------------------------------ Payment */
