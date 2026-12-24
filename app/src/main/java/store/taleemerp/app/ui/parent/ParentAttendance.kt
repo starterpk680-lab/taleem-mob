@@ -61,7 +61,7 @@ fun AttendanceScreen(res: Resource<AttendanceMonth>, month: String, onRefresh: (
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(Formats.month(month), style = MaterialTheme.typography.headlineSmall, color = Color.White, textAlign = TextAlign.Center)
                     val t = a?.monthTotals
-                    Text(if (t?.percent != null) "${Formats.percent(t.percent)} attendance" else " ", style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
+                    Text(if (t?.percent != null) "${Formats.percent(t.percent)} attendance" else " ", style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted, textAlign = TextAlign.Center)
                 }
                 // This month is the last one: the arrow keeps its place but is not there.
                 if (month < Formats.thisMonth()) BarButton(TkIcons.Forward, "Next month", { onShift(1) }, dark = true) else Spacer(Modifier.size(Dimens.Touch))

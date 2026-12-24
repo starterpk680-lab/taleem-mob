@@ -176,7 +176,7 @@ fun MarksEntryScreen(res: Resource<MarksSheet>, ui: MarksUi, notice: Told?, onRe
     })) {
       BoxWithConstraints {
         val scale = LocalDensity.current.fontScale.coerceAtLeast(1f)
-        val shape = shapeFor(minOf(maxWidth - Dimens.Side * 2, 728.dp) - 28.dp, StepperWidth, scale)
+        val shape = shapeFor(minOf(maxWidth - Dimens.Side * 2, 728.dp) - 28.dp, if (locked) 80.dp else StepperWidth, scale)
         TitleFrame(
             d?.let { listOfNotNull(it.paper.subject, it.paper.className).joinToString(", ") }?.ifBlank { null } ?: "Marks", res, onRefresh, subtitle = d?.exam?.name,
             header = if (notice != null) ({ NoticeStrip(notice) }) else null,
@@ -184,7 +184,9 @@ fun MarksEntryScreen(res: Resource<MarksSheet>, ui: MarksUi, notice: Told?, onRe
             emptyContent = { NothingHere(TkIcons.Students, "No students", "There are no active students in this class.") },
         ) { sheet ->
             val total = sheet.paper.totalMarks
-            val sections = sheet.students.distinctBy { it.section }.size
+            // Roll numbers start again in every section, so each section is a list of its own.
+            val sections = sheet.students.groupBy { it.section }.toList()
+            val end = sections.last().second.last()
             part("about") {
                 TCard(spacing = 4.dp) {
                     val marks = standing(sheet.students, ui.edits)
@@ -200,8 +202,11 @@ fun MarksEntryScreen(res: Resource<MarksSheet>, ui: MarksUi, notice: Told?, onRe
                 if (locked) ErrorNote("The results are out, so the marks are locked. Ask the office to unpublish them to change one.")
             }
             // The paper is part of the key, so what was typed for one paper never shows up in another.
-            cardRows(sheet.students, "mark:${ui.paper}", { it.id }, contentType = "mark", padding = RowsPadding, between = 0.dp, divider = { if (shape == RowShape.NoPicture) RowDivider(Modifier.padding(start = 16.dp)) else ListDivider() }) { s ->
-                MarkRow(s, ui.edits[s.id], locked, total, ui.save.busy, shape, withSection = sections > 1, last = s === sheet.students.last(), { onMark(s.id, it) }) { onAbsent(s.id, it) }
+            sections.forEach { (section, students) ->
+                if (sections.size > 1) part("section:$section", contentType = "section") { SectionHeader(section?.let { "Section $it" } ?: "Without a section") }
+                cardRows(students, "mark:${ui.paper}:$section", { it.id }, contentType = "mark", padding = RowsPadding, between = 0.dp, divider = { if (shape == RowShape.NoPicture) RowDivider(Modifier.padding(start = 16.dp)) else ListDivider() }) { s ->
+                    MarkRow(s, ui.edits[s.id], locked, total, ui.save.busy, shape, last = s === end, { onMark(s.id, it) }) { onAbsent(s.id, it) }
+                }
             }
             part("out-of") { Text("Out of ${Formats.number(total)}. Leave a mark empty if it is not checked yet.", Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
         }
@@ -212,7 +217,7 @@ fun MarksEntryScreen(res: Resource<MarksSheet>, ui: MarksUi, notice: Told?, onRe
 private fun oneDecimal(d: Double) = Formats.number(Math.round(d * 10) / 10.0)
 
 @Composable
-private fun MarkRow(s: MarksStudent, e: MarkEntry?, locked: Boolean, total: Double, saving: Boolean, shape: RowShape, withSection: Boolean, last: Boolean, onMark: (String) -> Unit, onAbsent: (Boolean) -> Unit) {
+private fun MarkRow(s: MarksStudent, e: MarkEntry?, locked: Boolean, total: Double, saving: Boolean, shape: RowShape, last: Boolean, onMark: (String) -> Unit, onAbsent: (Boolean) -> Unit) {
     val absent = e?.absent ?: s.isAbsent
     // Saved with the row, so a typed mark is still there after scrolling away and back. A saved copy
     // is shown first: when the school then sends another mark, that one is shown.
@@ -227,7 +232,7 @@ private fun MarkRow(s: MarksStudent, e: MarkEntry?, locked: Boolean, total: Doub
             if (shape != RowShape.NoPicture) RollNo(s.rollNo)
             Column(Modifier.weight(1f)) {
                 Text(s.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (withSection && s.section != null) Text("Section ${s.section}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (shape == RowShape.NoPicture && s.rollNo != null) Text("Roll ${s.rollNo}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (withToggle && !locked) toggle()
             }
         }
@@ -258,7 +263,7 @@ private fun AbsentToggle(who: String, on: Boolean, enabled: Boolean, onChange: (
     }
 }
 
-private val StepperWidth = Dimens.Touch * 2 + 60.dp
+private val StepperWidth = Dimens.Touch * 2 + 56.dp
 
 @Composable
 private fun MarkStepper(who: String, value: String, nothing: String, enabled: Boolean, total: Double, last: Boolean, onChange: (String) -> Unit) {

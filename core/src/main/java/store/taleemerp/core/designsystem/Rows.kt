@@ -122,7 +122,8 @@ private fun TitleAndEnd(modifier: Modifier, title: @Composable () -> Unit, end: 
         return@Layout layout(width, p.height) { p.placeRelative(0, 0) }
     }
     val left = width - e.width - gap
-    val beside = left >= t.maxIntrinsicWidth(Constraints.Infinity) || (fontScale <= 1.3f && left >= width / 2 && left >= t.minIntrinsicWidth(Constraints.Infinity))
+    // An arrow takes no room worth a line of its own.
+    val beside = e.width <= 24.dp.roundToPx() || left >= t.maxIntrinsicWidth(Constraints.Infinity) || (fontScale <= 1.3f && left >= width / 2 && left >= t.minIntrinsicWidth(Constraints.Infinity))
     val p = t.measure(if (beside) Constraints(maxWidth = left) else loose)
     if (beside) {
         val h = maxOf(p.height, e.height)

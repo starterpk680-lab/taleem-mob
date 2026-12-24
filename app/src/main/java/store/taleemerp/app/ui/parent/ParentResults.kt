@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -77,21 +78,29 @@ fun ResultsScreen(res: Resource<List<ExamResult>>, onRefresh: () -> Unit, header
 }
 
 @Composable
-private fun ResultHead(r: ExamResult?, waiting: Boolean) = Row(Modifier.fillMaxWidth().heightIn(min = 112.dp).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-    if (r == null && !waiting) return@Row
-    Ring(((r?.percentage ?: 0.0) / 100).toFloat().coerceIn(0f, 1f), color = Tk.FillGold) {
-        if (r != null) TextScaleAtMost(1.2f) { Text(Formats.percent(r.percentage), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1) }
+private fun ResultHead(r: ExamResult?, waiting: Boolean) {
+    if (r == null && !waiting) return
+    val ring: @Composable () -> Unit = {
+        Ring(((r?.percentage ?: 0.0) / 100).toFloat().coerceIn(0f, 1f), color = Tk.FillGold) {
+            if (r != null) TextScaleAtMost(1.2f) { Text(Formats.percent(r.percentage), style = MaterialTheme.typography.titleLarge, color = Color.White, maxLines = 1) }
+        }
     }
-    if (r != null) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(r.exam, style = MaterialTheme.typography.headlineSmall, color = Color.White)
-        val lines = listOfNotNull(
-            listOfNotNull(r.session, r.date?.let { Formats.date(it) }).joinToString(", ").ifBlank { null },
-            r.obtained?.let { o -> marks(o) + (r.total?.let { " of ${marks(it)}" } ?: "") + " marks" },
-            places(r),
-            listOfNotNull(r.grade?.let { "Grade $it" }, r.result?.replaceFirstChar { it.uppercase() }).joinToString(", ").ifBlank { null },
-        )
-        lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted) }
-    }
+    val about: @Composable (Modifier) -> Unit = { m -> if (r != null) About(r, m) }
+    // With large text the ring stands above, so the words keep the width of the phone.
+    if (LocalDensity.current.fontScale > 1.4f) Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { ring(); about(Modifier) }
+    else Row(Modifier.fillMaxWidth().heightIn(min = 112.dp).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) { ring(); about(Modifier.weight(1f)) }
+}
+
+@Composable
+private fun About(r: ExamResult, modifier: Modifier) = Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+    Text(r.exam, style = MaterialTheme.typography.headlineSmall, color = Color.White)
+    val lines = listOfNotNull(
+        listOfNotNull(r.session, r.date?.let { Formats.date(it) }).joinToString(", ").ifBlank { null },
+        r.obtained?.let { o -> marks(o) + (r.total?.let { " of ${marks(it)}" } ?: "") + " marks" },
+        places(r),
+        listOfNotNull(r.grade?.let { "Grade $it" }, r.result?.replaceFirstChar { it.uppercase() }).joinToString(", ").ifBlank { null },
+    )
+    lines.forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted) }
 }
 
 /** "2nd in class, 1st in section". */

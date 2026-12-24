@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.StaleObjectException
+import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
 import org.junit.After
@@ -17,7 +18,12 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 
-/** Start, sign in, Home, the tabs, scrolling Students, opening a student and Collect fee: the way an owner uses the app. */
+private const val APP = "store.taleemerp.app"
+
+/**
+ * The app used the way an owner, a teacher and a parent use it: start, sign in, the tabs, scrolling,
+ * opening things and saving them. Each starts on a phone where nobody has signed in before.
+ */
 @RunWith(AndroidJUnit4::class)
 class BaselineProfileGenerator {
     @get:Rule
@@ -26,17 +32,129 @@ class BaselineProfileGenerator {
     private val school = FakeSchool()
     private val pictures = mutableSetOf<String>()
 
-    @Before fun open() = school.start()
+    @Before fun open() {
+        school.start()
+        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).executeShellCommand("pm clear $APP")
+    }
 
     @After fun close() = school.stop()
 
-    @Test
-    fun generate() = rule.collect(packageName = "store.taleemerp.app", maxIterations = 8, stableIterations = 2) {
-        pressHome()
-        startActivityAndWait()
-        // The first round starts signed out; the next ones open on Home like on a real phone.
-        if (device.wait(Until.hasObject(By.text("Log in")), 4_000)) signIn()
+    private fun use(who: FakeSchool.Who, rounds: Int, journey: MacrobenchmarkScope.() -> Unit) {
+        school.who = who
+        rule.collect(packageName = APP, maxIterations = rounds, stableIterations = 2) {
+            pressHome()
+            startActivityAndWait()
+            // The first round starts signed out; the next ones open on Home like on a real phone.
+            if (device.wait(Until.hasObject(By.text("Log in")), 4_000)) signIn()
+            journey()
+        }
+    }
 
+    @Test
+    fun teacher() = use(FakeSchool.Who.Teacher, rounds = 4) {
+        see("To do", "teacher-home")
+        scrollDown(2)
+        picture("teacher-home-scrolled")
+        scrollUpTo("To do")
+
+        // Checking one hand-in in between keeps what was ticked; leaving with ticks asks first.
+        tab("Homework")
+        see("Set homework", "teacher-homework")
+        scrollDown(1)
+        scrollUpTo("Essay 1")
+        tap { see("Essay 1", null) }
+        see("Check homework", "teacher-check")
+        tap { see("Student 2: Done", null, description = true) }
+        see("Save 1 mark", null)
+        tap { see("Check", null) }
+        see("Note for the family", "teacher-review")
+        tap { see("Mark complete", null) }
+        check(device.wait(Until.gone(By.text("Mark complete")), 15_000)) { "The hand-in was not saved" }
+        see("Save 1 mark", "teacher-check-kept")
+        scrollDown(3)
+        tap { see("Save 1 mark", null) }
+        check(device.wait(Until.gone(By.text("Save 1 mark")), 15_000)) { "The mark was not saved" }
+        scrollUpTo("Student 2")
+        tap { see("Student 2: Late", null, description = true) }
+        see("Save 1 mark", null)
+        device.pressBack()
+        see("Leave without saving?", "teacher-leave")
+        tap { see("Leave", null) }
+        tap { see("Set homework", "teacher-homework-again") }
+        see("Hand-in from parents", "teacher-set-homework")
+        device.pressBack()
+        check(device.wait(Until.gone(By.text("Hand-in from parents")), 15_000)) { "The form did not close" }
+
+        tab("Classes")
+        see("My classes", "teacher-classes")
+
+        tab("Home")
+        tap { see("Marks", null) }
+        tap { see("Enter marks", "teacher-marks") }
+        see("Class average", "teacher-marks-entry")
+        see("Marks for Student 1", null, description = true).text = "42"
+        tap { see("Student 2: one mark more", null, description = true) }
+        see("Save 2 marks", "teacher-marks-typed")
+        scrollDown(4)
+        tap { see("Save 2 marks", null) }
+        see("No changes", "teacher-marks-saved")
+        device.pressBack()
+        see("Enter marks", null)
+        device.pressBack()
+        see("To do", "teacher-home-again")
+    }
+
+    @Test
+    fun parent() = use(FakeSchool.Who.Parent, rounds = 4) {
+        see("Ahmed’s day", "parent-home")
+        scrollDown(3)
+        picture("parent-home-scrolled")
+        scrollUpTo("Sara")
+        tap { see("Sara", null) }
+        see("Sara’s day", "parent-other-child")
+        tap { see("Ahmed", null) }
+        see("Ahmed’s day", null)
+
+        tab("Attendance")
+        see("Present", "parent-attendance")
+        tap { see("Previous month", null, description = true) }
+        see("Next month", "parent-attendance-before", description = true)
+        scrollDown(1)
+
+        tab("Homework")
+        see("Essay 1", "parent-homework")
+        tap { see("Essay 2", null) } // opens the details in the row
+        see("Write it neatly, essay 2", "parent-homework-open")
+        tap { see("Hand in", null, contains = true) }
+        see("Send to teacher", "parent-hand-in", contains = true)
+        device.pressBack()
+        check(device.wait(Until.gone(By.textContains("Send to teacher")), 15_000)) { "The hand-in did not close" }
+        scrollDown(1)
+
+        tab("Fees")
+        see("Paid before", "parent-fees")
+        tap { see("December fee", null) }
+        see("Tuition fee", "parent-voucher")
+        scrollDown(1)
+
+        tab("More")
+        tap { see("Results", "parent-more") }
+        see("Share result", "parent-results")
+        scrollDown(1)
+        tap { see("Monthly test", null) }
+        see("305 of 500 marks", "parent-other-result")
+        device.pressBack()
+        tap { see("Timetable", null) }
+        see("Mon", "parent-timetable")
+        tap { see("Mon", null) }
+        see("Sat", null)
+        device.pressBack()
+        tab("Home")
+        see("Ahmed’s day", "parent-home-again")
+    }
+
+    @Test
+    fun owner() = use(FakeSchool.Who.Owner, rounds = 8) {
         see("Home", "home")
         scrollDown(2)
         scrollUpTo("Admission")

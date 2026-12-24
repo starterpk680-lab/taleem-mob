@@ -60,8 +60,8 @@ fun FeesScreen(res: Resource<FeesPage>, onRefresh: () -> Unit, header: @Composab
         cardRows(open, "voucher", { it.id }, gap = 0.dp, padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { InvoiceRow(it) }
         if (f.receipts.isNotEmpty()) part("receipts-title", gap = if (open.isEmpty()) 0.dp else 14.dp) { SectionHeader("Paid before") }
         cardRows(f.receipts, "receipt", { it.group }, padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { r ->
-            val text = remember(r) { listOfNotNull(r.paidOn?.let { Formats.date(it) }, r.method).joinToString(", ") }
-            ListRow(r.receiptNo, text = text, picture = { IconTile(TkIcons.Tick) }) { Amount(r.amount) }
+            // Families look for the day; the receipt number is there for the office.
+            ListRow(r.paidOn?.let { Formats.date(it) } ?: r.receiptNo, text = listOfNotNull(r.method, r.receiptNo.takeIf { r.paidOn != null }).joinToString(", "), picture = { IconTile(TkIcons.Tick) }) { Amount(r.amount) }
         }
         if (paid.isNotEmpty()) part("vouchers-title") { SectionHeader("Paid vouchers") }
         cardRows(paid, "paid", { it.id }, padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { InvoiceRow(it) }

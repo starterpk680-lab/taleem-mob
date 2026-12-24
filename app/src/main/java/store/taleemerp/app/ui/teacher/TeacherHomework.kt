@@ -136,12 +136,12 @@ private fun HomeworkRow(h: TeacherHomework, today: String, onOpen: () -> Unit) {
     ) { if (h.waiting > 0) SmallAction("Check", onOpen) }
 }
 
-/** "due tomorrow", "due Thu, 10 Dec". */
-private fun dueLabel(day: String, today: String) = "due " + dayLabel(day, today).let { if (',' in it) it else it.lowercase() }
+/** "due tomorrow", "due 10 Dec". */
+private fun dueLabel(day: String, today: String) = "due " + dayLabel(day, today).let { if (',' in it) Formats.dayMonth(day) else it.lowercase() }
 
 /* ------------------------------------------------------------ Check (roster + hand-ins) */
 
-private val CHECKS = listOf(Mark("done", "Done", "Done", MarkKind.Good), Mark("late", "Late", "Late", MarkKind.Warn), Mark("not_done", "Not done", "Not done", MarkKind.Bad))
+private val CHECKS = listOf(Mark("done", "Done", "Done", MarkKind.Good), Mark("late", "Late", "Late", MarkKind.Warn), Mark("not_done", "Not\u00A0done", "Not done", MarkKind.Bad))
 private val FILTERS = listOf("all" to "All", "check" to "To check", "missing" to "Not handed in")
 
 /** One homework: how many handed in, then every student with Done / Late / Not done. The save button comes with the first mark. */

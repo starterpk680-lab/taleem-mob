@@ -133,7 +133,7 @@ class ScreenshotTest {
         child = SummaryChild(11, "Ahmed Raza", "AN-0012", "Class 5 – A"),
         modules = Modules(fees = true, exams = true, homework = true, notices = true),
         today = today,
-        summary = ChildSummaryBlock(Totals(present = 6, absent = 1, leave = 1, total = 8, percent = 75.0, today = "present"), FeeTotals(3750.0, 0.0, "2026-12-15", LastPaid("2026-11-08", 3750.0)), LatestResult("First term exam", 80.6, "A", "pass", 2)),
+        summary = ChildSummaryBlock(Totals(present = 6, absent = 1, leave = 1, total = 8, percent = 75.0, today = "present"), FeeTotals(3750.0, 0.0, "2027-01-10", LastPaid("2026-11-08", 3750.0)), LatestResult("First term exam", 80.6, "A", "pass", 2)),
         timetableToday = listOf(Period(4, 1, "Period 1", "08:00–08:40", "Islamiyat", "Sana Malik"), Period(4, 2, "Period 2", "08:40–09:20", "English", "Hina Shah"), Period(4, 3, "Period 3", "09:20–10:00", "Mathematics", "Imran Qureshi")),
         homeworkDue = listOf(HomeworkItem(5, "Exercise 4.2, questions 1–10", "Show all working.", "Mathematics", today, today)),
         homeworkDueCount = 1,

@@ -132,8 +132,8 @@ private fun TimelineRow(l: Lesson, state: LessonState, now: Int, first: Boolean,
                 if (!first && !afterCard) RowDivider()
                 Row(Modifier.then(if (l.onClick != null) Modifier.clickable(role = Role.Button, onClick = l.onClick) else Modifier).heightIn(min = 64.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text(l.title, style = MaterialTheme.typography.titleMedium, color = if (state == LessonState.Done) muted else MaterialTheme.colorScheme.onSurface)
-                        l.text?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = muted) }
+                        Text(l.title, Modifier.wholeWords(), style = MaterialTheme.typography.titleMedium, color = if (state == LessonState.Done) muted else MaterialTheme.colorScheme.onSurface)
+                        l.text?.let { Text(it, Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall, color = muted) }
                     }
                     l.end?.invoke()
                 }
@@ -153,8 +153,8 @@ private fun CurrentLesson(l: Lesson, now: Int, modifier: Modifier) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f)) {
-                Text(l.title, style = MaterialTheme.typography.titleMedium, color = Color.White)
-                l.text?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = CurrentMuted) }
+                Text(l.title, Modifier.wholeWords(), style = MaterialTheme.typography.titleMedium, color = Color.White)
+                l.text?.let { Text(it, Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall, color = CurrentMuted) }
             }
             l.end?.invoke()
         }
