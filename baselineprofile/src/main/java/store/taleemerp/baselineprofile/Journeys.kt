@@ -18,7 +18,7 @@ fun Walk.owner() {
     see("Student 1", "students")
     scrollDown(12)
     picture("students-scrolled")
-    scrollUpTo("Student 2")
+    scrollUpTo("Student 1") // so that the second one is not under the top bar
     tap { see("Student 2", null) }
     see("Father 2", null)
     see("Family", "student")
@@ -204,6 +204,7 @@ fun Walk.parent() {
     tap { see("Results", "parent-more") }
     see("Share result", "parent-results", contains = true)
     scrollDown(1)
+    standStill()
     tap { see("Monthly test", null) }
     see("305 of 500 marks", "parent-other-result")
     device.pressBack()
