@@ -45,6 +45,7 @@ import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextScaleAtMost
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.solid
 import store.taleemerp.core.network.AttendanceMonth
 import store.taleemerp.core.util.Formats
 
