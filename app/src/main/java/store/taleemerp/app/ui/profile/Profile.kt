@@ -104,13 +104,14 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
     LaunchedEffect(Unit) { vm.loadDevices() }
     val problem = pushProblem(PushManager.inBuild, me?.push, rememberNotificationsAllowed())
     val texts = remember { TextSizes(context) }
+    var textSize by remember { mutableStateOf(texts.chosen) }
     val phone = ((context as? Activity)?.baseContext ?: context).resources.configuration
     val actions = remember(vm, updater) {
         object : ProfileActions {
             override fun switchTo(account: String) { vm.switchTo(account, onSwitched) }
             override fun addSchool() = onAddSchool()
             override fun theme(mode: ThemeMode) { vm.setTheme(mode) }
-            override fun textSize(size: TextSize) { (context as? Activity)?.let { texts.choose(size, it) } }
+            override fun textSize(size: TextSize) { (context as? Activity)?.let { texts.choose(size, it); textSize = size } }
             override fun notificationSettings() = openAppNotificationSettings(context)
             override fun reminders(evening: Boolean?, morning: Boolean?) { vm.setReminders(evening, morning) }
             override fun password() = onChangePassword()
@@ -125,7 +126,7 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
         is UpdateState.UpToDate -> "You have the latest version"
         else -> "Check for updates"
     }
-    ProfileContent(me, ui, theme, accounts, activeKey, problem, actions, updateText, texts.chosen) { texts.scale(phone, it) }
+    ProfileContent(me, ui, theme, accounts, activeKey, problem, actions, updateText, textSize) { texts.scale(phone, it) }
 }
 
 /** Who is signed in, their schools, how the app looks, notifications, password and phones, and the way out. */

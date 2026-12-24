@@ -39,19 +39,17 @@ class MainActivity : ComponentActivity() {
     private val deepLinkSlug = MutableStateFlow<String?>(null)
 
     private val textSizes by lazy { TextSizes(this) }
-    private var textScale = 1f
 
     /** The app writes in its own size (see [TextSizes]); set here, it also holds for sheets and boxes, which have windows of their own. */
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(newBase)
-        textScale = TextSizes(newBase).scale(newBase.resources.configuration)
-        applyOverrideConfiguration(Configuration().apply { fontScale = textScale })
+        applyOverrideConfiguration(Configuration().apply { fontScale = TextSizes(newBase).scale(newBase.resources.configuration) })
     }
 
-    /** The phone's display size was changed, or a folding phone was opened. */
+    /** The phone was turned or folded open, or its display size was changed: Android starts again from the size at the start. */
     override fun onConfigurationChanged(newConfig: Configuration) {
+        textSizes.apply(this)
         super.onConfigurationChanged(newConfig)
-        if (TextSizes.differs(textScale, textSizes.scale(baseContext.resources.configuration))) recreate()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,8 +61,6 @@ class MainActivity : ComponentActivity() {
         val container = (application as TaleemApp).container
         lifecycleScope.launch { signedIn.value = container.session.restore() }
         handleLink(intent)
-        // Used up: when the page is drawn anew (another text size), it must not open the same notification again.
-        intent = Intent(this, MainActivity::class.java)
 
         setContent {
             val theme by container.accounts.theme.collectAsStateWithLifecycle(ThemeMode.System)

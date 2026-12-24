@@ -343,6 +343,11 @@ private fun Walk.textSizes() {
     scrollDownTo("Change password")
     val after = see("Change password", "profile-largest").visibleBounds.height()
     check(after > before * 1.2) { "The text did not grow: $before, $after" }
+    // The Back button still has a page to answer.
+    tap { see("Change password", null) }
+    see("Save password", "password-largest")
+    device.pressBack()
+    see("Log out", null)
     scrollUpTo("Text size")
     choose("Fits the screen", null)
 }

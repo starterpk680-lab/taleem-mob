@@ -79,14 +79,24 @@ class TextSizes(context: Context) {
     /** Asked once, and only where the phone is set to large letters: the app writes smaller than that person is used to. */
     fun mayAsk(phone: Configuration): Boolean = phone.fontScale >= NEEDS_LARGE && !prefs.contains("text")
 
-    /** The page is drawn anew in the new size; what is open and typed stays. */
     fun choose(size: TextSize, activity: Activity) {
-        val before = scale(activity.baseContext.resources.configuration)
         chosen = size
-        if (differs(before, scale(activity.baseContext.resources.configuration))) activity.recreate()
+        apply(activity)
     }
 
-    companion object { fun differs(a: Float, b: Float) = abs(a - b) > 0.01f }
+    /**
+     * Writes in the chosen size from now on. The window stays: opened anew (`recreate`) while a sheet
+     * is still closing, Android sometimes gave the focus to no window, and Back got no answer.
+     */
+    fun apply(activity: Activity) {
+        val wanted = scale(activity.baseContext.resources.configuration)
+        val resources = activity.resources
+        if (abs(resources.configuration.fontScale - wanted) < 0.01f) return
+        val next = Configuration(resources.configuration).apply { fontScale = wanted }
+        @Suppress("DEPRECATION") // What is offered instead needs a new window.
+        resources.updateConfiguration(next, resources.displayMetrics)
+        activity.window.decorView.dispatchConfigurationChanged(next)
+    }
 }
 
 /** Three sizes, each written as large as it is. [asking]: the app asks by itself, at the first start. */
