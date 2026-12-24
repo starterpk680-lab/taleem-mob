@@ -187,7 +187,8 @@ fun ShellFrame(
             Row(Modifier.fillMaxSize()) {
                 SideMenu(items, selected, onSelect, badges, schoolName, schoolLogo)
                 VerticalDivider(color = Color.White.copy(alpha = 0.06f))
-                body(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)))
+                // The menu has left the room for a camera hole at its side already.
+                body(Modifier.fillMaxSize().consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Start)).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)))
             }
         } else {
             val tabs = primary.map { BarTab(it.key, it.tabLabel, iconFor(it.key), badges[it.key] ?: 0) } +

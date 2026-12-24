@@ -34,6 +34,9 @@ object Formats {
     /** "2026-12-10" → "10 Dec", where the year is clear. */
     fun dayMonth(ymd: String): String = parseDate(ymd)?.let { fmt("d MMM").format(it.time) } ?: ymd
 
+    /** "10 Dec" in this year, "10 Dec 2025" in another: short, and never unclear. */
+    fun dateShort(ymd: String): String = if (ymd.take(4) == today().take(4)) dayMonth(ymd) else date(ymd)
+
     /** "2026-12-10" → "Thu, 10 Dec". */
     fun dayShort(ymd: String): String = parseDate(ymd)?.let { fmt("EEE, d MMM").format(it.time) } ?: ymd
 
@@ -48,6 +51,9 @@ object Formats {
     }
 
     fun today(): String = fmt("yyyy-MM-dd").format(Calendar.getInstance(tz).time)
+
+    /** "2026-02" → "2026-02-28". */
+    fun monthEnd(ym: String): String = addDays(shiftMonth(ym, 1) + "-01", -1)
 
     /** Minutes since midnight in Pakistan time (e.g. 9:15 → 555). */
     fun minutesNow(): Int = Calendar.getInstance(tz).let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
@@ -135,6 +141,12 @@ object Formats {
             base - offset
         }.getOrNull()
     }
+
+    /** Server time to the clock in Pakistan: "9:41 am". */
+    fun time(iso: String): String? = isoMillis(iso)?.let { fmt("h:mm a").format(it).lowercase(Locale.ENGLISH) }
+
+    /** The day (2026-12-24) in Pakistan at this moment. */
+    fun dayOf(millis: Long): String = fmt("yyyy-MM-dd").format(millis)
 
     /** "Updated 5 min ago" style text for saved data. */
     fun ago(millis: Long?, now: Long = System.currentTimeMillis()): String {

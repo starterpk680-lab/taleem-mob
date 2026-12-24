@@ -20,7 +20,16 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import store.taleemerp.app.ui.admin.AdminNoticesScreen
+import store.taleemerp.app.ui.admin.CollectFeeScreen
+import store.taleemerp.app.ui.admin.CollectState
+import store.taleemerp.app.ui.admin.ExpensesScreen
+import store.taleemerp.app.ui.admin.ExpensesState
+import store.taleemerp.app.ui.admin.FeeActions
 import store.taleemerp.app.ui.admin.FeesBoardScreen
+import store.taleemerp.app.ui.admin.ReceiptsScreen
+import store.taleemerp.app.ui.admin.ReceiptsState
+import store.taleemerp.app.ui.admin.StaffAttendanceScreen
+import store.taleemerp.app.ui.admin.StaffDayState
 import store.taleemerp.app.ui.admin.StaffScreen
 import store.taleemerp.app.ui.admin.StudentScreen
 import store.taleemerp.app.ui.admin.StudentsScreen
@@ -59,6 +68,7 @@ class WayBackTest {
     @get:Rule
     val compose = createComposeRule()
 
+    private val noFees = object : FeeActions {}
     private fun <T> offline() = Resource<T>(error = "No internet connection.")
 
     private val screens: List<Pair<String, @Composable () -> Unit>> = listOf(
@@ -68,6 +78,11 @@ class WayBackTest {
         "students" to { StudentsScreen(offline(), "", null, emptyList(), 0, false, {}, {}, {}, {}, {}) },
         "staff" to { StaffScreen(offline()) {} },
         "fees" to { FeesBoardScreen(offline(), "Al-Noor", {}) },
+        "collect fee" to { CollectFeeScreen(CollectState(), noFees, {}, {}) },
+        "a payment" to { CollectFeeScreen(CollectState(studentId = 1, direct = true, loadError = "No internet connection."), noFees, {}, {}) },
+        "receipts" to { ReceiptsScreen(ReceiptsState(error = "No internet connection."), noFees) },
+        "expenses" to { ExpensesScreen(ExpensesState(error = "No internet connection."), noFees) },
+        "staff attendance" to { StaffAttendanceScreen(StaffDayState(error = "No internet connection."), {}, { _, _ -> }, {}, {}, {}) },
         "chats" to { ChatListScreen(ChatListUi(error = "No internet connection."), "staff", {}, {}, {}, {}, {}) },
         "notifications" to { NotificationsContent(offline(), false, null, {}, {}, {}, {}) },
         "exams" to { AdminExamsScreen(offline(), {}) },

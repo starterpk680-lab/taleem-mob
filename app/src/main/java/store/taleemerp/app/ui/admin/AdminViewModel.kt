@@ -7,6 +7,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import store.taleemerp.app.AttachmentOpener
 import store.taleemerp.app.ui.parent.Paging
@@ -16,6 +17,7 @@ import store.taleemerp.core.data.AdminRepository
 import store.taleemerp.core.data.NoticeDraft
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Told
+import store.taleemerp.core.designsystem.MonthAmount
 import store.taleemerp.core.network.AdminDashboard
 import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.ClassOption
@@ -63,8 +65,8 @@ class AdminViewModel(
     val staffDay = MutableStateFlow(StaffDayState())
 
     fun openStaffDay(date: String? = null) {
-        val d = date ?: staffDay.value.date ?: java.time.LocalDate.now(java.time.ZoneId.of("Asia/Karachi")).toString()
-        staffDay.value = staffDay.value.copy(date = d, loading = true, error = null, message = null)
+        val d = date ?: staffDay.value.date ?: Formats.today()
+        staffDay.value = staffDay.value.copy(date = d, loading = true, error = null, message = null, key = StaffDayState.newKey())
         viewModelScope.launch {
             repo.staffAttendance(d)
                 .onSuccess { p ->
@@ -77,21 +79,22 @@ class AdminViewModel(
     }
 
     fun staffShift(days: Long) {
-        val cur = java.time.LocalDate.parse(staffDay.value.date ?: return)
-        val next = cur.plusDays(days)
-        if (next.isAfter(java.time.LocalDate.now(java.time.ZoneId.of("Asia/Karachi")))) return
-        openStaffDay(next.toString())
+        val cur = staffDay.value.date ?: return
+        val next = Formats.addDays(cur, days.toInt())
+        if (next > Formats.today()) return
+        openStaffDay(next)
     }
 
     fun staffStatus(id: Long, status: String) {
         val s = staffDay.value
         val r = s.rows[id] ?: return
-        staffDay.value = s.copy(rows = s.rows + (id to r.copy(status = status)), changed = true, message = null)
+        // Changed marks are a new request: under the old key the school would only repeat its old answer.
+        staffDay.value = s.copy(rows = s.rows + (id to r.copy(status = status)), changed = true, message = null, key = StaffDayState.newKey())
     }
 
     fun staffAll(status: String) {
         val s = staffDay.value
-        staffDay.value = s.copy(rows = s.rows.mapValues { it.value.copy(status = status) }, changed = true, message = null)
+        staffDay.value = s.copy(rows = s.rows.mapValues { it.value.copy(status = status) }, changed = true, message = null, key = StaffDayState.newKey())
     }
 
     fun saveStaffDay() {
@@ -112,7 +115,7 @@ class AdminViewModel(
 
     fun openAdmission() {
         if (admission.value.done != null) admission.value = AdmissionState()
-        if (admission.value.draft.admissionDate.isBlank()) admission.value = admission.value.copy(draft = admission.value.draft.copy(admissionDate = java.time.LocalDate.now().toString()))
+        if (admission.value.draft.admissionDate.isBlank()) admission.value = admission.value.copy(draft = admission.value.draft.copy(admissionDate = Formats.today()))
         jobs["admission"]?.cancel()
         jobs["admission"] = viewModelScope.launch {
             repo.admissionForm().collect { r ->
@@ -187,7 +190,7 @@ class AdminViewModel(
 
     fun admitAnother() {
         val keepClass = lastClass
-        admission.value = AdmissionState(form = admission.value.form, draft = AdmissionDraft(admissionDate = java.time.LocalDate.now().toString())).let { if (keepClass != null) it.withClass(keepClass) else it }
+        admission.value = AdmissionState(form = admission.value.form, draft = AdmissionDraft(admissionDate = Formats.today())).let { if (keepClass != null) it.withClass(keepClass) else it }
     }
 
     private var lastClass: Long? = null
@@ -196,7 +199,17 @@ class AdminViewModel(
 
     fun loadDashboard() = collect("dash", dashboard, repo.dashboard())
     fun loadStaff() = collect("staff", staff, repo.staff())
-    fun loadFees() = collect("fees", fees, repo.fees())
+    /** Fees received in each of the last six months, from the school's own report. */
+    val feeMonths = MutableStateFlow(Resource<List<MonthAmount>>())
+
+    /** [reports]: this person may see the school's reports. */
+    fun loadFees(reports: Boolean = false) {
+        collect("fees", fees, repo.fees())
+        if (!reports) return
+        val today = Formats.today()
+        val (from, to) = sixMonths(today)
+        collect("months", feeMonths, repo.feeReport(from, to).map { r -> Resource(r.data?.let { monthAmounts(it, today) }, r.loading, r.error, r.savedAt, r.fromCache) })
+    }
     fun loadNotices() = collect("notices", notices, repo.notices())
 
     fun open(a: Attachment) {

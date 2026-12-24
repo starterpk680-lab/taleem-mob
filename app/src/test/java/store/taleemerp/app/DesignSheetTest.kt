@@ -48,8 +48,9 @@ import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.ListDivider
 import store.taleemerp.core.designsystem.ListRow
+import store.taleemerp.core.designsystem.Mark
 import store.taleemerp.core.designsystem.MarkKind
-import store.taleemerp.core.designsystem.MarkToggle
+import store.taleemerp.core.designsystem.MarkTrack
 import store.taleemerp.core.designsystem.Pill
 import store.taleemerp.core.designsystem.PillTone
 import store.taleemerp.core.designsystem.PrimaryButton
@@ -98,6 +99,8 @@ class DesignSheetTest {
     @Test fun icons_dark() = shot("D05_icons_dark", dark = true) { IconSheet() }
 
     @OptIn(ExperimentalLayoutApi::class)
+    private val someMarks = listOf(Mark("present", "P", "Present", MarkKind.Good), Mark("absent", "A", "Absent", MarkKind.Bad), Mark("late", "L", "Late", MarkKind.Warn), Mark("leave", "Lv", "Leave", MarkKind.Info))
+
     @Composable
     private fun Sheet() {
         val c = LocalTaleemColors.current
@@ -129,9 +132,8 @@ class DesignSheetTest {
             SearchField("", {}, "Search 412 students")
             SegmentedControl(listOf("Phone", "Email or ID"), 0, {})
             ChipRow(listOf("All", "Class 1", "Class 2", "Class 3"), "All", { it }, {})
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MarkToggle("P", true, MarkKind.Good, {}, "Present"); MarkToggle("A", true, MarkKind.Bad, {}, "Absent")
-                MarkToggle("L", true, MarkKind.Warn, {}, "Late"); MarkToggle("Lv", true, MarkKind.Info, {}, "Leave"); MarkToggle("P", false, MarkKind.Good, {}, "Not marked")
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("present", "absent", "late", "leave", null).forEachIndexed { i, on -> MarkTrack(someMarks, on, "Student $i", {}) }
             }
             TextInput("", {}, "Mobile number", prefix = "+92", placeholder = "300 1234567")
             TextInput("abc", {}, "Amount", prefix = "Rs", error = "Enter a number.")

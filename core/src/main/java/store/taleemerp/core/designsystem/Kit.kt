@@ -1,12 +1,16 @@
 package store.taleemerp.core.designsystem
 
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.IntrinsicSize
 import android.os.Build
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -22,10 +26,12 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -33,7 +39,6 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -48,9 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,11 +67,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -96,14 +95,13 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
-import store.taleemerp.core.util.Formats
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import store.taleemerp.core.util.Formats
 
 /*
  * Building blocks of every screen (docs/DESIGN.md). They take all colours, sizes and corners from
@@ -347,58 +345,6 @@ fun MoneyTotal(amount: Double, modifier: Modifier = Modifier, style: TextStyle =
     )
 }
 
-/**
- * The money has arrived: a green circle grows out of the button that was tapped ([fromBelow] is how
- * far that was), the tick is drawn, and one soft ring spreads. Once; after that it stands still.
- */
-@Composable
-fun PaidMark(fromBelow: Dp, modifier: Modifier = Modifier) {
-    val haptics = rememberHaptics()
-    val c = LocalTaleemColors.current
-    var shown by rememberSaveable { mutableStateOf(false) }
-    val grow = remember { Animatable(if (shown) 1f else 0f) }
-    val tick = remember { Animatable(if (shown) 1f else 0f) }
-    val ring = remember { Animatable(if (shown) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        if (shown) return@LaunchedEffect
-        shown = true
-        grow.animateTo(1f, Motion.push())
-        haptics.success()
-        launch { ring.animateTo(1f, Motion.count()) }
-        tick.animateTo(1f, Motion.draw())
-    }
-    Box(
-        modifier.size(84.dp).graphicsLayer {
-            val left = 1f - grow.value
-            translationY = fromBelow.toPx() * left
-            val s = 1f - 0.6f * left
-            scaleX = s
-            scaleY = s
-        }.semantics { contentDescription = "Payment received" },
-    ) {
-        Box(Modifier.matchParentSize().graphicsLayer {
-            val r = ring.value
-            alpha = if (r > 0f) 0.35f * (1f - r) else 0f
-            scaleX = 1f + 0.7f * r
-            scaleY = 1f + 0.7f * r
-        }.clip(CircleShape).background(c.button))
-        val path = remember { Path() }
-        val part = remember { Path() }
-        val measure = remember { PathMeasure() }
-        Canvas(Modifier.matchParentSize().clip(CircleShape).background(c.button)) {
-            if (tick.value <= 0f) return@Canvas
-            path.rewind()
-            path.moveTo(size.width * 0.30f, size.height * 0.52f)
-            path.lineTo(size.width * 0.44f, size.height * 0.66f)
-            path.lineTo(size.width * 0.71f, size.height * 0.36f)
-            measure.setPath(path, false)
-            part.rewind()
-            measure.getSegment(0f, measure.length * tick.value, part, true)
-            drawPath(part, c.onButton, style = Stroke(6.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-    }
-}
-
 /** Quick action: a white square with a two-colour icon, label below. */
 @Composable
 fun QuickTile(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, accent: Accent = Accent.Green) {
@@ -469,25 +415,38 @@ fun CountCard(icon: ImageVector, value: String, label: String, modifier: Modifie
     }
 }
 
-/** Numbers beside each other in one card, each with its dot and name: "318 Present", "21 Absent". */
+/**
+ * Numbers beside each other in one card, each with its dot and name: "318 Present", "21 Absent".
+ * [live]: they change while the person looks at them. Then they roll, and stay in one row at any text size.
+ */
 @Composable
-fun DotFigures(figures: List<Triple<PillTone, String, String>>, modifier: Modifier = Modifier) {
+fun DotFigures(figures: List<Triple<PillTone, String, String>>, modifier: Modifier = Modifier, live: Boolean = false) {
+    val large = LocalDensity.current.fontScale > 1.3f
     val one: @Composable (Triple<PillTone, String, String>, Modifier) -> Unit = { (tone, value, name), m ->
         Column(m.semantics(mergeDescendants = true) { }, horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
+            if (live) RollingNumber(value) else Text(value, style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                tone.dot()?.let { Box(Modifier.size(8.dp).clip(CircleShape).background(it)) }
-                Text(name, Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                // Five names, or four large ones, leave no room for dots in one row.
+                if (!(live && (large || figures.size > 4))) tone.dot()?.let { Box(Modifier.size(8.dp).clip(CircleShape).background(it)) }
+                Text(name, Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall.let { if (live) it.titleScaled(1.2f) else it }, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
     }
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
         figures.forEachIndexed { i, f ->
             if (i > 0) Box(Modifier.padding(vertical = 6.dp).width(Dimens.Hairline).fillMaxHeight().background(LocalTaleemColors.current.divider))
-            one(f, Modifier.weight(1f).padding(horizontal = 4.dp))
+            one(f, Modifier.weight(1f).padding(horizontal = 3.dp))
         }
     }
 }
+
+/** A count that rolls up or down when it changes. */
+@Composable
+private fun RollingNumber(value: String) = AnimatedContent(value, transitionSpec = {
+    val up = (targetState.toIntOrNull() ?: 0) > (initialState.toIntOrNull() ?: 0)
+    (slideInVertically(Motion.quick()) { h -> if (up) h else -h } + fadeIn(Motion.quick()))
+        .togetherWith(slideOutVertically(Motion.quick()) { h -> if (up) -h else h } + fadeOut(Motion.quick())).using(null)
+}, label = "count") { v -> Text(v, style = MaterialTheme.typography.headlineMedium.titleScaled(1.3f), color = MaterialTheme.colorScheme.onSurface, maxLines = 1) }
 
 @Composable
 private fun PillTone.dot(): Color? = LocalTaleemColors.current.let { c ->
@@ -537,39 +496,20 @@ fun MarkKind.solid(): Pair<Color, Color> = when (this) {
     MarkKind.Info -> Tk.BlueText to Color.White
 }
 
-/** Round attendance button (P / A / L): grey when off, solid colour when on. Colour changes animate. */
-@Composable
-fun MarkToggle(letter: String, on: Boolean, kind: MarkKind, onClick: () -> Unit, description: String, modifier: Modifier = Modifier) {
-    val haptics = rememberHaptics()
-    val c = LocalTaleemColors.current
-    val (onBg, onFg) = kind.solid()
-    val bg by animateColorAsState(if (on) onBg else c.selectorTrack, Motion.quick(), label = "markBg")
-    val fg by animateColorAsState(if (on) onFg else MaterialTheme.colorScheme.onSurfaceVariant, Motion.quick(), label = "markFg")
-    val pop = animateFloatAsState(if (on) 1f else 0.94f, Motion.bouncy(), label = "markPop")
-    Box(
-        modifier
-            .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-            .graphicsLayer { val s = if (on) pop.value else 1f; scaleX = s; scaleY = s }
-            .clip(CircleShape)
-            .background(bg)
-            .clickable(role = Role.RadioButton) { haptics.tick(); onClick() }
-            .semantics { this.selected = on; contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) { Text(letter, color = fg, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold)) }
-}
-
 /**
  * Choose one of a few: a sliding thumb for 2 to 6 short options. With more options, long names or
- * large text that does not fit, the same choice becomes a row of chips that scrolls sideways.
+ * large text that does not fit, the same choice becomes a row of chips that scrolls sideways. [wrap]: the
+ * chips go on more lines instead, so nothing is hidden behind the edge (how a fee was paid).
  */
 @Composable
-fun Selector(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun Selector(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, wrap: Boolean = false) {
     val measurer = rememberTextMeasurer()
     val style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.5.sp)
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val room = with(LocalDensity.current) { ((maxWidth - 6.dp) / options.size.coerceAtLeast(1) - 12.dp).toPx() }
         val slides = options.size in 2..6 && options.all { measurer.measure(it, style, maxLines = 1).size.width <= room }
         if (slides) SegmentedControl(options, selected, onSelect)
+        else if (wrap) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { options.forEachIndexed { i, o -> SelectChip(o, i == selected) { onSelect(i) } } }
         else ChipRow(options.indices.toList(), selected, { options[it] }, onSelect)
     }
 }
@@ -604,19 +544,24 @@ fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Un
 }
 
 /**
- * White bar at the bottom with a thin line on top, above the system bar. It is always on the screen,
- * so with very large phone text it stays small and leaves the room to the list above it.
+ * The button of a page, always at its end. What scrolls fades away behind it. It is always on the
+ * screen, so with very large phone text it stays small and leaves the room to the list above it.
  */
 @Composable
 fun StickyBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    val c = LocalTaleemColors.current
+    val page = MaterialTheme.colorScheme.background
     val large = LocalDensity.current.fontScale > BAR_TEXT
-    Column(modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth().height(Dimens.Hairline).background(c.divider))
+    Column(
+        modifier.fillMaxWidth().background(page).drawBehind {
+            val fade = 22.dp.toPx()
+            drawRect(Brush.verticalGradient(listOf(page.copy(alpha = 0f), page), startY = -fade, endY = 0f), Offset(0f, -fade), Size(size.width, fade))
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         TextScaleAtMost(BAR_TEXT) {
             Row(
                 // On a tablet the button is as wide as the list above it, not as wide as the screen.
-                Modifier.widthIn(max = 760.dp).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = if (large) 8.dp else 12.dp, bottom = if (large) 8.dp else 14.dp),
+                Modifier.widthIn(max = 760.dp).fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars).padding(start = 16.dp, end = 16.dp, top = if (large) 6.dp else 8.dp, bottom = if (large) 8.dp else 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 content = content,

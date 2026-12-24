@@ -46,9 +46,6 @@ data class HomeworkEditor(val draft: HomeworkDraft, val files: List<ApiWriter.Up
 @Immutable
 data class ReviewUi(val student: CheckStudent, val feedback: String = "", val save: SaveState = SaveState())
 
-/** Statuses a register can hold, in the order buttons show them. */
-val ATTENDANCE_STATUSES = listOf("present", "absent", "late", "leave")
-
 class TeacherViewModel(
     private val repo: TeacherRepository,
     private val opener: AttachmentOpener?,

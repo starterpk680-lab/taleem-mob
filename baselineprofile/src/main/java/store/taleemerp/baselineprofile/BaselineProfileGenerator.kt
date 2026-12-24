@@ -56,28 +56,54 @@ class BaselineProfileGenerator {
         tab("Attendance")
         see("Class 1 A", "attendance")
         scrollDown(1)
+        scrollUpTo("Class 1 A")
+        tap { see("Class 1 A", null) }
+        see("Student 1", "register")
+        tap { see("Student 1: Absent", null, description = true) }
+        tap { see("Student 2: Present", null, description = true) }
+        tap { see("Student 1: Present", null, description = true) }
+        tap { see("Mark all present", "register-marked") }
+        see("All 34 marked", null)
+        scrollDown(3)
+        device.pressBack()
+        see("Classes", null)
 
         tab("Fees")
-        see("Collect fee", "fees")
+        see("Past the due date", "fees")
         scrollDown(4)
-        // Every overdue family has its own "Collect fee"; this is the one at the top, next to Receipts.
-        scrollUpTo("Receipts")
-        tap { device.findObjects(By.text("Collect fee")).minBy { it.visibleBounds.top } }
+        scrollUpTo("Expenses")
+        // "Collect" under the dark header, not a button in a row further down.
+        tap { device.findObjects(By.text("Collect")).minBy { it.visibleBounds.top } }
         device.waitForIdle()
         forgetOldScreen()
         val search = device.wait(Until.findObject(By.clazz("android.widget.EditText")), 15_000)
         picture("collect")
         checkNotNull(search) { "The search box of Collect fee did not appear" }.text = "Student"
         tap { see("Student 3", "collect-results") }
-        see("← Another student", "collect-form")
+        see("What it pays", "collect-form")
+        listOf("9", "000").forEach { key -> tap { see(key, null) } }
+        see("Only Rs\u00A02,500 is due.", "collect-too-much")
+        repeat(4) { tap { see("Delete last digit", null, description = true) } }
+        listOf("1", "000").forEach { key -> tap { see(key, null) } }
+        see("Rs\u00A01,500 stays due", "collect-typed")
         scrollDown(1)
+        slideToReceive()
+        see("Fee received", "fee-received")
+        tap { see("See receipt", null) }
+        see("Receipt no.", "new-receipt")
+        device.pressBack()
 
-        // Back goes to where the screen was opened from.
-        device.pressBack()
+        // Done goes to where the screen was opened from.
+        tap { see("Done", null) }
         tap { see("Receipts", "back-on-fees") }
-        see("Receipt no.", "receipts", contains = true) // its search box
+        see("Receipt no. or student", "receipts") // its search box
+        scrollDown(1)
+        tap { device.findObjects(By.textStartsWith("Student ")).maxBy { it.visibleBounds.top } }
+        see("Received from", "receipt")
         device.pressBack()
-        see("Receipts", null)
+        see("Receipts", "receipts-again") // the list stands where it was left
+        device.pressBack()
+        see("Expenses", null)
 
         // A question before something is done, and a message above it: the made-up school refuses.
         tap { see("Expenses", null) }
@@ -92,7 +118,7 @@ class BaselineProfileGenerator {
         tap { see("Cancel", null) }
         device.wait(Until.gone(By.text("Reject this expense?")), 5_000)
         device.pressBack()
-        see("Receipts", null)
+        see("Past the due date", null)
 
         tap { see("Quick actions", null, description = true) }
         tap { see("All tools", "plus") }
@@ -103,10 +129,18 @@ class BaselineProfileGenerator {
         device.pressBack()
         see("Library", "back-on-more")
         device.pressBack()
-        see("Collect fee", null)
+        see("Past the due date", null)
 
         tab("Home")
         see("Admission", "home-again")
+    }
+
+    /** The finger that receives the money: from the thumb to the end, without haste. */
+    private fun MacrobenchmarkScope.slideToReceive() {
+        forgetOldScreen()
+        val at = checkNotNull(device.wait(Until.findObject(By.descStartsWith("Slide to receive")), 15_000)) { "The slide control did not appear" }.visibleBounds
+        device.swipe(at.left + at.height() / 2, at.centerY(), at.right - 4, at.centerY(), 40)
+        device.waitForIdle()
     }
 
     private fun MacrobenchmarkScope.signIn() {

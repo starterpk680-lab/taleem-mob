@@ -23,7 +23,15 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import store.taleemerp.app.ui.admin.FeeActions
+import store.taleemerp.app.ui.admin.CollectFeeScreen
+import store.taleemerp.app.ui.admin.CollectState
 import store.taleemerp.app.ui.admin.FeesBoardScreen
+import store.taleemerp.app.ui.admin.LineInput
+import store.taleemerp.app.ui.admin.ReceiptPage
+import store.taleemerp.app.ui.admin.ReceiptView
+import store.taleemerp.core.network.CollectPage
+import store.taleemerp.core.network.FamilyChild
+import store.taleemerp.core.network.OpenFeeInvoice
 import store.taleemerp.app.ui.admin.ReceiptsScreen
 import store.taleemerp.app.ui.admin.ReceiptsState
 import store.taleemerp.app.ui.parent.FeesScreen
@@ -78,7 +86,7 @@ class MoneyTest {
             if (w >= 360 && t == 1f) shown.forEach { assertTrue("$w dp: ${it.text} is drawn at ${it.scale} of its size", it.scale > 0.99f) }
         },
     ) {
-        FeesBoardScreen(Resource(board(1235000.0)), "Al-Noor Public School", {}, listOf("collect" to "Collect fee", "receipts" to "Receipts", "expenses" to "Expenses"), {}, {})
+        FeesBoardScreen(Resource(board(1235000.0)), "Al-Noor Public School", {}, listOf("collect" to "Collect", "receipts" to "Receipts", "expenses" to "Expenses"), {}, {})
     }
 
     @Test
@@ -103,6 +111,17 @@ class MoneyTest {
     @Test
     fun receipts_keep_every_amount_on_one_line() = everywhere(atLeast = 3) {
         val rows = listOf(PaymentRow(1, "RCP-1", "RCP-1", "2026-12-12", 1235000.0, student = PaymentStudent(1, "Muhammad Abdullah Siddiqui")))
-        ReceiptsScreen(ReceiptsState(page = PaymentsPage(WebPage(rows), PaymentTotals(1235000.0, 386750.0, 1)), rows = rows), object : FeeActions {}, {})
+        ReceiptsScreen(ReceiptsState(page = PaymentsPage(WebPage(rows), PaymentTotals(1235000.0, 386750.0, 1)), rows = rows), object : FeeActions {})
+    }
+
+    @Test
+    fun collect_fee_keeps_every_amount_on_one_line() = everywhere(atLeast = 4) {
+        val page = CollectPage(listOf(FamilyChild(1, "Muhammad Abdullah Siddiqui", className = "Class 5 B", invoices = listOf(OpenFeeInvoice(11, title = "December", dueDate = "2026-12-10", balance = 1235000.0, overdue = true)))), methods = mapOf("cash" to "Cash"))
+        CollectFeeScreen(CollectState(studentId = 1, page = page, direct = true, lines = mapOf(11L to LineInput("1200000"))), object : FeeActions {}, {}, {})
+    }
+
+    @Test
+    fun a_receipt_keeps_every_amount_on_one_line() = everywhere(atLeast = 3) {
+        ReceiptPage(ReceiptView("RCP-1", "Muhammad Abdullah Siddiqui", "ADM-1", 1235000.0, 386750.0, "Bank transfer / deposit", "77120", "2026-12-12", balance = 1235000.0), "Al-Noor Public School", object : FeeActions {})
     }
 }
