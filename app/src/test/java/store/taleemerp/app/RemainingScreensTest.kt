@@ -250,7 +250,7 @@ class RemainingScreensTest {
 
     private val types = listOf(LeaveTypeRow(1, "Casual leave"), LeaveTypeRow(2, "Sick leave"), LeaveTypeRow(3, "Without pay", isPaid = false))
     @Test fun leaveForm() = shot("R30_leave_form") { LeaveFormPage(LeaveForm(1, today, today, reason = "", save = Saving(error = "Write the reason.")), LeavePage(types = types), {}, {}) }
-    @Test @Config(qualifiers = "w320dp-h640dp-xhdpi") fun leaveFormLargeText() = shot("R31_leave_form_dark_text_200", dark = true, text = 2f) { LeaveFormPage(LeaveForm(2, today, today, halfDay = true, reason = "Fever"), LeavePage(types = types), {}, {}) }
+    @Test @Config(qualifiers = "w320dp-h640dp-xhdpi") fun leaveFormLargeText() = shot("R31_leave_form_dark_text_200", dark = true, text = 2f) { LeaveFormPage(LeaveForm(3, today, today, halfDay = true, reason = "Fever"), LeavePage(types = types), {}, {}) }
 
     private val waiting = LeavePage(
         listOf(LeaveItem(1, LeaveEmployee(1, "Sana Malik"), "Casual leave", "2026-12-28", "2026-12-30", 3.0, reason = "Wedding in the family", status = "pending"), LeaveItem(2, LeaveEmployee(2, "Imran Qureshi"), "Sick leave", "2026-12-01", "2026-12-01", 0.5, halfDay = true, status = "rejected", decidedBy = "Ayesha Khan", decisionNote = "Exams are on this day.")),

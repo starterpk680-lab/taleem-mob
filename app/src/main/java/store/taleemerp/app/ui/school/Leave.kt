@@ -151,8 +151,9 @@ fun LeaveFormPage(f: LeaveForm, page: LeavePage?, onChange: ((LeaveForm) -> Leav
             FieldLabel("Type of leave")
             val types = page?.types.orEmpty().filter { it.isActive }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                types.forEach { t -> SelectChip(t.name + if (t.isPaid) "" else " (unpaid)", t.id == f.typeId) { onChange { it.copy(typeId = t.id) } } }
+                types.forEach { t -> SelectChip(t.name, t.id == f.typeId) { onChange { it.copy(typeId = t.id) } } }
             }
+            if (types.any { it.id == f.typeId && !it.isPaid }) Text("This leave is not paid.", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.warning)
         }
         TCard(spacing = 14.dp) {
             DateButton(if (f.halfDay) "Day" else "First day", f.from) { v -> onChange { it.copy(from = v, to = if (it.to < v) v else it.to) } }
