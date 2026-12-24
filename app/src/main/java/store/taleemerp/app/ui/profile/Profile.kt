@@ -1,5 +1,7 @@
 package store.taleemerp.app.ui.profile
 
+import android.app.Activity
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -23,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -76,6 +80,9 @@ interface ProfileActions {
     fun signOutPhone(id: Long) {}
     fun signOut() {}
     fun checkUpdate() {}
+
+    /** Five taps on the version number. */
+    fun checkSmoothness() {}
 }
 
 @Composable
@@ -85,7 +92,8 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
     val theme by vm.theme.collectAsStateWithLifecycle()
     val (accounts, activeKey) = vm.accounts.collectAsStateWithLifecycle().value
     val context = LocalContext.current
-    val updater = (context.applicationContext as? store.taleemerp.app.TaleemApp)?.container?.updater
+    val app = (context.applicationContext as? store.taleemerp.app.TaleemApp)?.container
+    val updater = app?.updater
     val update by (updater?.state ?: remember { MutableStateFlow(UpdateState.Idle) }).collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     LaunchedEffect(Unit) { vm.loadDevices() }
@@ -101,6 +109,7 @@ fun ProfileScreen(vm: HomeViewModel, onAddSchool: () -> Unit, onChangePassword: 
             override fun signOutPhone(id: Long) { vm.signOutDevice(id) }
             override fun signOut() { vm.signOut(onSignedOut) }
             override fun checkUpdate() { scope.launch { updater?.check(force = true) } }
+            override fun checkSmoothness() { (context as? Activity)?.let { app?.smoothness?.start(it) } }
         }
     }
     val updateText = if (updater == null) null else when (update) {
@@ -159,7 +168,8 @@ fun ProfileContent(me: Me?, ui: HomeUi, theme: ThemeMode, accounts: List<Account
         }
         part("version") {
             Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("TaleemERP ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                var taps by remember { mutableIntStateOf(0) }
+                Text("TaleemERP ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", Modifier.pointerInput(Unit) { detectTapGestures { if (++taps == 5) { taps = 0; actions.checkSmoothness() } } }.padding(vertical = 8.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 updateText?.let { TextButton(onClick = actions::checkUpdate, enabled = it != "Checking…") { Text(it) } }
             }
         }

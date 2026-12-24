@@ -65,7 +65,7 @@ fun ParentTab(vm: ParentViewModel, key: String, onOpenTab: (String) -> Unit) {
 }
 
 /** Opens the phone's own list of apps to send [text] with. */
-private fun shareText(context: Context, text: String) {
+internal fun shareText(context: Context, text: String) {
     val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
     runCatching { context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }

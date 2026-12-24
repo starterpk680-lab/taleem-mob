@@ -1,0 +1,77 @@
+name: Phones
+
+# Uses the app people get (shrunk, like the release) on emulators of old and new Android versions, and
+# measures its smoothness: Actions → Phones → Run workflow. A made-up school answers on the phone
+# itself; the live site is never touched. Pictures and numbers go to the branches `phones-output-…`.
+on:
+  workflow_dispatch:
+  push:
+    branches: ['phones-run']
+
+concurrency:
+  group: phones
+  cancel-in-progress: true
+
+jobs:
+  apps:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build the app and its tests
+        run: ./gradlew --no-daemon -Pshrunk :app:assembleBenchmark :baselineprofile:assembleBenchmark
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apps
+          path: |
+            app/build/outputs/apk/benchmark/*.apk
+            baselineprofile/build/outputs/apk/**/*.apk
+          retention-days: 1
+
+  phone:
+    needs: apps
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: android-6, api: 23, image: default, tests: PhoneTest, settings: '' }
+          - { name: android-8, api: 26, image: default, tests: PhoneTest, settings: '' }
+          - { name: android-12, api: 31, image: default, tests: PhoneTest, settings: dark }
+          - { name: android-16, api: 36, image: google_apis, tests: PhoneTest, settings: '' }
+          - { name: small-dark-large-text, api: 34, image: default, tests: LookTest, settings: small dark large }
+          - { name: small-android-8, api: 26, image: default, tests: LookTest, settings: small }
+          - { name: smoothness, api: 34, image: default, tests: SmoothnessBenchmark, settings: '' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apps
+      - name: Let the emulator use the machine's virtualisation
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Use the app
+        run: .github/scripts/phone.sh ${{ matrix.api }} ${{ matrix.image }} store.taleemerp.baselineprofile.${{ matrix.tests }} ${{ matrix.settings }}
+      - name: Results as a table
+        if: always() && matrix.name == 'smoothness'
+        run: python3 .github/scripts/smoothness.py out | tee out/results.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish what it left
+        if: always()
+        run: |
+          mkdir -p out; cd out
+          find . -name '*.perfetto-trace' -delete
+          git init -q
+          git checkout -q -b "phones-output-${{ matrix.name }}"
+          git add .
+          git -c user.name="TaleemERP CI" -c user.email="ci@taleemerp.net" commit -qm "${{ matrix.name }} from ${GITHUB_SHA::7}: ${{ job.status }}"
+          git push -fq "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" "phones-output-${{ matrix.name }}"

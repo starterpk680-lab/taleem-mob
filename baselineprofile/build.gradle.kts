@@ -11,7 +11,8 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        minSdk = 28 // needed by the benchmark library; the app itself still supports Android 6
+        // The benchmark library needs Android 9 (see the manifest); PhoneTest does without it on older phones.
+        minSdk = 23
         targetSdk = 36
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -31,6 +32,7 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        isCoreLibraryDesugaringEnabled = true // the made-up school's dates, on Android 6 and 7
     }
 
     testOptions.managedDevices.localDevices {
@@ -51,6 +53,7 @@ androidComponents {
 }
 
 dependencies {
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(libs.androidx.benchmark.macro.junit4)
     implementation(libs.androidx.test.ext.junit)
     implementation(libs.androidx.test.uiautomator)

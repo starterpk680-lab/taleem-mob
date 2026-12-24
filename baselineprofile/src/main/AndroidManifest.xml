@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- The made-up school runs inside the test, on the emulator's own address. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <!-- The made-up school runs inside the test, on the phone's own address. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Only the tests that measure use the benchmark library; they are not run on older phones. -->
+    <uses-sdk tools:overrideLibrary="androidx.benchmark, androidx.benchmark.macro, androidx.benchmark.macro.junit4, androidx.benchmark.common, androidx.benchmark.traceprocessor, androidx.tracing.perfetto.handshake, androidx.test.uiautomator" />
 </manifest>

@@ -2,6 +2,7 @@ package store.taleemerp.app
 
 import android.content.Intent
 import android.os.Bundle
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -59,6 +60,16 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         preferHighRefreshRate()
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        (application as TaleemApp).container.smoothness.touched(ev)
+        return super.dispatchTouchEvent(ev)
+    }
+
+    override fun onDestroy() {
+        (application as TaleemApp).container.smoothness.windowGone()
+        super.onDestroy()
     }
 
     override fun onNewIntent(intent: Intent) {
