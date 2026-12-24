@@ -21,6 +21,8 @@ class Walk {
     fun start() {
         device.pressHome()
         device.executeShellCommand("am start -W -n $APP/$APP.MainActivity")
+        // The opening, once per start.
+        if (device.wait(Until.hasObject(By.desc("TaleemERP is opening")), 1_500)) device.wait(Until.gone(By.desc("TaleemERP is opening")), 30_000)
     }
 
     /** Signs in when the app asks for it. A phone that is signed in opens on Home. */

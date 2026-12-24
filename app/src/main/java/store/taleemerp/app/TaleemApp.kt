@@ -51,6 +51,9 @@ class TaleemApp : Application(), ImageLoaderFactory {
 
 class AppContainer(app: Application) {
     val scope = CoroutineScope(SupervisorJob())
+
+    /** The opening picture was there already since the app was started. */
+    var opened = false
     val accounts = AccountStore(app)
     val network = NetworkMonitor(app)
 

@@ -27,6 +27,8 @@ import store.taleemerp.app.look.TextSizeSheet
 import store.taleemerp.app.look.TextSizes
 import store.taleemerp.app.navigation.AppNavHost
 import store.taleemerp.app.push.OpenRequest
+import store.taleemerp.app.ui.intro.Intro
+import store.taleemerp.app.ui.intro.movesAllowed
 import store.taleemerp.app.ui.motion.MessageWindow
 import store.taleemerp.app.ui.motion.PageBehindSheets
 import store.taleemerp.core.designsystem.MessageHost
@@ -61,6 +63,9 @@ class MainActivity : ComponentActivity() {
         val container = (application as TaleemApp).container
         lifecycleScope.launch { signedIn.value = container.session.restore() }
         handleLink(intent)
+        // Once per start of the app; never in the way of a tapped notification or a screen Android brings back.
+        val playsIntro = savedInstanceState == null && !container.opened && container.openRequests.value == null && movesAllowed(this)
+        container.opened = true
 
         setContent {
             val theme by container.accounts.theme.collectAsStateWithLifecycle(ThemeMode.System)
@@ -69,12 +74,14 @@ class MainActivity : ComponentActivity() {
             TaleemTheme(theme) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     MessageHost(above = { text, capsule -> MessageWindow(text, capsule) }) {
+                        var intro by remember { mutableStateOf(playsIntro) }
                         PageBehindSheets {
                             ready?.let { start ->
                                 AppNavHost(container = container, startSignedIn = start, deepLinkSlug = link, onDeepLinkHandled = { deepLinkSlug.value = null })
-                                AskTextSize()
+                                if (!intro) AskTextSize()
                             }
                         }
+                        if (intro && ready != null) Intro { intro = false }
                     }
                 }
             }
