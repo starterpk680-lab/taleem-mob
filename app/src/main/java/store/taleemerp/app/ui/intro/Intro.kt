@@ -76,10 +76,13 @@ fun Intro(onDone: () -> Unit) {
         // The first pictures also build the page underneath: until then the app's sign stands still.
         var last = 0L
         repeat(3) { last = withFrameNanos { it } }
+        val start = last
         while (clock < Motion.INTRO) withFrameNanos {
             // After a hitch it goes on from where it was instead of jumping.
             clock += ((it - last) / 1_000_000f).coerceAtMost(40f)
             last = it
+            // A slow phone does not wait for the end of it.
+            if (clock < Motion.INTRO_LEAVE && (it - start) / 1_000_000f > Motion.INTRO_AT_MOST) clock = Motion.INTRO_LEAVE
         }
         done()
     }

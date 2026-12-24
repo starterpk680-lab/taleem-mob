@@ -21,12 +21,12 @@ class Walk {
     fun start() {
         device.pressHome()
         device.executeShellCommand("am start -W -n $APP/$APP.MainActivity")
-        // The opening, once per start.
-        if (device.wait(Until.hasObject(By.desc("TaleemERP is opening")), 1_500)) device.wait(Until.gone(By.desc("TaleemERP is opening")), 30_000)
     }
 
     /** Signs in when the app asks for it. A phone that is signed in opens on Home. */
     fun signInIfAsked() {
+        // The opening, once per start.
+        if (device.wait(Until.hasObject(By.desc("TaleemERP is opening")), 1_500)) device.wait(Until.gone(By.desc("TaleemERP is opening")), 30_000)
         // A phone set to large text: the app asks once how large it shall write.
         if (InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.fontScale >= 1.3f && device.wait(Until.hasObject(By.text("Which size can you read easily?")), 8_000)) {
             standStill()
