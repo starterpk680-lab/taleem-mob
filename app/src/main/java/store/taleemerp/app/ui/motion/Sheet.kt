@@ -13,19 +13,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,6 +41,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -54,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -221,13 +220,15 @@ private fun PlainSheet(rising: Modifier, color: Color, pageDarkens: Boolean, onD
             if (pageDarkens) window.setDimAmount(0f)
             WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars = color.luminance() > 0.5f
         }
-        Box(Modifier.fillMaxSize().statusBarsPadding().imePadding(), contentAlignment = Alignment.BottomCenter) {
+        // Room for the keyboard only while a field in here is used: these phones still report the one that just closed.
+        var typing by remember { mutableStateOf(false) }
+        Box(Modifier.fillMaxSize().statusBarsPadding().then(if (typing) Modifier.imePadding() else Modifier), contentAlignment = Alignment.BottomCenter) {
             Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { onDismiss() } })
             Surface(rising.widthIn(max = BottomSheetDefaults.SheetMaxWidth).fillMaxWidth(), shape = SheetShape, color = color) {
-                Column(Modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
+                Column(Modifier.fillMaxWidth().navigationBarsPadding()) {
                     // Before Android 9 a new window gives the focus to its first field: this takes it instead.
                     Box(Modifier.fillMaxWidth().focusTarget(), contentAlignment = Alignment.Center) { BottomSheetDefaults.DragHandle() }
-                    content()
+                    Column(Modifier.fillMaxWidth().onFocusChanged { typing = it.hasFocus }) { content() }
                 }
             }
         }
