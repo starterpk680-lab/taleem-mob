@@ -2,6 +2,8 @@ package store.taleemerp.app.ui.school
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
@@ -33,7 +36,6 @@ import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Accent
 import store.taleemerp.core.designsystem.Avatar
 import store.taleemerp.core.designsystem.Button
-import store.taleemerp.core.designsystem.ChipRow
 import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.EvenRow
 import store.taleemerp.core.designsystem.FieldLabel
@@ -49,6 +51,7 @@ import store.taleemerp.core.designsystem.PillTone
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.RowsPadding
 import store.taleemerp.core.designsystem.SectionHeader
+import store.taleemerp.core.designsystem.SelectChip
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
@@ -93,10 +96,11 @@ fun LeaveScreen(res: Resource<LeavePage>, notice: Told?, onRefresh: () -> Unit, 
                     }
                     l.reason?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                     val on = l.id !in busy
-                    EvenRow {
-                        Button(onClick = { onDecide(l.id, true, null) }, enabled = on, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Approve") }
-                        SoftButton(onClick = { rejecting = l.id }, enabled = on, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Reject") }
-                    }
+                    val yes: @Composable (Modifier) -> Unit = { m -> Button(onClick = { onDecide(l.id, true, null) }, enabled = on, modifier = m.heightIn(min = 48.dp)) { Text("Approve") } }
+                    val no: @Composable (Modifier) -> Unit = { m -> SoftButton(onClick = { rejecting = l.id }, enabled = on, modifier = m.heightIn(min = 48.dp)) { Text("Reject") } }
+                    // With large text the two words do not fit beside each other.
+                    if (LocalDensity.current.fontScale > 1.3f) { yes(Modifier.fillMaxWidth()); no(Modifier.fillMaxWidth()) }
+                    else EvenRow { yes(Modifier.weight(1f)); no(Modifier.weight(1f)) }
                 }
             }
             if (others.isNotEmpty()) part("others") { SectionHeader(if (d.can.approve) "This year" else "Your applications") }
@@ -134,6 +138,7 @@ private fun Balance(list: List<LeaveBalance>) = TCard(spacing = 14.dp) {
 }
 
 /** An application for leave. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun LeaveFormPage(f: LeaveForm, page: LeavePage?, onChange: ((LeaveForm) -> LeaveForm) -> Unit, onSave: () -> Unit) {
     FormPage("Apply for leave", bar = {
@@ -145,7 +150,9 @@ fun LeaveFormPage(f: LeaveForm, page: LeavePage?, onChange: ((LeaveForm) -> Leav
         TCard(spacing = 10.dp) {
             FieldLabel("Type of leave")
             val types = page?.types.orEmpty().filter { it.isActive }
-            ChipRow(types.map { it.id }, f.typeId, { id -> types.first { it.id == id }.let { it.name + if (it.isPaid) "" else " (unpaid)" } }, { id -> onChange { it.copy(typeId = id) } })
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                types.forEach { t -> SelectChip(t.name + if (t.isPaid) "" else " (unpaid)", t.id == f.typeId) { onChange { it.copy(typeId = t.id) } } }
+            }
         }
         TCard(spacing = 14.dp) {
             DateButton(if (f.halfDay) "Day" else "First day", f.from) { v -> onChange { it.copy(from = v, to = if (it.to < v) v else it.to) } }

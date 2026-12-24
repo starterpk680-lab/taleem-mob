@@ -90,6 +90,7 @@ import store.taleemerp.core.designsystem.Selector
 import store.taleemerp.core.designsystem.Skeleton
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TextScaleAtMost
+import store.taleemerp.core.designsystem.TimeAndMark
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.pressable
 import store.taleemerp.core.network.ChatMessage
@@ -175,12 +176,11 @@ private fun ThreadRow(t: ChatThread, onClick: () -> Unit) {
             }
         },
     ) {
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(time, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (fresh) Box(Modifier.heightIn(min = 21.dp).widthIn(min = 21.dp).clip(CircleShape).background(LocalTaleemColors.current.button).padding(horizontal = 6.dp, vertical = 2.dp).semantics { contentDescription = "${t.unread} new" }, contentAlignment = Alignment.Center) {
+        TimeAndMark({ Text(time, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }, if (!fresh) null else ({
+            Box(Modifier.heightIn(min = 21.dp).widthIn(min = 21.dp).clip(CircleShape).background(LocalTaleemColors.current.button).padding(horizontal = 6.dp, vertical = 2.dp).semantics { contentDescription = "${t.unread} new" }, contentAlignment = Alignment.Center) {
                 Text(if (t.unread > 99) "99+" else "${t.unread}", Modifier.clearAndSetSemantics { }, style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold), color = Color.White)
             }
-        }
+        }))
     }
 }
 
@@ -243,7 +243,7 @@ fun ConversationScreen(ui: ConversationUi, onDraft: (String) -> Unit, onSend: ()
                 if (ui.loading && lines.isEmpty()) ChatSkeleton()
                 LazyColumn(
                     Modifier.widthIn(max = 760.dp).fillMaxSize(), list, reverseLayout = true,
-                    contentPadding = PaddingValues(start = Dimens.Side, end = Dimens.Side, top = 12.dp, bottom = 12.dp + if (t == null) LocalPageBottom.current else 0.dp),
+                    contentPadding = PaddingValues(start = Dimens.Side, end = Dimens.Side, top = 12.dp, bottom = if (t == null) 12.dp + LocalPageBottom.current else 24.dp),
                 ) {
                     ui.error?.let { item("error") { ErrorNote(it, Modifier.padding(top = 10.dp)) } }
                     items(lines.size, { lines[it].key }, { if (lines[it] is ChatLine.Day) "day" else "message" }) { i ->
@@ -305,7 +305,8 @@ private fun Bubble(l: ChatLine.Message, t: ChatThread?) {
         ) {
             who?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = c.link) }
             Text(m.body, style = MaterialTheme.typography.bodyLarge, color = ink)
-            Text(l.state ?: time, Modifier.align(Alignment.End).padding(top = 1.dp), style = MaterialTheme.typography.labelSmall, color = quiet)
+            val said = l.state ?: time
+            if (said.isNotEmpty()) Text(said, Modifier.align(Alignment.End).padding(top = 1.dp), style = MaterialTheme.typography.labelSmall, color = quiet)
         }
     }
 }
@@ -403,7 +404,7 @@ object ChatTime {
     fun short(iso: String?, now: Date = Date()): String {
         val d = parse(iso) ?: return ""
         val day = fmt("yyyyMMdd")
-        return if (day.format(d) == day.format(now)) fmt("h:mm a").format(d) else fmt("d MMM").format(d)
+        return if (day.format(d) == day.format(now)) fmt("h:mm a").format(d).lowercase(Locale.ENGLISH) else fmt("d MMM").format(d)
     }
 
     /** ISO time from the server ("2026-12-11T13:55:00+05:00"); works on Android 6 (no "XXX" pattern there). */

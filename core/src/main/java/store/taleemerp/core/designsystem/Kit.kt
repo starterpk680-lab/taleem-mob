@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
@@ -565,19 +566,24 @@ fun Avatar(name: String, size: Dp = 46.dp, modifier: Modifier = Modifier, select
     }
 }
 
-/** Section heading with an optional link on the right ("Today's classes   Timetable"). */
+/** Section heading with an optional link on the right ("Today's classes   Timetable"); with large text the link goes below when there is no room. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, link: String? = null, onLink: (() -> Unit)? = null) {
-    Row(modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
+    val end: @Composable () -> Unit = {
+        if (link != null && onLink != null) Text(
+            link,
+            style = MaterialTheme.typography.labelMedium,
+            color = LocalTaleemColors.current.link,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onLink).padding(horizontal = 6.dp, vertical = 8.dp),
+        )
+    }
+    if (LocalDensity.current.fontScale > 1.3f) FlowRow(modifier.fillMaxWidth().heightIn(min = 32.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(title, style = MaterialTheme.typography.titleLarge)
+        end()
+    } else Row(modifier.fillMaxWidth().heightIn(min = 32.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
-        if (link != null && onLink != null) {
-            Text(
-                link,
-                style = MaterialTheme.typography.labelMedium,
-                color = LocalTaleemColors.current.link,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onLink).padding(horizontal = 6.dp, vertical = 8.dp),
-            )
-        }
+        end()
     }
 }
 
@@ -651,13 +657,14 @@ fun TextInput(
             decorationBox = { inner ->
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = Dimens.Button).clip(shape).background(MaterialTheme.colorScheme.surface).border(1.5.dp, borderColor, shape).padding(start = 16.dp, end = if (trailing != null) 4.dp else 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    // A long text begins at the top of its field.
+                    verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
                 ) {
                     if (prefix != null) {
                         Text(prefix, style = InputText, color = MaterialTheme.colorScheme.onSurface)
                         Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(22.dp).background(c.divider))
                     }
-                    Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
+                    Box(Modifier.weight(1f).padding(vertical = if (singleLine) 12.dp else 16.dp)) {
                         if (value.isEmpty() && placeholder != null) Text(placeholder, style = InputText, color = c.subtle, maxLines = 1)
                         inner()
                     }

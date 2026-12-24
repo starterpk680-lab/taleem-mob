@@ -117,7 +117,7 @@ fun SkeletonList(modifier: Modifier = Modifier, rows: Int = 6, summary: Boolean 
 /** Placeholder for a form: cards of labels and input boxes. */
 @Composable
 fun SkeletonForm(modifier: Modifier = Modifier, sections: Int = 3) {
-    Column(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         repeat(sections) { sIdx ->
             Skeleton(Modifier.width(90.dp).height(11.dp))
             Column(

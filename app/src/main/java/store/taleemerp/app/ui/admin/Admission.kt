@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import java.io.File
+import kotlinx.coroutines.launch
 import store.taleemerp.app.ui.school.DateButton
 import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.data.Resource
@@ -220,7 +222,7 @@ private fun AdmissionFields(
             store.taleemerp.core.designsystem.ChipRow(cls.sections.map { it.id }, d.sectionId, { id -> cls.sections.first { it.id == id }.name }, { id -> onChange { it.copy(sectionId = id) } })
         }
         (e["section_id"] ?: e["session_id"])?.let { FieldError(it) }
-        TextInput(d.rollNo, { v -> onChange { it.copy(rollNo = v.filter(Char::isDigit).take(4)) } }, "Roll no.", placeholder = "Leave empty for the next free number", error = e["roll_no"], keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+        TextInput(d.rollNo, { v -> onChange { it.copy(rollNo = v.filter(Char::isDigit).take(4)) } }, "Roll no.", placeholder = "Empty: next free number", error = e["roll_no"], keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         DateButton("Admission date", d.admissionDate) { v -> onChange { it.copy(admissionDate = v) } }
         e["admission_date"]?.let { FieldError(it) }
     }
@@ -277,7 +279,7 @@ private fun FieldError(text: String) = Text(text, color = MaterialTheme.colorSch
 @Composable
 private fun OptionalDate(label: String, value: String, error: String?, onPick: (String) -> Unit) {
     if (value.isBlank()) {
-        SoftButton(onClick = { onPick(Formats.shiftMonth(Formats.thisMonth(), -60) + "-01") }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Add $label (optional)") }
+        SoftButton(onClick = { onPick(Formats.shiftMonth(Formats.thisMonth(), -60) + "-01") }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Add ${label.replaceFirstChar { it.lowercase() }} (optional)") }
     } else {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) { DateButton(label, value, onPick) }

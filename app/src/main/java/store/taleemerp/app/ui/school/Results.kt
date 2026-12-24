@@ -149,7 +149,7 @@ private fun ResultLine(r: ResultRow) {
     val c = LocalTaleemColors.current
     val marks = r.obtained?.let { o -> r.total?.let { t -> "${Formats.number(o)} of ${Formats.number(t)}" } }
     ListRow(
-        r.name ?: "Without a name", text = listOfNotNull(r.section?.let { "Section $it" }, r.rollNo?.let { "Roll $it" }, marks).joinToString(", "),
+        r.name ?: "Without a name", text = listOfNotNull(listOfNotNull(r.section?.let { "Section $it" }, r.rollNo?.let { "Roll $it" }).joinToString(", ").ifBlank { null }, marks).joinToString("\n"),
         picture = { Place(r.positionClass) },
     ) {
         Column(horizontalAlignment = Alignment.End) {

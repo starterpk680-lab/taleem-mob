@@ -9,9 +9,7 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -28,7 +26,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -62,6 +59,7 @@ import store.taleemerp.core.designsystem.RowsPadding
 import store.taleemerp.core.designsystem.SectionHeader
 import store.taleemerp.core.designsystem.Selector
 import store.taleemerp.core.designsystem.TCard
+import store.taleemerp.core.designsystem.TimeAndMark
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.network.NotificationItem
 import store.taleemerp.core.network.PushStatus
@@ -196,10 +194,10 @@ fun NotificationsContent(
 private fun NotificationRow(n: NotificationItem, onClick: () -> Unit) = ListRow(
     n.title, text = n.body, picture = { IconTile(iconForType(n.type), accent = accentForType(n.type)) }, onClick = onClick,
 ) {
-    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        n.createdAt?.let { at -> Text(remember(at) { Formats.time(at).orEmpty() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        if (!n.read) Box(Modifier.size(9.dp).clip(CircleShape).background(LocalTaleemColors.current.good).semantics { contentDescription = "New" })
-    }
+    TimeAndMark(
+        { n.createdAt?.let { at -> Text(remember(at) { Formats.time(at).orEmpty() }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
+        if (n.read) null else ({ Box(Modifier.size(9.dp).clip(CircleShape).background(LocalTaleemColors.current.good).semantics { contentDescription = "New" }) }),
+    )
 }
 
 /**

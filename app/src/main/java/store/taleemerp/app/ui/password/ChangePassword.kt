@@ -82,7 +82,7 @@ fun ChangePasswordScreen(vm: ChangePasswordViewModel, firstTime: Boolean, onDone
 /** [onCancel] goes back, or signs out where the school's first password must be replaced ([firstTime]). */
 @Composable
 fun ChangePasswordForm(s: PasswordState, firstTime: Boolean, onChange: (current: String?, password: String?, confirm: String?) -> Unit, onSave: () -> Unit, onCancel: (() -> Unit)?) {
-    FormPage(if (firstTime) "Your own password" else "Change password", onBack = onCancel.takeIf { !firstTime }, bar = { PrimaryButton("Save password", onSave, Modifier.weight(1f), loading = s.loading, enabled = !s.loading) }) {
+    FormPage(if (firstTime) "New password" else "Change password", onBack = onCancel.takeIf { !firstTime }, bar = { PrimaryButton("Save password", onSave, Modifier.weight(1f), loading = s.loading, enabled = !s.loading) }) {
         Text(
             if (firstTime) "For your safety, replace the password the school gave you. You will use the new one from now on."
             else "Your other phones will be signed out. This phone stays signed in.",

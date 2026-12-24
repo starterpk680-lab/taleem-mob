@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -195,10 +196,12 @@ fun ReportScreen(res: Resource<ReportPage>, onRefresh: () -> Unit, prepared: Rep
     val page = res.data
     val table = prepared ?: remember(page) { page?.let(::reportTable) }
     val sideways = rememberScrollState()
+    val room = minOf(LocalConfiguration.current.screenWidthDp, 760).dp - 52.dp // the page's and the card's edges
     TitleFrame(page?.report?.title ?: title ?: "Report", res, onRefresh, subtitle = page?.report?.description, empty = { it.result.rows.isEmpty() }, emptyContent = {
         NothingHere(TkIcons.Bars, "Nothing to show", page?.result?.note ?: "There is no data for this report yet.")
     }) { d ->
         if (table != null) {
+            if (table.widths.fold(0.dp) { sum, w -> sum + w } > room) part("hint") { Text("Move the table sideways to see every column.", Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             // Row 0 is the headings; all rows share one sideways position, so the table moves as one.
             cardRows(List(table.rows.size + 1) { it }, "row", { it }, padding = PaddingValues(horizontal = 10.dp, vertical = 8.dp), between = 0.dp, divider = { RowDivider() }) { i ->
                 Column(Modifier.horizontalScroll(sideways)) {

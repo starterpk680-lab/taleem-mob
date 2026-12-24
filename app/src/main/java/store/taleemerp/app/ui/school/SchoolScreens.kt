@@ -89,6 +89,8 @@ import store.taleemerp.core.util.Formats
 internal fun range(from: String?, to: String?): String = when {
     from == null -> ""
     to == null || to == from -> Formats.date(from)
+    from.take(7) == to.take(7) -> "${from.takeLast(2).trimStart('0')}–${Formats.date(to)}"
+    from.take(4) == to.take(4) -> "${Formats.dayMonth(from)} – ${Formats.date(to)}"
     else -> "${Formats.date(from)} – ${Formats.date(to)}"
 }
 
@@ -216,7 +218,7 @@ fun LibraryDeskScreen(res: Resource<LibraryPage>, search: String, notice: Told?,
         }
         cardRows(d.books.data, "book", { it.id }, padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { b ->
             ListRow(
-                b.title, text = listOfNotNull(b.author, b.accessionNo?.let { "No. $it" }).joinToString(", "), picture = { IconTile(TkIcons.Book, accent = Accent.Gold) },
+                b.title, text = listOfNotNull(b.author, b.accessionNo?.let { "No.\u00A0$it" }).joinToString(", "), picture = { IconTile(TkIcons.Book, accent = Accent.Gold) },
                 under = { Text("${b.available} of ${b.copies} on the shelf", style = MaterialTheme.typography.bodySmall, color = if (b.available > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant) },
                 end = if (d.can.issue && b.available > 0) ({ SmallAction("Give out", { onIssue(b) }) }) else null,
             )
@@ -235,7 +237,7 @@ fun IssueForm(ui: IssueUi, onQuery: (String) -> Unit, onPick: (Borrower) -> Unit
             PrimaryButton(ui.who?.let { "Give to ${it.name}" } ?: "Choose who takes it", onSave, Modifier.fillMaxWidth(), loading = ui.save.busy, enabled = ui.who != null && !ui.save.busy)
         }
     }) {
-        TCard(padding = RowsPadding) { ListRow(ui.book.title, text = listOfNotNull(ui.book.author, ui.book.accessionNo?.let { "No. $it" }).joinToString(", "), picture = { IconTile(TkIcons.Book, accent = Accent.Gold) }) }
+        TCard(padding = RowsPadding) { ListRow(ui.book.title, text = listOfNotNull(ui.book.author, ui.book.accessionNo?.let { "No.\u00A0$it" }).joinToString(", "), picture = { IconTile(TkIcons.Book, accent = Accent.Gold) }) }
         SearchField(ui.query, onQuery, "Student or staff name")
         val who = ui.who
         val people = if (who != null) listOf(who) else ui.found
@@ -257,7 +259,7 @@ fun CertificatesScreen(res: Resource<CertificatesPage>, onRefresh: () -> Unit) {
         NothingHere(TkIcons.Certificate, "No certificates yet", "Certificates issued on the website appear here.")
     }) { d ->
         cardRows(d.issued.data, "certificate", { it.id }, padding = RowsPadding, between = 0.dp, divider = { ListDivider() }) { c ->
-            ListRow(c.student ?: c.title.orEmpty(), text = listOfNotNull(c.title.takeIf { c.student != null }, c.serialNo?.let { "No. $it" }).joinToString(", "), picture = { IconTile(TkIcons.Certificate, accent = Accent.Gold) }) {
+            ListRow(c.student ?: c.title.orEmpty(), text = listOfNotNull(c.title.takeIf { c.student != null }, c.serialNo?.let { "No.\u00A0$it" }).joinToString(", "), picture = { IconTile(TkIcons.Certificate, accent = Accent.Gold) }) {
                 c.issuedOn?.let { Text(Formats.dayMonth(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
@@ -323,7 +325,7 @@ fun AdminExamsScreen(res: Resource<AdminExamsPage>, onRefresh: () -> Unit, onOpe
                         Text(examLine(e), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
-                DotFigures(listOf(Triple(PillTone.Info, "${e.papers}", "Papers"), Triple(PillTone.Good, "${e.marksEntered}", "Marks entered"), Triple(PillTone.Warn, "${e.results}", "Results")))
+                DotFigures(listOf(Triple(PillTone.Info, "${e.papers}", "Papers"), Triple(PillTone.Good, "${e.marksEntered}", "Marks"), Triple(PillTone.Warn, "${e.results}", "Results")))
                 onOpen?.let { SoftButton(onClick = { it(e.id) }, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Touch)) { Text(if (e.results > 0) "Check and publish" else "Work out results") } }
             }
         }

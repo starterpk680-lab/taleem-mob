@@ -1,6 +1,7 @@
 package store.taleemerp.app.ui.admin
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -92,10 +93,8 @@ private fun StaffLine(s: StaffRow, open: Boolean, onOpen: () -> Unit) = Column {
         onClick = if (reach || s.employeeNo != null) onOpen else null,
     ) { s.today?.let { Pill(it.replace('_', ' ').replaceFirstChar { c -> c.uppercase() }, when (it) { "absent" -> PillTone.Bad; "present" -> PillTone.Good; "leave" -> PillTone.Info; else -> PillTone.Warn }) } }
     OpenedPart(open) {
-        Column(Modifier.padding(start = 74.dp, end = 16.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOfNotNull(s.phone?.takeIf { reach }, s.employeeNo?.let { "Employee no. $it" }).forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
-            ContactButtons(s.phone)
-        }
+        Text(listOfNotNull(s.phone?.takeIf { reach }, s.employeeNo?.let { "Employee no.\u00A0$it" }).joinToString("\n"), Modifier.padding(start = 74.dp, end = 16.dp, bottom = 10.dp), style = MaterialTheme.typography.bodyMedium)
+        if (reach) Box(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp)) { ContactButtons(s.phone) }
     }
 }
 

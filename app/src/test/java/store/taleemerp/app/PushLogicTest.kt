@@ -61,8 +61,8 @@ class PushLogicTest {
     @Test fun chat_push_opens_messages_and_times_read_on_old_phones() {
         assertEquals("messages", store.taleemerp.app.push.OpenRequest.screenFor("chat"))
         val d = store.taleemerp.app.ui.chat.ChatTime.parse("2026-12-11T13:55:00+05:00")!!
-        assertEquals("1:55 PM", store.taleemerp.app.ui.chat.ChatTime.short("2026-12-11T13:55:00+05:00", d))
-        assertEquals("1:55 PM", store.taleemerp.app.ui.chat.ChatTime.short("2026-12-11T08:55:00.000000Z", d))
+        assertEquals("1:55 pm", store.taleemerp.app.ui.chat.ChatTime.short("2026-12-11T13:55:00+05:00", d))
+        assertEquals("1:55 pm", store.taleemerp.app.ui.chat.ChatTime.short("2026-12-11T08:55:00.000000Z", d))
         assertEquals("8 Dec", store.taleemerp.app.ui.chat.ChatTime.short("2026-12-08T10:00:00+05:00", d))
     }
 }
