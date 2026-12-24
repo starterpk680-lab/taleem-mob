@@ -6,30 +6,24 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,21 +37,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import store.taleemerp.app.ui.motion.AppSheet
-import store.taleemerp.app.ui.motion.afterArriving
-import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.EmptyState
-import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.InitialsAvatar
 import store.taleemerp.core.designsystem.ListRow
-import store.taleemerp.core.designsystem.LocalEntrance
-import store.taleemerp.core.designsystem.LocalPageBottom
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.Motion
 import store.taleemerp.core.designsystem.Pill
 import store.taleemerp.core.designsystem.PillTone
-import store.taleemerp.core.designsystem.RisingColumn
 import store.taleemerp.core.designsystem.RoundPhoto
-import store.taleemerp.core.designsystem.Skeleton
 import store.taleemerp.core.designsystem.TCard
 import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.Tk
@@ -67,42 +54,7 @@ import store.taleemerp.core.network.Attachment
 import store.taleemerp.core.network.Child
 import store.taleemerp.core.util.Formats
 
-/**
- * Frame of every parent screen: pull to refresh, skeleton on the very first
- * load, the saved copy otherwise, and a quiet note when showing saved data
- * because the phone is offline.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun <T> ScreenFrame(
-    resource: Resource<T>,
-    onRefresh: () -> Unit,
-    header: (@Composable ColumnScope.() -> Unit)? = null,
-    empty: (T) -> Boolean = { false },
-    emptyContent: @Composable () -> Unit = {},
-    content: @Composable ColumnScope.(T) -> Unit,
-) {
-    val data = afterArriving(resource.data)
-    PullToRefreshBox(isRefreshing = resource.loading && resource.data != null, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
-            Column(Modifier.widthIn(max = 760.dp).fillMaxWidth().padding(16.dp).padding(bottom = LocalPageBottom.current), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                header?.invoke(this)
-                val error = resource.error
-                when {
-                    data == null && error != null -> ErrorNote(error)
-                    data == null -> repeat(4) { Skeleton(Modifier.fillMaxWidth().height(if (it == 0) 120.dp else 76.dp)) }
-                    else -> {
-                        if (error != null) SavedNote(resource.savedAt)
-                        if (empty(data)) emptyContent()
-                        else if (LocalEntrance.current?.plays == true) RisingColumn(14.dp) { content(data) }
-                        else content(data)
-                    }
-                }
-            }
-        }
-    }
-}
-
+/** What is on the screen was kept on the phone; when it is from. */
 @Composable
 fun SavedNote(savedAt: Long?) {
     Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.small) {
@@ -209,22 +161,6 @@ fun Chip(text: String, tone: Tone) = Pill(
 )
 
 enum class Tone { Good, Warn, Bad, Info, Muted }
-
-fun attendanceTone(status: String?): Tone = when (status) {
-    "present" -> Tone.Good
-    "late" -> Tone.Warn
-    "leave" -> Tone.Info
-    "absent" -> Tone.Bad
-    else -> Tone.Muted
-}
-
-fun attendanceColor(status: String?): Color? = when (status) {
-    "present" -> Tk.Good
-    "late" -> Tk.MarkGold
-    "leave" -> Tk.BlueText
-    "absent" -> Tk.MarkRed
-    else -> null
-}
 
 @Composable
 fun Attachments(items: List<Attachment>, onOpen: (Attachment) -> Unit) {

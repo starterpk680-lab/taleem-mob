@@ -76,7 +76,7 @@ All timings are in `Motion.kt`; a screen never has its own (`MotionRulesTest` re
 | A button is pressed | `Button`, `pressable` | Scale 0.97. |
 | A row or tappable card is pressed | `clickable`, `TCard(onClick)` | Only the background changes (`PressTint`). A card that is one big button: `TCard(button = true)`. |
 | A sheet | `AppSheet(item, onClose)` | Rises with `Motion.sheet`; the page behind goes to 0.92 with round corners and follows the finger. `locked` while something is being sent. |
-| First opening | `FirstOpening`, `part`, `parts`, `cardRows`, `ScreenFrame` | Up to 8 parts rise 16 dp, 30 ms apart. Once per screen, never while scrolling or on going back. A part that is there before the content is: `rises = false`. |
+| First opening | `FirstOpening`, `part`, `parts`, `cardRows` | Up to 8 parts rise 16 dp, 30 ms apart. Once per screen, never while scrolling or on going back. A part that is there before the content is: `rises = false`. |
 | A money total | `MoneyTotal` | Counts up in 0.7 s on the first opening. A refresh shows the new amount at once. |
 | A payment is received | `PaidPage` | The page turns green from the end of the slide control, the tick is drawn, one ring. The buttons work at once. |
 | A card shows more | `OpenedPart` | Is there at once and fades in; the height does not move. |
