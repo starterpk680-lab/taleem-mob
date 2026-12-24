@@ -20,8 +20,10 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -44,6 +46,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import store.taleemerp.app.navigation.NavItem
 import store.taleemerp.app.navigation.QuickAction
 import store.taleemerp.app.ui.admin.CollectFeeScreen
@@ -182,6 +185,10 @@ class MotionTest {
     private fun shell() = show {
         ShellFrame(items, selected, { selected = it }, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan") { key, _ -> Text("Page $key") }
     }
+
+    /** Back while a sheet is open goes to the sheet's own window. */
+    @Suppress("DEPRECATION")
+    private fun pressInSheet() { change { ShadowDialog.getLatestDialog().onBackPressed() }; finish() }
 
     private fun press() { change { back.onBackPressed() }; finish() }
 
@@ -394,11 +401,16 @@ class MotionTest {
 
         change { item = "Again" }; finish()
         change { locked = true }
-        press()
+        pressInSheet()
         assertEquals("nothing closes it while something is sent", 1, shown("Again"))
         change { locked = false }
-        press()
+        pressInSheet()
         assertEquals(0, shown("Again"))
+
+        change { item = "Beside" }; finish()
+        compose.onNode(isDialog()).performTouchInput { click(Offset(40f, 40f)) }
+        finish()
+        assertEquals("a tap beside it closes it", 0, shown("Beside"))
 
         // Pulled down far enough it closes; a little way, and it comes up again.
         change { item = "Pulled" }; finish()

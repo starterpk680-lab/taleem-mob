@@ -109,18 +109,21 @@ class SmoothnessBenchmark(private val state: String) {
     }
 
     /**
-     * How long the app's main thread works for each picture (building, measuring and recording it),
-     * without the painting itself. It has to stay well under the time between two pictures.
+     * How long the app's main thread really runs for each picture (building, measuring and recording
+     * it), without waiting for the painting. It has to stay well under the time between two pictures.
      */
     private class OwnWork : TraceMetric() {
         override fun getMeasurements(captureInfo: CaptureInfo, traceSession: TraceProcessor.Session): List<Measurement> {
             val rows = traceSession.query(
                 """
-                select slice.dur as dur from slice
+                select sum(min(run.ts + run.dur, slice.ts + slice.dur) - max(run.ts, slice.ts)) as dur from slice
                 join thread_track on slice.track_id = thread_track.id
                 join thread using (utid) join process using (upid)
+                join thread_state as run on run.utid = thread.utid and run.state = 'Running'
+                  and run.ts < slice.ts + slice.dur and run.ts + run.dur > slice.ts
                 where process.name = '${captureInfo.targetPackageName}' and thread.tid = process.pid
                   and slice.name like 'Choreographer#doFrame%' and slice.dur > 0
+                group by slice.id
                 """.trimIndent(),
             )
             val all = rows.map { it.long("dur") / 1e6 }.toList()
