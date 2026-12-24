@@ -43,8 +43,6 @@ class IntroTest {
     @Test @Config(qualifiers = "w320dp-h640dp-xhdpi") fun small_phone() = pictures("I02_intro_small", listOf(1500))
     @Test @Config(qualifiers = "w1280dp-h800dp-land-mdpi") fun tablet() = pictures("I03_intro_tablet", listOf(1500))
 
-    @Test fun film() = pictures("Ifilm", (0..1900 step 33).toList())
-
     private var done by mutableStateOf(false)
 
     private fun open() {

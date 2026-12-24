@@ -170,8 +170,11 @@ private class Scene(measurer: TextMeasurer, private val density: Density, privat
             val y = height / 2 + r.side * r.y * (0.45f + 0.55f * p) - r.text.size.height / 2
             val way = if ((r.place + (if (r.side > 0) 1 else 0)) % 2 == 0) 1 else -1
             // Two echoes a moment behind: long while the row is quick, gone when it is calm.
+            val now = slid(clock)
             for (echo in 2 downTo 0) {
-                val x = -travel * 1.2f + way * slid(clock - echo * trail) - r.place * size.width * 0.13f
+                val there = slid(clock - echo * trail)
+                if (echo > 0 && now - there < line.width) continue // too close to be seen
+                val x = -travel * 1.2f + way * there - r.place * size.width * 0.13f
                 drawText(r.text, if (green) Tk.HeroGreen else Color.White, Offset(x, y), alpha = strength * (if (echo == 0) 1f else 0.34f / echo), drawStyle = line)
             }
         }
