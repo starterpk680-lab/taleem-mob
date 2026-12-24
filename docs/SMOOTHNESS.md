@@ -60,7 +60,7 @@ Always the shrunk build. A debug build is slower and looks jerky. The goals on a
 | Changing tabs | 0.5 ms | 11.2 ms | 31 ms | 97.6% |
 | Opening a student | 0.7 ms | 12.0 ms | 23 ms | 97.9% |
 
-This is after Android has used the Baseline Profile. Directly after installing, before that, 95% of the pictures of the scrolling list stay under 17.1 ms. Compare new results with these, from the same workflow. **A result from a real phone is still missing.**
+This is after Android has used the Baseline Profile. Directly after installing, before that, 95% of the pictures of the scrolling list stay under 17.1 ms. A second run the same day, on a faster server, gave 6.1, 6.9 and 8.6 ms in the second column, so small differences between two runs mean nothing. **A result from a real phone is still missing.**
 
 ## Tests
 
