@@ -129,7 +129,7 @@ class WayBackTest {
         "inventory" to { InventoryScreen(offline()) {} },
         "leave" to { LeaveScreen(offline(), null, {}, {}, { _, _, _ -> }, {}) },
         "library" to { LibraryDeskScreen(offline(), "", null, {}, {}, {}, {}) },
-        "reports" to { ReportsScreen(offline(), {}) {} },
+        "reports" to { ReportsScreen(offline(), {}, {}) },
         "marks" to { TeacherMarksScreen(offline(), null, {}) { _, _ -> } },
         "registers" to { RegisterPicker(offline(), {}) {} },
         "the only register" to { RegisterScreen(offline(), emptyMap(), "", SaveState(), null, false, {}, {}, { _, _ -> }, {}, {}, {}) },

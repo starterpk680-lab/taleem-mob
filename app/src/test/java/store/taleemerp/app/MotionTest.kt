@@ -1,7 +1,6 @@
 package store.taleemerp.app
 
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import store.taleemerp.core.designsystem.LargeTitle
 import store.taleemerp.app.navigation.QuickAction
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedDispatcher
@@ -220,7 +219,7 @@ class MotionTest {
     @Test
     fun the_plus_opens_things_to_do_and_all_tools() {
         show {
-            ShellFrame(items.map { it.copy(group = "School") }, selected, { selected = it }, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", actions = listOf(QuickAction("receipts", "See receipts"))) { key, _ -> LargeTitle("Page $key") }
+            ShellFrame(items.map { it.copy(group = "School") }, selected, { selected = it }, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", actions = listOf(QuickAction("receipts", "See receipts"))) { key, _ -> Text("Page $key") }
         }
         assertEquals(0, shown("More"))
         assertEquals("a tab has no way back", 0, compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().size)

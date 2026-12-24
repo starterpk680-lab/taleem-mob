@@ -239,10 +239,10 @@ class RemainingScreensTest {
     }
     @Test @Config(qualifiers = "w320dp-h900dp-xhdpi") fun chatsLargeText() = shot("R24_chats_text_200", text = 2f) { ChatListScreen(ChatListUi(listOf(sana, sana.copy(id = 2, with = "Imran Qureshi", unread = 0)), loading = false, canStart = true, schoolCanRead = true), "parent", {}, {}, {}, {}, {}) }
     @Test fun newChatFamily() = shot("R25_new_chat_family") {
-        NewChat(NewChatUi(listOf(ChatContact(ChatContactStudent(11, "Ahmed Raza", "Class 5 A"), listOf(ChatContactPerson(5, "Sana Malik", "class teacher"), ChatContactPerson(6, "Imran Qureshi", "teacher"))), ChatContact(ChatContactStudent(12, "Sara Raza", "Class 2 B"), listOf(ChatContactPerson(7, "Nadia Aslam", "class teacher"))))), "parent", {}, { _, _ -> })
+        NewChat(NewChatUi(contacts = listOf(ChatContact(ChatContactStudent(11, "Ahmed Raza", "Class 5 A"), listOf(ChatContactPerson(5, "Sana Malik", "class teacher"), ChatContactPerson(6, "Imran Qureshi", "teacher"))), ChatContact(ChatContactStudent(12, "Sara Raza", "Class 2 B"), listOf(ChatContactPerson(7, "Nadia Aslam", "class teacher"))))), "parent", {}, { _, _ -> })
     }
     @Test fun newChatTeacher() = shot("R26_new_chat_teacher_dark", dark = true) {
-        NewChat(NewChatUi((1..5).map { ChatContact(ChatContactStudent(it.toLong(), name(it), "Class 5 A"), if (it == 4) emptyList() else listOf(ChatContactPerson(it * 10L, "Father of ${name(it).substringBefore(' ')}", "father"))) }), "teacher", {}, { _, _ -> })
+        NewChat(NewChatUi(contacts = (1..5).map { ChatContact(ChatContactStudent(it.toLong(), name(it), "Class 5 A"), if (it == 4) emptyList() else listOf(ChatContactPerson(it * 10L, "Father of ${name(it).substringBefore(' ')}", "father"))) }), "teacher", {}, { _, _ -> })
     }
 
     /* ------------------------------------------------------------ School */
