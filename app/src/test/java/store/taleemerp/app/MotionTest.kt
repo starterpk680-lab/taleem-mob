@@ -1,7 +1,5 @@
 package store.taleemerp.app
 
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import store.taleemerp.app.navigation.QuickAction
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -20,16 +18,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -43,7 +46,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
 import store.taleemerp.app.navigation.NavItem
+import store.taleemerp.app.navigation.QuickAction
 import store.taleemerp.app.ui.admin.CollectFeeScreen
 import store.taleemerp.app.ui.admin.CollectState
 import store.taleemerp.app.ui.admin.FeeActions
@@ -52,6 +57,7 @@ import store.taleemerp.app.ui.home.ShellFrame
 import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.app.ui.motion.FirstOpening
 import store.taleemerp.app.ui.motion.LocalOpenedScreens
+import store.taleemerp.app.ui.motion.LocalPlainSheets
 import store.taleemerp.app.ui.motion.OpenOver
 import store.taleemerp.app.ui.motion.OpenedScreens
 import store.taleemerp.app.ui.motion.PageBehindSheets
@@ -179,6 +185,10 @@ class MotionTest {
     private fun shell() = show {
         ShellFrame(items, selected, { selected = it }, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan") { key, _ -> Text("Page $key") }
     }
+
+    /** Back while a sheet is open goes to the sheet's own window. */
+    @Suppress("DEPRECATION")
+    private fun pressInSheet() { change { ShadowDialog.getLatestDialog().onBackPressed() }; finish() }
 
     private fun press() { change { back.onBackPressed() }; finish() }
 
@@ -329,10 +339,12 @@ class MotionTest {
     private var item by mutableStateOf<String?>(null)
     private var locked by mutableStateOf(false)
 
-    private fun sheet() = show {
+    private fun sheet(plain: Boolean = false) = show {
         PageBehindSheets {
             Column { Text("The page behind"); FeesBoardScreen(Resource(board), "Al-Noor Public School", {}) }
-            AppSheet(item, onClose = { item = null }, locked = locked) { Box(Modifier.height(300.dp)) { Text(it) } }
+            CompositionLocalProvider(LocalPlainSheets provides plain) {
+                AppSheet(item, onClose = { item = null }, locked = locked) { Box(Modifier.height(300.dp)) { Text(it) } }
+            }
         }
     }
 
@@ -368,6 +380,47 @@ class MotionTest {
             change { item = null }; finish()
             assertEquals(0, shown("Round $n"))
         }
+    }
+
+    /** What phones before Android 8 get, where the library's sheet stops the app. */
+    @OptIn(ExperimentalRoborazziApi::class)
+    @Test
+    fun the_plain_sheet_rises_and_closes_like_the_other() {
+        sheet(plain = true)
+        change { item = "In the sheet" }
+        step(3)
+        val low = top("In the sheet")
+        finish()
+        assertTrue("it rose from $low to ${top("In the sheet")}", low - top("In the sheet") > 40.dp)
+        captureScreenRoboImage("screenshots/M06_plain_sheet.png")
+        change { item = null }
+        step(3)
+        assertEquals("it goes down with its text still on it", 1, shown("In the sheet"))
+        finish()
+        assertEquals(0, shown("In the sheet"))
+
+        change { item = "Again" }; finish()
+        change { locked = true }
+        pressInSheet()
+        assertEquals("nothing closes it while something is sent", 1, shown("Again"))
+        change { locked = false }
+        pressInSheet()
+        assertEquals(0, shown("Again"))
+
+        change { item = "Beside" }; finish()
+        compose.onNode(isDialog()).performTouchInput { click(Offset(40f, 40f)) }
+        finish()
+        assertEquals("a tap beside it closes it", 0, shown("Beside"))
+
+        // Pulled down far enough it closes; a little way, and it comes up again.
+        change { item = "Pulled" }; finish()
+        val high = top("Pulled")
+        compose.onNodeWithText("Pulled").performTouchInput { down(center); repeat(8) { moveBy(Offset(0f, 12f)); advanceEventTime(100) }; up() }
+        finish()
+        assertTrue("it came back to $high: ${top("Pulled")}", near(top("Pulled"), high))
+        compose.onNodeWithText("Pulled").performTouchInput { down(center); repeat(10) { moveBy(Offset(0f, 60f)); advanceEventTime(100) }; up() }
+        finish()
+        assertEquals(0, shown("Pulled"))
     }
 
     /* ------------------------------------------------------------ Payment */

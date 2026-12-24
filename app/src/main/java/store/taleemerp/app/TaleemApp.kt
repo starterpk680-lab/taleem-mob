@@ -129,6 +129,9 @@ class AppContainer(app: Application) {
 
     /** Updates itself from the TaleemERP website (not on Play Store). */
     // Test builds (".debug") are a separate app and never update themselves to the release.
+    /** The check behind the version number in the profile. */
+    val smoothness = store.taleemerp.app.smooth.SmoothnessMeter()
+
     val updater: store.taleemerp.core.update.AppUpdater? =
         if (BuildConfig.DEBUG) null else store.taleemerp.core.update.AppUpdater(app, BuildConfig.API_BASE_URL, "main", BuildConfig.VERSION_CODE, "${app.packageName}.files", address = server)
 

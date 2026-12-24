@@ -11,21 +11,26 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -50,6 +55,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -60,17 +66,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
-import store.taleemerp.core.designsystem.BarButton
-import store.taleemerp.core.designsystem.heroGradient
-import store.taleemerp.core.designsystem.SheetShape
-import store.taleemerp.core.designsystem.WhiteStatusIcons
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -80,6 +77,7 @@ import kotlinx.coroutines.launch
 import store.taleemerp.app.ui.motion.AppSheet
 import store.taleemerp.core.data.SessionRepository
 import store.taleemerp.core.data.SignInOutcome
+import store.taleemerp.core.designsystem.BarButton
 import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.Dimens
@@ -88,9 +86,12 @@ import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.Motion
 import store.taleemerp.core.designsystem.SchoolLogo
 import store.taleemerp.core.designsystem.Selector
+import store.taleemerp.core.designsystem.SheetShape
 import store.taleemerp.core.designsystem.TextInput
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
+import store.taleemerp.core.designsystem.WhiteStatusIcons
+import store.taleemerp.core.designsystem.heroGradient
 import store.taleemerp.core.designsystem.titleScaled
 import store.taleemerp.core.network.ApiError
 import store.taleemerp.core.network.School
@@ -279,7 +280,7 @@ fun LoginContent(
                             Icon(TkIcons.Arrow, null, Modifier.size(18.dp))
                         }
                     }
-                    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+                    FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) {
                         Text("New school? ", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(
                             "Register your institution",

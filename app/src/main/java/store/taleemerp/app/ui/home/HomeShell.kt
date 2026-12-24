@@ -22,6 +22,9 @@ import kotlinx.coroutines.launch
 import store.taleemerp.app.navigation.NavItem
 import store.taleemerp.app.navigation.RoleNav
 import store.taleemerp.app.push.OpenRequest
+import store.taleemerp.app.smooth.SmoothnessMeter
+import store.taleemerp.app.smooth.SmoothnessSheet
+import store.taleemerp.app.smooth.SmoothnessStrip
 import store.taleemerp.app.ui.motion.LocalOpenedScreens
 import store.taleemerp.app.ui.motion.OpenOver
 import store.taleemerp.app.ui.motion.rememberOpenedScreens
@@ -29,6 +32,7 @@ import store.taleemerp.app.ui.notifications.NotificationsScreen
 import store.taleemerp.app.ui.notifications.NotificationsViewModel
 import store.taleemerp.app.ui.notifications.PushPrompt
 import store.taleemerp.app.ui.parent.part
+import store.taleemerp.app.ui.parent.shareText
 import store.taleemerp.app.ui.profile.ProfileScreen
 import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.LargeTitlePage
@@ -196,7 +200,10 @@ fun HomeShell(
     )
 
     // Self-update (the app is downloaded from the TaleemERP website, not Play Store).
-    val updater = (context.applicationContext as? store.taleemerp.app.TaleemApp)?.container?.updater
+    val app = (context.applicationContext as? store.taleemerp.app.TaleemApp)?.container
+    val updater = app?.updater
+    val smoothness by (app?.smoothness?.state ?: MutableStateFlow<SmoothnessMeter.State>(SmoothnessMeter.State.Off)).collectAsStateWithLifecycle()
+    SmoothnessSheet(smoothness as? SmoothnessMeter.State.Done, onSend = { shareText(context, it) }, onClose = { app?.smoothness?.close() })
     val upd by (updater?.state ?: MutableStateFlow(store.taleemerp.core.update.UpdateState.Idle)).collectAsStateWithLifecycle()
     LaunchedEffect(updater) { updater?.check() }
     // Also look again whenever the app comes back to the front (at most once an hour).
@@ -214,8 +221,9 @@ fun HomeShell(
         userName = me?.user?.name,
         userRole = me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) },
         actions = actions,
-        topShown = waiting.isNotEmpty() || upd.showsCard,
+        topShown = waiting.isNotEmpty() || upd.showsCard || smoothness == SmoothnessMeter.State.On,
         top = {
+            SmoothnessStrip(smoothness) { app?.smoothness?.finish() }
             store.taleemerp.app.outbox.OutboxStrip(waiting, online) { outboxOpen = true }
             if (updater != null) {
                 store.taleemerp.core.update.UpdateCard(

@@ -28,6 +28,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -44,6 +45,7 @@ import store.taleemerp.app.ui.parent.part
 import store.taleemerp.app.ui.parent.showMore
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Avatar
+import store.taleemerp.core.designsystem.BothEnds
 import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.Dimens
@@ -63,6 +65,7 @@ import store.taleemerp.core.designsystem.TextButton
 import store.taleemerp.core.designsystem.TextInput
 import store.taleemerp.core.designsystem.TkIcons
 import store.taleemerp.core.designsystem.titleScaled
+import store.taleemerp.core.designsystem.wholeWords
 import store.taleemerp.core.network.PaymentRow
 import store.taleemerp.core.network.WebPage
 import store.taleemerp.core.util.Formats
@@ -199,13 +202,19 @@ private fun Labelled(icon: ImageVector, text: String) = Row(verticalAlignment = 
     Text(text)
 }
 
-/** "Paid by   Cash". A long value goes on more lines, at its own side. */
+/** "Paid by   Cash". A long value goes on more lines, at its own side; with large text it stands below the name. */
 @Composable
-internal fun Fact(name: String, value: String) = Row(Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) { }, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-    Text(name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+internal fun Fact(name: String, value: String) {
+    val line = Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) { }
+    val label = @Composable { Text(name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     val style = MaterialTheme.typography.titleSmall
-    if (value.startsWith("Rs")) Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { MoneyText(value, style = style) }
-    else Text(value, Modifier.weight(1f), style = style, textAlign = TextAlign.End)
+    val money = value.startsWith("Rs")
+    if (LocalDensity.current.fontScale > 1.4f) BothEnds(line, label) { if (money) MoneyText(value, style = style) else Text(value, Modifier.wholeWords(), style = style) }
+    else Row(line, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        label()
+        if (money) Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { MoneyText(value, style = style) }
+        else Text(value, Modifier.weight(1f), style = style, textAlign = TextAlign.End)
+    }
 }
 
 @Composable

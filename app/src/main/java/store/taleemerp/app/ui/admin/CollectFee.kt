@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
@@ -236,16 +237,20 @@ private fun WhatItPays(s: CollectState, p: CollectPage, c: FeeActions) {
             TCard(padding = PaddingValues(14.dp), spacing = 12.dp) {
                 child.invoices.forEachIndexed { i, inv ->
                     if (i > 0) RowDivider()
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            Text(inv.title ?: inv.invoiceNo ?: "Invoice", style = MaterialTheme.typography.titleMedium)
+                    val what: @Composable (Modifier) -> Unit = { m ->
+                        Column(m) {
+                            Text(inv.title ?: inv.invoiceNo ?: "Invoice", Modifier.wholeWords(), style = MaterialTheme.typography.titleMedium)
                             Text(
                                 Formats.money(inv.balance) + " due" + (inv.dueDate?.let { ", " + (if (inv.overdue) "since " else "by ") + Formats.dateShort(it) } ?: ""),
                                 Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall, color = if (inv.overdue) col.danger else col.subtle,
                             )
                         }
-                        TextInput(s.lines[inv.id]?.amount.orEmpty(), { v -> c.line(inv.id, amount = v) }, "", Modifier.weight(0.9f), prefix = "Rs", error = s.errors["lines.${inv.id}"], keyboardOptions = number)
                     }
+                    val amount: @Composable (Modifier) -> Unit = { m ->
+                        TextInput(s.lines[inv.id]?.amount.orEmpty(), { v -> c.line(inv.id, amount = v) }, "", m, prefix = "Rs", error = s.errors["lines.${inv.id}"], keyboardOptions = number)
+                    }
+                    if (LocalDensity.current.fontScale > 1.4f) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { what(Modifier); amount(Modifier.fillMaxWidth()) }
+                    else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) { what(Modifier.weight(1f)); amount(Modifier.weight(0.9f)) }
                     if (s.showDiscount) TextInput(s.lines[inv.id]?.discount.orEmpty(), { v -> c.line(inv.id, discount = v) }, "Discount on this invoice", prefix = "Rs", keyboardOptions = number)
                 }
             }

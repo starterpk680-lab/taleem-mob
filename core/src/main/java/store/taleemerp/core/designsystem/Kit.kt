@@ -271,6 +271,15 @@ fun GoldProgress(fraction: Float, modifier: Modifier = Modifier) {
     )
 }
 
+/** Something on the left and something on the right; under each other where both do not fit, so no word is broken. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun BothEnds(modifier: Modifier = Modifier, start: @Composable () -> Unit, end: @Composable () -> Unit) =
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.padding(end = 12.dp)) { start() }
+        end()
+    }
+
 /**
  * For a label in a narrow box. It wraps between words as usual, but when one word is wider than the
  * box the text is drawn a little smaller instead of breaking that word in two ("Attendanc-e").

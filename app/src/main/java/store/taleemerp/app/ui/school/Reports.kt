@@ -43,6 +43,7 @@ import store.taleemerp.app.ui.parent.TitleFrame
 import store.taleemerp.app.ui.parent.cardRows
 import store.taleemerp.app.ui.parent.part
 import store.taleemerp.core.data.Resource
+import store.taleemerp.core.designsystem.BothEnds
 import store.taleemerp.core.designsystem.IconTile
 import store.taleemerp.core.designsystem.ListDivider
 import store.taleemerp.core.designsystem.ListRow
@@ -154,10 +155,7 @@ private fun Averages(a: ClassAverages) = TCard(spacing = 14.dp) {
     a.exam?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     a.classes.forEach { (name, percent) ->
         Column(Modifier.semantics(mergeDescendants = true) { }, verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                Text(Formats.percent(percent), style = MaterialTheme.typography.bodyMedium)
-            }
+            BothEnds(start = { Text(name, style = MaterialTheme.typography.titleMedium) }, end = { Text(Formats.percent(percent), style = MaterialTheme.typography.bodyMedium) })
             Meter((percent / 100).toFloat())
         }
     }

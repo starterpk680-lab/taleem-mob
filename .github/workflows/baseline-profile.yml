@@ -37,7 +37,7 @@ jobs:
 
       - name: Run the app and record the profile
         run: >
-          ./gradlew --no-daemon :baselineprofile:phone34BenchmarkAndroidTest
+          ./gradlew --no-daemon :baselineprofile:phone34BenchmarkAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=store.taleemerp.baselineprofile.BaselineProfileGenerator
           -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.enabledRules=BaselineProfile
           -Pandroid.testoptions.manageddevices.emulator.gpu=swiftshader_indirect
 

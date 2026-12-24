@@ -1,26 +1,28 @@
 package store.taleemerp.core.designsystem
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 
@@ -42,8 +44,11 @@ fun Button(
     contentPadding: PaddingValues = ButtonDefaults.ContentPadding,
     content: @Composable RowScope.() -> Unit,
 ) = Pressed { press ->
-    androidx.compose.material3.Button(onClick, modifier.pressable(press, enabled), enabled, ButtonShape, colors, elevation = null, contentPadding = contentPadding, interactionSource = press, content = content)
+    androidx.compose.material3.Button(onClick, modifier.pressable(press, enabled), enabled, ButtonShape, colors, elevation = null, contentPadding = contentPadding, interactionSource = press, content = { ProvideTextStyle(Centred) { content() } })
 }
+
+/** A name of two lines stands in the middle of its button. */
+private val Centred = TextStyle(textAlign = TextAlign.Center)
 
 /** Light green button: any other action. */
 @Composable
@@ -59,7 +64,7 @@ fun SoftButton(
         androidx.compose.material3.Button(
             onClick, modifier.pressable(press, enabled), enabled, ButtonShape,
             ButtonDefaults.buttonColors(containerColor = c.soft, contentColor = c.link, disabledContainerColor = c.tile, disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-            elevation = null, contentPadding = contentPadding, interactionSource = press, content = content,
+            elevation = null, contentPadding = contentPadding, interactionSource = press, content = { ProvideTextStyle(Centred) { content() } },
         )
     }
 }

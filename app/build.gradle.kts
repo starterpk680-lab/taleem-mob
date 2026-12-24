@@ -55,12 +55,14 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
-        // Only for making the Baseline Profile (see :baselineprofile). Like the release, but not
-        // shrunk (the profile needs the real names) and pointed at a made-up school on the emulator.
+        // Only for :baselineprofile. Like the release, but pointed at a made-up school on the phone
+        // itself. The Baseline Profile needs the real names, so it is shrunk only with -Pshrunk: then
+        // it is the app people get, for measuring and for trying it on other phones.
         create("benchmark") {
             initWith(getByName("release"))
-            isMinifyEnabled = false
-            isShrinkResources = false
+            val shrunk = providers.gradleProperty("shrunk").isPresent
+            isMinifyEnabled = shrunk
+            isShrinkResources = shrunk
             isProfileable = true
             signingConfig = signingConfigs.getByName("debug")
             matchingFallbacks += "release"

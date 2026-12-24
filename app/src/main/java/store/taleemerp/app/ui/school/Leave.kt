@@ -35,6 +35,7 @@ import store.taleemerp.app.ui.teacher.NoticeStrip
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Accent
 import store.taleemerp.core.designsystem.Avatar
+import store.taleemerp.core.designsystem.BothEnds
 import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.EvenRow
@@ -128,10 +129,10 @@ private fun Balance(list: List<LeaveBalance>) = TCard(spacing = 14.dp) {
     Text("Left this year", style = MaterialTheme.typography.titleMedium)
     list.forEach { b ->
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(b.type, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                Text(if (b.allowed > 0) "${Formats.number(b.remaining)} of ${Formats.number(b.allowed)} days" else "${days(b.used)} used", style = MaterialTheme.typography.labelLarge)
-            }
+            BothEnds(
+                start = { Text(b.type, style = MaterialTheme.typography.bodyMedium) },
+                end = { Text(if (b.allowed > 0) "${Formats.number(b.remaining)} of ${Formats.number(b.allowed)} days" else "${days(b.used)} used", style = MaterialTheme.typography.labelLarge) },
+            )
             if (b.allowed > 0) Meter((b.remaining / b.allowed).toFloat().coerceIn(0f, 1f), color = if (b.remaining <= 0) LocalTaleemColors.current.danger else LocalTaleemColors.current.good)
         }
     }

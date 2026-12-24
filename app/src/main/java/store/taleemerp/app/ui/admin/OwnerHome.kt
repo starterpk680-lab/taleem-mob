@@ -2,7 +2,6 @@ package store.taleemerp.app.ui.admin
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -30,6 +29,7 @@ import store.taleemerp.app.ui.parent.InfoCard
 import store.taleemerp.app.ui.parent.part
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Accent
+import store.taleemerp.core.designsystem.BothEnds
 import store.taleemerp.core.designsystem.CountCard
 import store.taleemerp.core.designsystem.DotFigures
 import store.taleemerp.core.designsystem.GoldProgress
@@ -122,10 +122,10 @@ private fun QuickRow(d: AdminDashboard, onOpen: (String) -> Unit, openTools: (()
 
 @Composable
 private fun FeesCard(f: FeesSummary, date: String, onClick: (() -> Unit)?) = TCard(onClick = onClick, spacing = 4.dp) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Received in " + Formats.month(date.take(7)).substringBefore(' '), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (f.overdueStudents > 0) Pill("${f.overdueStudents} overdue", PillTone.Bad)
-    }
+    BothEnds(
+        start = { Text("Received in " + Formats.month(date.take(7)).substringBefore(' '), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        end = { if (f.overdueStudents > 0) Pill("${f.overdueStudents} overdue", PillTone.Bad) },
+    )
     MoneyTotal(f.month, style = MaterialTheme.typography.headlineMedium)
     Text(if (f.outstanding > 0) "${Formats.money(f.outstanding)} still to come" else "Nothing is owed", Modifier.wholeWords(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }

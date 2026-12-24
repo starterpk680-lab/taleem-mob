@@ -2,7 +2,6 @@ package store.taleemerp.app.ui.parent
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -22,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.Accent
+import store.taleemerp.core.designsystem.BothEnds
 import store.taleemerp.core.designsystem.IconTile
 import store.taleemerp.core.designsystem.ListDivider
 import store.taleemerp.core.designsystem.ListRow
@@ -121,7 +121,5 @@ private fun InvoiceRow(i: Invoice) {
 }
 
 @Composable
-private fun Line(name: String, amount: Double) = Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-    Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-    MoneyText(Formats.money(amount), style = MaterialTheme.typography.bodyMedium)
-}
+private fun Line(name: String, amount: Double) =
+    BothEnds(start = { Text(name, style = MaterialTheme.typography.bodyMedium) }, end = { MoneyText(Formats.money(amount), style = MaterialTheme.typography.bodyMedium) })
