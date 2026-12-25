@@ -94,8 +94,8 @@ fun ListRow(
                 val large = LocalDensity.current.fontScale > 1.3f
                 val whole = if (large) Modifier.wholeWords() else Modifier
                 Column {
-                    Text(title, whole, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                    if (!text.isNullOrBlank()) Text(text, whole, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (large) 8 else 3, overflow = TextOverflow.Ellipsis)
+                    SchoolText(title, whole, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    if (!text.isNullOrBlank()) SchoolText(text, whole, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = if (large) 8 else 3, overflow = TextOverflow.Ellipsis)
                     under?.invoke()
                 }
             },

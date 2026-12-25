@@ -167,7 +167,10 @@ No figure is shown that the server did not send, and features the server does no
 
 ## Fonts
 
-Bundled in `core/src/main/res/font` (no download at start), Latin characters only. Urdu falls back to the phone's own font.
+Bundled in `core/src/main/res/font` (no download at start), Latin characters and Urdu letters only.
+
+**Urdu is shown in Nastaleeq, from the right.** Use `SchoolText` for everything people write themselves (notices, diary, homework, messages, names); rows (`ListRow`) do it already. Words with letters the font does not have (Sindhi, Pashto) stay in the phone's own font.
 
 - Inter 4.1: © 2016 The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1.
+- Noto Nastaliq Urdu 3.009, weights 400 and 600, made smaller to the letters in `Urdu.kt`: © 2022 The Noto Project Authors (https://github.com/notofonts/nastaliq), SIL Open Font License 1.1. Jameel Noori Nastaleeq is not used: it has no clear licence for business use and is 13 MB.
 - Instrument Serif Italic: © The Instrument Serif Project Authors, SIL Open Font License 1.1.

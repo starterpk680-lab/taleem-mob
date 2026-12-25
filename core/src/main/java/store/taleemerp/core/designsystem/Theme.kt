@@ -257,7 +257,7 @@ val SheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 val InputShape = RoundedCornerShape(16.dp)
 val ButtonShape: Shape = CircleShape
 
-/** Inter (bundled, no download). Urdu falls back to the phone's own font. */
+/** Inter (bundled, no download). Urdu: see [SchoolText]. */
 val Inter = FontFamily(
     Font(R.font.inter_400, FontWeight.Normal),
     Font(R.font.inter_500, FontWeight.Medium),

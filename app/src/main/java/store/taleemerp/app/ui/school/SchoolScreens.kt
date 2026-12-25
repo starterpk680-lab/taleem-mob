@@ -64,6 +64,7 @@ import store.taleemerp.core.designsystem.Pill
 import store.taleemerp.core.designsystem.PillTone
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.RowsPadding
+import store.taleemerp.core.designsystem.SchoolText
 import store.taleemerp.core.designsystem.SearchField
 import store.taleemerp.core.designsystem.SectionHeader
 import store.taleemerp.core.designsystem.SmallAction
@@ -152,7 +153,7 @@ fun CalendarScreen(res: Resource<EventsPage>, month: String, onRefresh: () -> Un
             ListRow(
                 e.title, text = listOfNotNull(days, listOfNotNull(e.startTime, e.endTime).joinToString("–").ifBlank { null }, e.location).joinToString(", "),
                 picture = { IconTile(icon, accent = accent) },
-                under = e.description?.takeIf { it.isNotBlank() }?.let { words -> { Text(words, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium) } },
+                under = e.description?.takeIf { it.isNotBlank() }?.let { words -> { SchoolText(words, Modifier.fillMaxWidth().padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium) } },
             ) { Text(d.types[e.type] ?: label(e.type), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
         }
     }

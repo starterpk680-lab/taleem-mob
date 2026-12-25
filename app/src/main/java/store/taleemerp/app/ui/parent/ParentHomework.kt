@@ -29,6 +29,7 @@ import store.taleemerp.core.designsystem.OpenedPart
 import store.taleemerp.core.designsystem.Pill
 import store.taleemerp.core.designsystem.PillTone
 import store.taleemerp.core.designsystem.RowsPadding
+import store.taleemerp.core.designsystem.SchoolText
 import store.taleemerp.core.designsystem.SectionHeader
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TkIcons
@@ -101,11 +102,11 @@ private fun HomeworkRow(h: HomeworkItem, onOpen: (Attachment) -> Unit, hasDraft:
             Column(Modifier.fillMaxWidth().padding(start = After, end = 16.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val feedback = sub?.feedback?.takeIf { it.isNotBlank() }
                 if (feedback != null) FeedbackNote(feedback, returned = sub.status == "returned")
-                h.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                h.description?.takeIf { it.isNotBlank() }?.let { SchoolText(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium) }
                 Text("Given ${Formats.dayShort(h.assignedOn)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Attachments(h.attachments, onOpen)
                 if (sub != null) {
-                    sub.body?.takeIf { it.isNotBlank() }?.let { Text("Sent: $it", style = MaterialTheme.typography.bodySmall, maxLines = 6, overflow = TextOverflow.Ellipsis) }
+                    sub.body?.takeIf { it.isNotBlank() }?.let { SchoolText("Sent: $it", style = MaterialTheme.typography.bodySmall, maxLines = 6, overflow = TextOverflow.Ellipsis) }
                     Attachments(sub.attachments, onOpen)
                 }
                 if (hands && !first) SoftButton(onClick = { onHandIn?.invoke(h) }, modifier = Modifier.heightIn(min = Dimens.Touch)) { Text("Send again") }
