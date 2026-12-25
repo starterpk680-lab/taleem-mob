@@ -234,6 +234,25 @@ fun StatusScreen(
     onBackgroundData: () -> Unit = {},
     /** Why the phone cannot send at the moment although it is connected, also while the service sleeps. */
     trouble: String? = null,
+    /** The school's account is paused / Android does not let sending stay on. */
+    schoolPaused: Boolean = false,
+    startRefused: Boolean = false,
+    /** Was the last wake-up answered in time, and when one last was ("25 Dec, 3:00 PM"). */
+    wakeOk: Boolean? = null,
+    wakeOkAt: String? = null,
+    lastContact: String? = null,
+    charging: Boolean = false,
+    modeAsked: Boolean = true,
+    onModeAsked: () -> Unit = {},
+    screenLock: Boolean = false,
+    unlockNoted: Boolean = false,
+    onMarkUnlock: (Boolean) -> Unit = {},
+    /** When the app was stopped completely ("25 Dec, 3:00 PM"), until the person has seen it. */
+    forceStopped: String? = null,
+    onForceStopSettings: () -> Unit = {},
+    onForceStopSeen: () -> Unit = {},
+    events: List<EventLog.Event> = emptyList(),
+    onShareLog: () -> Unit = {},
 ) = Page {
     val colors = LocalTaleemColors.current
     val s = live.state
@@ -241,18 +260,28 @@ fun StatusScreen(
     update()
 
     // One big, clear status.
-    val problem = when {
-        !perms.sms -> "SMS permission is off"
-        else -> live.problem ?: trouble ?: s?.let(GatewayText::stateProblem)
+    val problem = live.problem ?: trouble ?: s?.let(GatewayText::stateProblem)
+    val blocked = when {
+        !perms.sms -> "SMS permission is off, so nothing can be sent. Allow it below."
+        startRefused -> GatewayText.START_REFUSED
+        !backgroundData -> "Data Saver blocks TaleemERP SMS from the internet while it is in the background. Allow it below under Background internet."
+        else -> null
     }
-    val (icon, tint, title, line) = when {
-        stopped -> Quad(TkIcons.Pause, MaterialTheme.colorScheme.onSurfaceVariant, "Stopped on this phone", "SMS wait on the website until you start again.")
-        problem != null -> Quad(TkIcons.Alert, colors.warning, "Needs your attention", problem)
-        GatewayText.slow(s) != null && (saver || live.running) ->
-            Quad(TkIcons.Clock, colors.success, "Sending slowly", "${GatewayText.slow(s)!!.removePrefix("Sending slowly: ")}. Android lets one app send only about 30 SMS parts in 30 minutes. It goes on by itself.")
-        saver && !live.running -> Quad(TkIcons.Moon, colors.success, "Ready · asleep to save battery", "Wakes up by itself when the school sends SMS, then sleeps again. You can close the app.")
-        !live.running -> Quad(TkIcons.Pause, MaterialTheme.colorScheme.onSurfaceVariant, "Not running", "Tap Start sending.")
-        else -> Quad(TkIcons.Done, colors.success, "Sending is on", GatewayText.summary(s, live.sentHere))
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val (icon, tint, title, line) = when (PhoneStatus.of(stopped, schoolPaused, blocked != null, problem, GatewayText.slow(s) != null, saver, live.running, wakeOk)) {
+        PhoneStatus.Stopped -> Quad(TkIcons.Pause, muted, "Stopped on this phone", "SMS wait on the website until you start again.")
+        PhoneStatus.SchoolPaused -> Quad(TkIcons.Pause, colors.warning, "School paused", trouble ?: problem ?: "The school's account is paused. The phone stays connected.")
+        PhoneStatus.Blocked -> Quad(TkIcons.Alert, colors.warning, "Phone blocks the app", blocked!!)
+        PhoneStatus.Attention -> Quad(TkIcons.Alert, colors.warning, "Needs your attention", problem!!)
+        PhoneStatus.Slow -> Quad(TkIcons.Clock, colors.success, "Sending slowly", "${GatewayText.slow(s)!!.removePrefix("Sending slowly: ")}. ${GatewayText.slowWhy(s)} It goes on by itself.")
+        PhoneStatus.Ready -> Quad(TkIcons.Moon, colors.success, "Asleep and ready", "It answered the last wake-up from the school${wakeOkAt?.let { " ($it)" } ?: ""}. It wakes up by itself for SMS. You can close the app.")
+        PhoneStatus.Unconfirmed -> Quad(
+            TkIcons.Moon, colors.warning, if (wakeOkAt != null) "Not confirmed since $wakeOkAt" else "Asleep, not confirmed yet",
+            (if (wakeOk == false) "The last wake-up from the school was not answered in time." else "The school has not woken this phone yet.") +
+                " Do the steps below, then test it on the website: SMS settings → Test wake-up. It is also tested once a day.",
+        )
+        PhoneStatus.NotRunning -> Quad(TkIcons.Pause, muted, "Not running", "Tap Start sending.")
+        PhoneStatus.Connected -> Quad(TkIcons.Done, colors.success, "Connected", GatewayText.summary(s, live.sentHere))
     }
     SoftCard {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -270,9 +299,34 @@ fun StatusScreen(
                 if (live.failedHere > 0) Figure(live.failedHere.toString(), "not sent")
             }
         }
+        if (lastContact != null || lastWake != null) HorizontalDivider()
+        if (lastContact != null) Text("Last contact with the school: $lastContact", style = MaterialTheme.typography.bodySmall, color = muted)
         if (lastWake != null) {
-            HorizontalDivider()
             Text("Last wake-up from the school: $lastWake", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+
+    if (forceStopped != null) {
+        SoftCard {
+            Text("This app was stopped completely", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                "On $forceStopped a cleaner app, the phone's power manager or a person used Force stop. Android then blocks everything until the app is opened, also wake-ups, so SMS waited. Take TaleemERP SMS out of the cleaner's list and allow auto-start.",
+                style = MaterialTheme.typography.bodySmall, color = muted,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SoftButton(onClick = onForceStopSettings, modifier = Modifier.heightIn(min = 48.dp)) { Text("Open settings") }
+                TextButton(onClick = onForceStopSeen, modifier = Modifier.heightIn(min = 48.dp)) { Text("OK") }
+            }
+        }
+    }
+    if (PhoneStatus.recommendAlwaysOn(charging, alwaysOn, modeAsked)) {
+        SoftCard {
+            Text("Does this phone stay on the charger?", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text("It is charging now. For a phone that stays in the office, Always on is the most reliable: it does not depend on wake-ups.", style = MaterialTheme.typography.bodySmall, color = muted)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                SoftButton(onClick = { onModeAsked(); onAlwaysOn(true) }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Use Always on") }
+                TextButton(onClick = onModeAsked, modifier = Modifier.heightIn(min = 48.dp)) { Text("Keep battery saver") }
+            }
         }
     }
 
@@ -288,9 +342,10 @@ fun StatusScreen(
                 onBattery = onBattery, onNotifications = onAllow, onAutostart = onAutostart,
                 onMarkAutostart = onMarkAutostart, onMarkLocked = onMarkLocked,
                 backgroundData = backgroundData, onBackgroundData = onBackgroundData,
+                screenLock = screenLock, unlockNoted = unlockNoted, onMarkUnlock = onMarkUnlock,
             ),
         )
-        RunModeCard(saver, alwaysOn, saverBlocked, onAlwaysOn)
+        RunModeCard(saver, alwaysOn, charging, saverBlocked, onAlwaysOn)
         ScreenOffHelp()
     }
 
@@ -299,6 +354,8 @@ fun StatusScreen(
         SimLines(sims, s?.simSlot ?: sims.firstOrNull()?.slot)
         Text("Choose the SIM, the daily limit or pause from the website (SMS settings).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+
+    LogCard(events, onShareLog)
 
     if ((live.running || saver) && !stopped) {
         SoftButton(onClick = onStop, modifier = Modifier.fillMaxWidth().heightIn(min = Dimens.Button)) { Text("Stop sending on this phone") }
@@ -318,21 +375,42 @@ fun StatusScreen(
     }
 }
 
+/** The last events on this phone, and "Share log" for when someone has to help. */
+@Composable
+private fun LogCard(events: List<EventLog.Event>, onShare: () -> Unit) {
+    if (events.isEmpty()) return
+    var open by rememberSaveable { mutableStateOf(false) }
+    SoftCard {
+        Text("What this phone did", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        events.takeLast(if (open) EventLog.KEEP else 3).asReversed().forEach { e ->
+            Column {
+                Text(e.what + if (e.detail.isBlank()) "" else ": ${e.detail}", style = MaterialTheme.typography.bodySmall)
+                Text(EventLog.time(e.at), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Text("Only on this phone. Numbers are shortened and message texts are never kept.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SoftButton(onClick = onShare, modifier = Modifier.heightIn(min = 48.dp)) { Text("Share log") }
+            if (events.size > 3) TextButton(onClick = { open = !open }, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (open) "Show less" else "Show all ${events.size}") }
+        }
+    }
+}
+
 /** Battery saver (sleep until the school sends SMS) or Always on. */
 @Composable
-private fun RunModeCard(saver: Boolean, alwaysOn: Boolean, blocked: String?, onAlwaysOn: (Boolean) -> Unit) {
+private fun RunModeCard(saver: Boolean, alwaysOn: Boolean, charging: Boolean, blocked: String?, onAlwaysOn: (Boolean) -> Unit) {
     Section("How it runs")
     SoftCard {
         ModeRow(
             selected = !alwaysOn,
-            title = "Battery saver (recommended)",
+            title = if (charging) "Battery saver" else "Battery saver (recommended)",
             line = "Sleeps and wakes up only when the school sends SMS, like WhatsApp does for a new message.",
             onClick = { onAlwaysOn(false) },
         )
         HorizontalDivider()
         ModeRow(
             selected = alwaysOn,
-            title = "Always on",
+            title = if (charging) "Always on (recommended while charging)" else "Always on",
             line = "Stays awake and checks every few seconds. Fastest, but uses more battery — keep the phone on charge.",
             onClick = { onAlwaysOn(true) },
         )

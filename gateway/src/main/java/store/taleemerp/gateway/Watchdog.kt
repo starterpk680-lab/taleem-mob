@@ -70,7 +70,9 @@ class WatchdogReceiver : BroadcastReceiver() {
             saver = store.saver, running = GatewayService.status.value.running, pushedWaiting = pushed,
             sinceCheck = System.currentTimeMillis() - store.lastCheckAt, anyInternet = NetworkWait.anyInternet(context),
         )
-        if (!start || GatewayService.wake(context)) return
+        if (!start) return
+        store.log.add("Alarm", "sending was not running, or nothing asked the school for long; starting")
+        if (GatewayService.wake(context)) return
         if (!store.saver) store.startRefusedAt = System.currentTimeMillis()
         if (pushed) PushedWorker.runNow(context)
     }

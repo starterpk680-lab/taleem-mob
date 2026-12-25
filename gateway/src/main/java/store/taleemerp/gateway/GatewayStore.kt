@@ -52,16 +52,21 @@ class GatewayStore(private val context: Context) {
                 return true
             }
             hold = "The website does not recognise this phone. It checks again by itself before it disconnects."
+            holdCode = null
         } else if (e is GatewayError.NotLetIn) {
             if (e.code == "school_paused") forgetLasting("removed", "maybe_removed") // it does know this phone
             hold = e.message + " It asks again every 15 minutes."
+            holdCode = e.code
         }
         return false
     }
 
     /** The website let this phone in: earlier doubts are over. */
     fun letIn() {
-        if (hold != null) hold = null
+        if (hold != null) {
+            hold = null
+            holdCode = null
+        }
         forgetLasting("removed", "maybe_removed")
     }
 
@@ -108,6 +113,53 @@ class GatewayStore(private val context: Context) {
     var hold: String?
         get() = prefs.getString("hold", null)
         set(v) = prefs.edit().putString("hold", v).apply()
+
+    /** "school_paused" while the school's account is paused. */
+    var holdCode: String?
+        get() = prefs.getString("hold_code", null)
+        set(v) = prefs.edit().putString("hold_code", v).apply()
+
+    /** The website answered: what it said about waking this phone, and that there was contact. */
+    fun heard(s: GatewayState, now: Long = System.currentTimeMillis()) {
+        letIn()
+        val gap = now - lastContactAt
+        if (lastContactAt == 0L || gap !in 0..10 * MINUTE) log.add("Contact with the school", if (lastContactAt > 0L && gap > 0) "after ${gap / MINUTE} minutes" else "")
+        prefs.edit().putBoolean("server_can_wake", s.canWake).putLong("last_contact_at", now)
+            .putString("wake_ok", s.wakeOk?.toString()).putString("wake_ok_at", s.wakeOkAt).apply()
+    }
+
+    val log by lazy { EventLog(context) }
+
+    val lastContactAt: Long get() = prefs.getLong("last_contact_at", 0L)
+
+    /** The last wake-up was answered in time; null when the website never woke this phone (or does not say). */
+    val wakeOk: Boolean? get() = prefs.getString("wake_ok", null)?.toBooleanStrictOrNull()
+    val wakeOkAt: String? get() = prefs.getString("wake_ok_at", null)
+
+    /** The self-test that woke this phone and still has to be named to the website (0 = none). */
+    var wakeCheck: Long
+        get() = prefs.getLong("wake_check", 0L)
+        set(v) = prefs.edit().putLong("wake_check", v).apply()
+
+    /** The website got this heartbeat: the self-test in it is done. */
+    fun told(h: Heartbeat) {
+        if (h.wakeCheck != null && h.wakeCheck == wakeCheck) wakeCheck = 0L
+    }
+
+    /** The person chose how the app runs, or closed the advice about it. */
+    var modeAsked: Boolean
+        get() = prefs.getBoolean("mode_asked", false)
+        set(v) = prefs.edit().putBoolean("mode_asked", v).apply()
+
+    /** The person knows that this phone must be unlocked once after a restart. */
+    var unlockNoted: Boolean
+        get() = prefs.getBoolean("unlock_noted", false)
+        set(v) = prefs.edit().putBoolean("unlock_noted", v).apply()
+
+    /** The newest "stopped completely" (ForceStop) the person has seen. */
+    var forceStopSeen: Long
+        get() = prefs.getLong("force_stop_seen", 0L)
+        set(v) = prefs.edit().putLong("force_stop_seen", v).apply()
 
     /** When Android last refused to let sending start in the background (0 = it did not). */
     var startRefusedAt: Long

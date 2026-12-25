@@ -68,7 +68,7 @@ class GatewayScreenshotTest {
     /** Battery saver: asleep between wake-ups from the website, with the choice of how it runs. */
     @Test @Config(qualifiers = "w360dp-h1400dp-xhdpi")
     fun status_asleep_battery_saver() = shot("96_sms_asleep_battery_saver") {
-        StatusScreen(pairing, live.copy(running = false), sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saver = true)
+        StatusScreen(pairing, live.copy(running = false), sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saver = true, wakeOk = true, wakeOkAt = "25 Dec, 3:00 PM", lastContact = "25 Dec, 3:00 PM")
     }
 
     /** Battery saver chosen, but the website cannot wake phones yet: it stays on and says why. */
@@ -82,7 +82,7 @@ class GatewayScreenshotTest {
     fun status_school_paused() = shot("98_sms_school_paused") {
         StatusScreen(
             pairing, LiveStatus(), sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saver = true,
-            trouble = "The school's account is paused. SMS are sent again when it is active; the phone stays connected. It asks again every 15 minutes.",
+            trouble = "The school's account is paused. SMS are sent again when it is active; the phone stays connected. It asks again every 15 minutes.", schoolPaused = true,
         )
     }
 
@@ -105,5 +105,29 @@ class GatewayScreenshotTest {
         compose.setContent { TaleemTheme(ThemeMode.Light) { status()() } }
         compose.onAllNodesWithText("Sending speed", ignoreCase = true).assertCountEquals(0)
         compose.onAllNodesWithText("Up to ", substring = true).assertCountEquals(0)
+    }
+
+    private val events = listOf(
+        EventLog.Event(1_798_000_000_000L, "Wake-up", "with SMS inside, delayed by Android"),
+        EventLog.Event(1_798_000_004_000L, "Sent", "SMS 812 to …567"),
+        EventLog.Event(1_798_000_030_000L, "Stopped", "asleep"),
+        EventLog.Event(1_798_000_900_000L, "Refused", "Android did not let sending start (ForegroundServiceStartNotAllowedException)"),
+    )
+
+    /** Asleep, but the last wake-up was not answered; on the charger; with a screen lock and a log. */
+    @Test @Config(qualifiers = "w360dp-h2400dp-xhdpi")
+    fun status_not_confirmed() = shot("99c_sms_not_confirmed") {
+        StatusScreen(
+            pairing, live.copy(running = false), sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saver = true,
+            wakeOk = false, wakeOkAt = "24 Dec, 3:00 PM", lastContact = "25 Dec, 9:12 AM", charging = true, modeAsked = false, screenLock = true, events = events,
+        )
+    }
+
+    @Test @Config(qualifiers = "w320dp-h3200dp-mdpi")
+    fun status_force_stopped_dark_large_text() = shot("99d_sms_force_stopped_large", dark = true, fontScale = 1.5f) {
+        StatusScreen(
+            pairing, live, sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, alwaysOn = true, charging = true,
+            forceStopped = "25 Dec, 2:10 AM", lastContact = "25 Dec, 9:12 AM", events = events,
+        )
     }
 }

@@ -93,6 +93,17 @@ Note on encryption: in competitors, E2E protects message text from **their own c
 - **A key that cannot be read for 24 hours:** the app now says to disconnect and connect again, with a new notification. Connecting again replaces a Keystore key that went bad; before, it would have refused every new connection.
 - **Not yet tried on a real phone.**
 
+## Implemented: tell people the truth (25 Dec 2026, part 4 of the fix brief)
+
+- **Delayed wake-ups (B6, `WakeCounts`):** the app compares the priority of each wake-up with the one the website asked for and reports both counts of the last 7 days. The sending notification now shows at once: Android 12+ hid it for the first 10 seconds, and a wake-up is often finished by then. Google slows down wake-ups that show nothing. SMS sent without the service show a notification too.
+- **After a restart (B7):** a checklist line says to unlock the phone once. Only when it has a screen lock.
+- **Clear status (C2, C3, `PhoneStatus`):** Connected, Asleep and ready, Not confirmed since …, Phone blocks the app, School paused, Needs your attention (with the reason), with the last contact time. "Asleep and ready" only when the website says that the last wake-up was answered.
+- **Daily self-test (C4):** the website sends the wake-up; the app names it in the next heartbeat, at once.
+- **"Always on" is recommended (C5)** once, while the phone is charging.
+- **Log on the phone (C6, `EventLog`):** the last 100 events with "Share log". Numbers show only their last 3 digits; message texts are never kept.
+- **Stopped completely:** on Android 11+ the app says afterwards that it was force-stopped and opens the maker's settings. Swiping it away and app updates are left out. The app cannot prevent a force stop.
+- **Not yet tried on a real phone.** Whether Google really stops lowering the wake-ups can only be seen there.
+
 ## Remaining gaps (prioritised)
 
 1. **Replies from parents (incoming SMS).** Needs the `RECEIVE_SMS` permission, which Google Play restricts. The app is installed from our website, so this is possible, but parents' replies would need a place in the website (inbox). Decide product-wise first.

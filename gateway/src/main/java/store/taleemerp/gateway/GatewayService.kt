@@ -92,7 +92,8 @@ class GatewayService : Service() {
             return try {
                 ContextCompat.startForegroundService(context, Intent(context, GatewayService::class.java).putExtra(EXTRA_WOKEN, woken))
                 true
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                store.log.add("Refused", "Android did not let sending start (${e.javaClass.simpleName})")
                 if (fallbackToWorker) CheckInWorker.runNow(context)
                 false
             }
@@ -194,6 +195,7 @@ class GatewayService : Service() {
         wake?.takeIf { it.isHeld }?.release()
         runCatching { awake?.takeIf { it.isHeld }?.release() }
         runCatching { wifi?.takeIf { it.isHeld }?.release() }
+        if (::store.isInitialized && loop != null) store.log.add("Stopped", if (store.stopped) "by a person" else if (store.saver) "asleep" else "")
         _status.value = _status.value.copy(running = false)
         super.onDestroy()
     }
@@ -231,6 +233,7 @@ class GatewayService : Service() {
 
     private suspend fun run(woken: Boolean) {
         _status.value = _status.value.copy(running = true, problem = null)
+        store.log.add("Started", if (woken) "by a wake-up" else "")
         val startedAt = System.currentTimeMillis()
         // Woken for SMS: ask for them first (one call), and say hello with phone details a little later.
         var lastBeat = if (woken) startedAt - HEARTBEAT_MS + 15_000L else 0L
@@ -272,7 +275,7 @@ class GatewayService : Service() {
                 smsWasAllowed = smsAllowed
                 if (!smsAllowed) {
                     if (System.currentTimeMillis() - lastBeat > HEARTBEAT_MS) {
-                        update(api.heartbeat(token, phone.heartbeat(store)), GatewayText.NO_PERMISSION)
+                        update(beat(token), GatewayText.NO_PERMISSION)
                         lastBeat = System.currentTimeMillis()
                     }
                     _status.value = _status.value.copy(problem = GatewayText.NO_PERMISSION)
@@ -281,8 +284,9 @@ class GatewayService : Service() {
                     delay(10_000L)
                     continue
                 }
-                if (System.currentTimeMillis() - lastBeat > HEARTBEAT_MS) {
-                    val s = api.heartbeat(token, phone.heartbeat(store))
+                // A self-test is named at once: the website measures how fast this phone answers.
+                if (System.currentTimeMillis() - lastBeat > HEARTBEAT_MS || store.wakeCheck > 0L) {
+                    val s = beat(token)
                     lastBeat = System.currentTimeMillis()
                     update(s, null)
                 }
@@ -340,6 +344,7 @@ class GatewayService : Service() {
                         return
                     }
                     _status.value = _status.value.copy(problem = store.hold)
+                    store.log.add("Refused", "by the website: ${store.hold}")
                     refreshNote()
                     if (store.lastWakeAt > answeredWake) {
                         answeredWake = store.lastWakeAt
@@ -356,6 +361,7 @@ class GatewayService : Service() {
                 val why = (if (e is GatewayError.NoInternet) NetworkWait.blockedReason(this) else null) ?: e.message ?: "Could not reach the school."
                 failures++
                 if (failingSince == 0L) failingSince = System.currentTimeMillis()
+                if (failures == 1) store.log.add("No contact", why)
                 _status.value = _status.value.copy(problem = if (failures > 1) "$why (try $failures)" else why)
                 refreshNote()
                 // Battery saver: do not stay up fighting a bad connection for long; the website wakes
@@ -452,9 +458,13 @@ class GatewayService : Service() {
         }
     }
 
+    private suspend fun beat(token: String): GatewayState {
+        val h = phone.heartbeat(store)
+        return api.heartbeat(token, h).also { store.told(h) }
+    }
+
     private fun update(s: GatewayState, problem: String?) {
-        store.letIn()
-        store.serverCanWake = s.canWake
+        store.heard(s)
         if (s.pushTokenBad) address { replace() }
         _status.value = _status.value.copy(running = true, state = s, lastContact = System.currentTimeMillis(), problem = problem ?: GatewayText.stateProblem(s))
         refreshNote()
@@ -511,6 +521,9 @@ class GatewayService : Service() {
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
             .setPriority(NotificationCompat.PRIORITY_LOW)
+            // Android 12+ hides it for the first 10 seconds. A wake-up is often done by then, and Google
+            // slows down wake-ups that show nothing.
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
 }
@@ -520,7 +533,13 @@ object GatewayNotes {
     private const val REMOVED_ID = 2
     private const val KEY_ID = 4
     private const val KEY_LOST_ID = 5
+    private const val SENDING_ID = 6
     private const val KEY_LASTS_MS = 15 * 60_000L
+
+    /** SMS from a wake-up that go out without the service: Google wants to see something for a wake-up. */
+    fun sending(context: Context, count: Int) = show(context, SENDING_ID, "Sending school SMS", if (count == 1) "1 SMS" else "$count SMS")
+
+    fun sendingDone(context: Context) = cancel(context, SENDING_ID)
 
     fun removed(context: Context) = show(context, REMOVED_ID, "SMS phone disconnected", GatewayError.REMOVED)
 
@@ -609,6 +628,14 @@ object GatewayText {
         val f = java.text.SimpleDateFormat("d MMM, h:mm a", java.util.Locale.ENGLISH).apply { timeZone = zone }
         return f.format(java.util.Date(at)) + (if (result.isNotBlank()) " · $result" else "")
     }
+
+    /** Why it goes slowly, for under that line. */
+    fun slowWhy(s: GatewayState?): String =
+        if (s?.pacedBy == "school") "This is the speed set on the website (SMS settings)." else "Android lets one app send only about 30 SMS parts in 30 minutes."
+
+    /** "25 Dec, 3:00 PM" */
+    fun time(at: Long, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String =
+        java.text.SimpleDateFormat("d MMM, h:mm a", java.util.Locale.ENGLISH).apply { timeZone = zone }.format(java.util.Date(at))
 
     /** Android's SMS limit: "Sending slowly: 142 waiting, done at about 11:40 AM" (null when nothing waits for it). */
     fun slow(s: GatewayState?): String? =

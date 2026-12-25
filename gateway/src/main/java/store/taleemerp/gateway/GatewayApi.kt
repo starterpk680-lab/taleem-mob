@@ -46,7 +46,13 @@ data class Heartbeat(
     @SerialName("push_key") val pushKey: String? = null,
     /** SMS parts this phone sends in 30 minutes (SmsPace); always 28. */
     @SerialName("sms_pace") val smsPace: Int? = null,
+    /** Wake-ups of the last 7 days and how many Google delivered late (WakeCounts). */
+    val wakes: Wakes? = null,
+    /** The daily self-test that woke this phone; the website records how fast it was named here. */
+    @SerialName("wake_check") val wakeCheck: Long? = null,
 )
+
+@Serializable data class Wakes(val total: Int, val lowered: Int)
 
 @Serializable
 data class GatewayState(
@@ -68,6 +74,11 @@ data class GatewayState(
     /** SMS wait because of Android's limit, and until about when ("11:40 AM"). */
     val paced: Boolean = false,
     @SerialName("done_about_label") val doneAbout: String? = null,
+    /** "school": it is the speed chosen on the website, not Android's limit. */
+    @SerialName("paced_by") val pacedBy: String? = null,
+    /** The last wake-up was answered in time (null: never woken), and when one last was. */
+    @SerialName("wake_ok") val wakeOk: Boolean? = null,
+    @SerialName("wake_ok_label") val wakeOkAt: String? = null,
 )
 
 @Serializable data class SmsJob(val id: Long, val to: String, val body: String, val segments: Int = 1, @SerialName("sim_slot") val simSlot: Int? = null)
@@ -89,8 +100,11 @@ data class JobsResponse(
     @SerialName("push_token_bad") val pushTokenBad: Boolean = false,
     val paced: Boolean = false,
     @SerialName("done_about_label") val doneAbout: String? = null,
+    @SerialName("paced_by") val pacedBy: String? = null,
+    @SerialName("wake_ok") val wakeOk: Boolean? = null,
+    @SerialName("wake_ok_label") val wakeOkAt: String? = null,
 ) {
-    val state get() = GatewayState(school, phone, paused, active, dailyLimit, sentToday, waiting, simSlot, pollSeconds, canWake, pushTokenBad = pushTokenBad, paced = paced, doneAbout = doneAbout)
+    val state get() = GatewayState(school, phone, paused, active, dailyLimit, sentToday, waiting, simSlot, pollSeconds, canWake, pushTokenBad = pushTokenBad, paced = paced, doneAbout = doneAbout, pacedBy = pacedBy, wakeOk = wakeOk, wakeOkAt = wakeOkAt)
 }
 
 /**

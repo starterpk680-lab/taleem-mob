@@ -20,7 +20,9 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class SmsSender(private val context: Context, private val phone: PhoneInfo) {
 
-    suspend fun send(job: SmsJob): SmsResult {
+    suspend fun send(job: SmsJob): SmsResult = tryToSend(job).also { EventLog(context).add(SmsOutcome.event(it.status), SmsOutcome.detail(job, it)) }
+
+    private suspend fun tryToSend(job: SmsJob): SmsResult {
         val manager = managerFor(job.simSlot) ?: return SmsResult(job.id, "failed", "This phone cannot send SMS.")
         val parts = try {
             manager.divideMessage(job.body).ifEmpty { arrayListOf(job.body) }
@@ -101,6 +103,16 @@ class SmsResultReceiver : BroadcastReceiver() {
 
 /** Turns Android's result codes into what the school is told (kept plain so it can be tested). */
 object SmsOutcome {
+    /** For the log on the phone: never the text of the message. */
+    fun event(status: String): String = when (status) {
+        "sent" -> "Sent"
+        "retry" -> "Later"
+        else -> "Not sent"
+    }
+
+    fun detail(job: SmsJob, r: SmsResult): String =
+        "SMS ${job.id} to ${EventLog.mask(job.to)}" + listOfNotNull(r.reason, r.error?.replace(job.body, "")).joinToString(": ").let { if (it.isBlank()) "" else " ($it)" }
+
     const val OK = -1 // Activity.RESULT_OK
     private const val GENERIC = 1
     private const val RADIO_OFF = 2
