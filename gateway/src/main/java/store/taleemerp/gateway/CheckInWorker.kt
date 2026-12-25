@@ -77,7 +77,10 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             send = sender::send,
         )
         return when (checkIn.run()) {
-            CheckIn.Outcome.Done -> Result.success()
+            CheckIn.Outcome.Done -> {
+                GatewayNotes.keyReadable(ctx)
+                Result.success()
+            }
             CheckIn.Outcome.Removed -> {
                 GatewayNotes.removed(ctx)
                 cancel(ctx)

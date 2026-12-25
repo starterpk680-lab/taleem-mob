@@ -55,6 +55,7 @@ class StayConnectedTest {
     private val asked = mutableListOf<Pair<String, String>>()
     private val sent = mutableListOf<Long>()
     private var serviceMayStart = true
+    private var signal = true
 
     @Before fun setUp() {
         GatewayStore.cipherFor = { keystore }
@@ -84,7 +85,7 @@ class StayConnectedTest {
             store, GatewayApi(server.url("/").toString()), DeliveryLedger(context), firebase,
             heartbeat = { PhoneInfo(context).heartbeat(store) }, smsAllowed = { true }, running = { false }, startService = { serviceMayStart },
             gapMs = 0, settleMs = 0, now = { clock },
-        ) { job -> sent += job.id; SmsResult(job.id, "sent") }.run()
+        ) { job -> if (signal) { sent += job.id; SmsResult(job.id, "sent") } else SmsOutcome.of(job.id, listOf(4)) }.run()
     }
 
     private fun heartbeats() = asked.filter { it.first == "heartbeat" }.map { it.second }
@@ -271,6 +272,18 @@ class StayConnectedTest {
         val body = asked.last().second
         assertTrue(body, body.contains("\"reason\":\"no_signal\"") && body.contains("\"status\":\"not_tried\""))
         assertEquals(listOf("radio_off", "limit", "unconfirmed"), listOf(SmsOutcome.of(1, listOf(2)), SmsOutcome.of(1, listOf(5)), SmsOutcome.of(1, null)).map { it.reason })
+    }
+
+    @Test fun twenty_minutes_without_signal_then_every_sms_goes_out_once() {
+        serviceMayStart = false
+        answer = 200 to """{"school":"Al-Noor","waiting":3,"active":true,"can_wake":true}"""
+        fun handOut() { (1..3).forEach { jobs += """{"id":$it,"to":"+92300111223$it","body":"x"}""" } }
+        signal = false
+        repeat(2) { handOut(); checkIn(); clock += 10 * minute }
+        assertTrue("nothing left the phone", sent.isEmpty())
+        signal = true
+        repeat(2) { handOut(); checkIn(); clock += 10 * minute } // handed out again although sent: a report was late
+        assertEquals(listOf(1L, 2L, 3L), sent)
     }
 
     /** No internet for a while: "no signal" waits in the outbox, then the SMS goes out. Only the last word counts. */

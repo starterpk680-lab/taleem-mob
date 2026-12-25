@@ -1,7 +1,7 @@
 # TaleemERP SMS phone app vs. open-source Android SMS gateways
 
 Living document. Update the "Implemented" and "Remaining gaps" sections whenever the gateway changes.
-Last reviewed: 19 Dec 2026.
+Last reviewed: 25 Dec 2026.
 
 ## Projects compared
 
@@ -72,6 +72,16 @@ Note on encryption: in competitors, E2E protects message text from **their own c
 - **Claiming:** the SMS are claimed for that phone. If the push is lost or cannot be read, the normal job collection hands them out again after 2 minutes (the sent ledger prevents a second SMS). If Google rejects the push, they go straight back to the queue.
 - **Without a key** (older app versions): plain wake-ups as before.
 - **Still impossible for any app:** a phone that is switched off, or an app the phone maker has fully force-stopped. Android delivers nothing to a force-stopped app; only the auto-start step in the checklist prevents that.
+
+## Implemented: the phone stays connected (25 Dec 2026, part 2 of the fix brief)
+
+- **Not disconnected by one refusal.** The school is forgotten only when the website answers 401 `phone_removed` twice, at least 10 minutes apart. A 401 without a `code` (an older website, or the hosting) needs 24 hours of nothing else. The time is added up between answers, at most an hour each, so a clock that jumps after a restart proves nothing. Every other 401/403 (`school_paused`, `key_missing`) keeps the connection, shows the reason and is asked again every 15 minutes.
+- **A Keystore that cannot be read for a moment** is no longer "not connected": the service and the check-in try again, a notification comes after 15 minutes, and neither the connection nor the key for pushed SMS is replaced. Reading never creates a new Keystore key (also true for the main app's sign-in tokens).
+- **"Always on" and Android refuses the service:** the check-in sends a batch itself (up to 30 SMS every 15 minutes) and the app's screen says why.
+- **Second wake-up path (`Watchdog`):** an alarm every 15 minutes, set again at every start, wake-up, restart and check-in. It starts sending when "Always on" is not running, when pushed SMS wait on the phone, or when nobody asked the school for 25 minutes. Exact alarms: free up to Android 11, `SCHEDULE_EXACT_ALARM` on 12, `USE_EXACT_ALARM` from 13 (Play Store limits it to clock and calendar apps; **if the app ever goes to Play Store, this must be removed**). Otherwise an inexact alarm.
+- **Firebase address:** asked for at every service start and once a day; `push_token_bad` from the website deletes it and reports the new one in the same check-in.
+- **Reports carry `reason`** (`no_signal`, `radio_off`, `no_permission`, `limit`, `unconfirmed`), and SMS of a stopped batch that were never started are `not_tried`. A newer result replaces an unreported "try later" of the same SMS.
+- **Not yet tried on real phones** (needs a person): Infinix, TECNO and Xiaomi with the screen off for 1 hour, a whole night, after a restart, on mobile data only and on Wi-Fi only.
 
 ## Remaining gaps (prioritised)
 
