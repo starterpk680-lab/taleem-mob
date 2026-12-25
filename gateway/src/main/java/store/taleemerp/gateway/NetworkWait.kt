@@ -33,18 +33,20 @@ object NetworkWait {
         return cm.restrictBackgroundStatus != ConnectivityManager.RESTRICT_BACKGROUND_STATUS_ENABLED
     }
 
+    /** The phone has internet, even if Android hides it from this app right now (battery or data settings, deep sleep). */
+    @Suppress("DEPRECATION")
+    fun anyInternet(context: Context): Boolean = runCatching {
+        val cm = context.getSystemService(ConnectivityManager::class.java)
+        cm.allNetworks.any { n -> cm.getNetworkCapabilities(n)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true }
+    }.getOrDefault(false)
+
     /** Why the internet is not reachable for this app right now, in plain words; null if not blocked. */
     fun blockedReason(context: Context): String? {
         if (!backgroundDataAllowed(context)) {
             return "Data Saver is blocking the SMS app's internet in the background. Open the app → Keep this phone ready → Background internet → Allow."
         }
         val cm = context.getSystemService(ConnectivityManager::class.java) ?: return null
-        // Android hides the network from an app it blocks (battery or data settings), while it still exists.
-        @Suppress("DEPRECATION")
-        val anyInternet = runCatching {
-            cm.allNetworks.any { n -> cm.getNetworkCapabilities(n)?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true }
-        }.getOrDefault(false)
-        return if (cm.activeNetwork == null && anyInternet) {
+        return if (cm.activeNetwork == null && anyInternet(context)) {
             "The phone is blocking the SMS app's internet in the background (battery or data settings). Allow background data for TaleemERP SMS."
         } else {
             null

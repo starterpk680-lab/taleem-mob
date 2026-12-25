@@ -52,11 +52,13 @@ data class LiveStatus(
  */
 class GatewayService : Service() {
     companion object {
-        private const val CHANNEL = "sending"
+        internal const val CHANNEL = "sending"
         private const val NOTE_ID = 1
-        private const val GAP_BETWEEN_SMS_MS = 2_500L // carriers block phones that send too fast
         private const val HEARTBEAT_MS = 2 * 60_000L
-        private const val AWAKE_MS = 15 * 60_000L // longer than any single loop (at most a few minutes)
+        private const val AWAKE_MS = 20 * 60_000L // longer than any single loop (the longest is HOLD_MS)
+
+        /** Not let in by the website (school paused…): ask again this often. */
+        private const val HOLD_MS = 15 * 60_000L
 
         private val _status = MutableStateFlow(LiveStatus())
         val status: StateFlow<LiveStatus> = _status.asStateFlow()
@@ -86,7 +88,7 @@ class GatewayService : Service() {
          */
         fun wake(context: Context, fallbackToWorker: Boolean = true, woken: Boolean = false): Boolean {
             val store = GatewayStore(context)
-            if (store.pairing() == null || store.stopped) return false
+            if (!store.paired || store.stopped) return false
             return try {
                 ContextCompat.startForegroundService(context, Intent(context, GatewayService::class.java).putExtra(EXTRA_WOKEN, woken))
                 true
@@ -114,7 +116,7 @@ class GatewayService : Service() {
             return androidx.work.ForegroundInfo(3, n)
         }
 
-        private fun channel(context: Context) {
+        internal fun channel(context: Context) {
             if (Build.VERSION.SDK_INT < 26) return
             context.getSystemService(NotificationManager::class.java)?.createNotificationChannel(
                 NotificationChannel(CHANNEL, "Sending SMS", NotificationManager.IMPORTANCE_LOW).apply { description = "Shows while this phone sends the school's SMS" },
@@ -158,16 +160,16 @@ class GatewayService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val type = if (Build.VERSION.SDK_INT >= 34) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
         ServiceCompat.startForeground(this, NOTE_ID, note("Connecting to the school…"), type)
-        val pairing = store.pairing()
-        if (pairing == null || store.stopped) {
+        if (!store.paired || store.stopped) {
             stopSelf()
             return START_NOT_STICKY
         }
         // Some phones (TECNO, Infinix, Xiaomi) cancel the 15-minute check-in while the app sleeps; put it back.
         CheckInWorker.schedule(this)
+        if (store.startRefusedAt != 0L) store.startRefusedAt = 0L
         val woken = intent?.getBooleanExtra(EXTRA_WOKEN, false) == true
         if (loop?.isActive != true) {
-            loop = scope.launch { run(pairing.token, woken) }
+            loop = scope.launch { run(woken) }
         } else {
             // Already running, maybe in a 30-60 s pause: a new wake-up (often carrying SMS) ends the pause now.
             pause.kick()
@@ -180,13 +182,13 @@ class GatewayService : Service() {
      * to run the check-in soon, which starts sending again (always on) or sends what is waiting.
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (!store.stopped && store.pairing() != null) CheckInWorker.runNow(this)
+        if (!store.stopped && store.paired) CheckInWorker.runNow(this)
         super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
         // Stopped by the phone, not by the person, while "always on": come back through the check-in.
-        if (::store.isInitialized && !store.stopped && !store.saver && store.pairing() != null) CheckInWorker.runNow(this)
+        if (::store.isInitialized && !store.stopped && !store.saver && store.paired) CheckInWorker.runNow(this)
         scope.cancel()
         wake?.takeIf { it.isHeld }?.release()
         runCatching { awake?.takeIf { it.isHeld }?.release() }
@@ -195,7 +197,39 @@ class GatewayService : Service() {
         super.onDestroy()
     }
 
-    private suspend fun run(token: String, woken: Boolean) {
+    /**
+     * The key for the website. A Keystore that does not answer (seen after restarts and updates) is
+     * asked again; the school is never forgotten for it. Null: give up for now, the check-in tries again.
+     */
+    private suspend fun readKey(): String? {
+        val from = System.currentTimeMillis()
+        var wait = 2_000L
+        while (store.paired && !store.stopped) {
+            store.pairing()?.let {
+                store.readable()
+                GatewayNotes.keyReadable(this)
+                _status.value = _status.value.copy(problem = null)
+                return it.token
+            }
+            _status.value = _status.value.copy(problem = GatewayText.KEY_UNREADABLE)
+            refreshNote()
+            GatewayNotes.keyUnreadable(this, store)
+            if (store.saver && System.currentTimeMillis() - from >= GIVE_UP_MS) return null
+            stayAwake()
+            nap(wait)
+            wait = (wait * 2).coerceAtMost(60_000L)
+        }
+        return null
+    }
+
+    /** The website must hear the new Firebase address soon. */
+    @Volatile private var tellAddress = false
+
+    private fun address(work: suspend AddressKeeper.() -> Boolean) {
+        scope.launch { if (AddressKeeper(store, GatewayPush.address(this@GatewayService)).work()) tellAddress = true }
+    }
+
+    private suspend fun run(woken: Boolean) {
         _status.value = _status.value.copy(running = true, problem = null)
         val startedAt = System.currentTimeMillis()
         // Woken for SMS: ask for them first (one call), and say hello with phone details a little later.
@@ -210,15 +244,26 @@ class GatewayService : Service() {
         var answeredWake = if (woken) 0L else store.lastWakeAt
         // SMS that came inside the wake-up: sent now, whatever the internet does.
         if (sendPushed()) answeredWake = store.lastWakeAt
+        val token = readKey()
+        if (token == null) {
+            _status.value = _status.value.copy(running = false)
+            stopSelf()
+            return
+        }
         if (!NetworkWait.online(this)) {
             showNote(NetworkWait.blockedReason(this) ?: "Waiting for internet…")
             napOnline(NETWORK_WAIT_MS)
         }
-        if (store.pushToken.isNullOrBlank()) GatewayPush.refreshToken(this)
+        address { refresh(always = true) } // beside the sending, which must not wait for Google
         while (true) {
             // More SMS may arrive inside a wake-up while this is already running.
             if (PushedJobs(this).all().isNotEmpty() && sendPushed()) answeredWake = store.lastWakeAt
             stayAwake()
+            if (System.currentTimeMillis() - store.lastCheckAt !in 0..60_000L) store.lastCheckAt = System.currentTimeMillis()
+            if (tellAddress) {
+                tellAddress = false
+                lastBeat = 0L
+            }
             try {
                 // Without SMS permission nothing is collected (it would only sit on this phone);
                 // the website is told so it can show the school what to do.
@@ -285,13 +330,29 @@ class GatewayService : Service() {
                 if (noSignal) nap(120_000L) else delay(1_000L)
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: GatewayError.Disconnected) {
-                store.clear()
-                _status.value = LiveStatus(running = false, problem = e.message)
-                notifyProblem(e.message ?: "Disconnected")
-                stopSelf()
-                return
             } catch (e: Exception) {
+                if (e is GatewayError.Disconnected || e is GatewayError.NotLetIn) {
+                    if (store.refused(e as GatewayError, System.currentTimeMillis())) {
+                        _status.value = LiveStatus(running = false, problem = e.message)
+                        GatewayNotes.removed(this)
+                        CheckInWorker.cancel(this)
+                        stopSelf()
+                        return
+                    }
+                    _status.value = _status.value.copy(problem = store.hold)
+                    refreshNote()
+                    if (store.lastWakeAt > answeredWake) {
+                        answeredWake = store.lastWakeAt
+                        store.lastWakeResult = "The website did not let this phone in: ${store.hold}"
+                    }
+                    if (store.saver) { // the 15-minute check-in asks again
+                        _status.value = _status.value.copy(running = false)
+                        stopSelf()
+                        return
+                    }
+                    nap(HOLD_MS)
+                    continue
+                }
                 val why = (if (e is GatewayError.NoInternet) NetworkWait.blockedReason(this) else null) ?: e.message ?: "Could not reach the school."
                 failures++
                 if (failingSince == 0L) failingSince = System.currentTimeMillis()
@@ -330,31 +391,16 @@ class GatewayService : Service() {
         return noSignal
     }
 
-    /** Sends SMS one by one from the SIM (no internet needed). After "no signal" the rest are marked for retry. */
     private suspend fun sendJobs(jobs: List<SmsJob>): List<SmsResult> {
-        val results = mutableListOf<SmsResult>()
-        var noSignal = false
+        var results = emptyList<SmsResult>()
         holdWake {
-            for ((i, job) in jobs.withIndex()) {
-                if (noSignal) {
-                    results += SmsResult(job.id, "retry", "No mobile signal on the SIM.")
-                    continue
-                }
-                // Handed out again (its earlier report was late): never text the parent twice.
-                if (ledger.alreadySent(job.id)) {
-                    results += SmsResult(job.id, "sent")
-                    continue
-                }
-                val res = sender.send(job)
-                if (res.status == "sent") ledger.markSent(job.id)
-                results += res
+            results = SmsBatch(ledger, send = sender::send).run(jobs) { res ->
+                val s = _status.value
                 when (res.status) {
-                    "sent" -> _status.value = _status.value.copy(sentHere = _status.value.sentHere + 1)
-                    "failed" -> _status.value = _status.value.copy(failedHere = _status.value.failedHere + 1)
-                    "retry" -> noSignal = true
+                    "sent" -> _status.value = s.copy(sentHere = s.sentHere + 1)
+                    "failed" -> _status.value = s.copy(failedHere = s.failedHere + 1)
                 }
                 refreshNote()
-                if (i < jobs.lastIndex) delay(GAP_BETWEEN_SMS_MS)
             }
         }
         return results
@@ -395,6 +441,8 @@ class GatewayService : Service() {
                 if (ledger.flush(api, token)) return
             } catch (e: GatewayError.Disconnected) {
                 throw e
+            } catch (e: GatewayError.NotLetIn) {
+                throw e
             } catch (_: Exception) {
                 delay(5_000L * (attempt + 1))
             }
@@ -402,7 +450,9 @@ class GatewayService : Service() {
     }
 
     private fun update(s: GatewayState, problem: String?) {
+        store.letIn()
         store.serverCanWake = s.canWake
+        if (s.pushTokenBad) address { replace() }
         _status.value = _status.value.copy(running = true, state = s, lastContact = System.currentTimeMillis(), problem = problem ?: GatewayText.stateProblem(s))
         refreshNote()
     }
@@ -452,7 +502,7 @@ class GatewayService : Service() {
         return NotificationCompat.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notification)
             .setColor(ContextCompat.getColor(this, R.color.brand_primary))
-            .setContentTitle("Sending school SMS" + (store.pairing()?.schoolName?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""))
+            .setContentTitle("Sending school SMS" + (store.known()?.schoolName?.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""))
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -460,22 +510,45 @@ class GatewayService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
     }
+}
 
-    private fun notifyProblem(text: String) {
-        val n = NotificationCompat.Builder(this, CHANNEL)
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("SMS phone disconnected")
-            .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setAutoCancel(true)
-            .build()
-        runCatching { getSystemService(NotificationManager::class.java)?.notify(2, n) }
+/** Notifications about problems a person should know of, also when only the check-in runs. */
+object GatewayNotes {
+    private const val REMOVED_ID = 2
+    private const val KEY_ID = 4
+    private const val KEY_LASTS_MS = 15 * 60_000L
+
+    fun removed(context: Context) = show(context, REMOVED_ID, "SMS phone disconnected", GatewayError.REMOVED)
+
+    /** Only when it lasts: most phones answer again within seconds. */
+    fun keyUnreadable(context: Context, store: GatewayStore) {
+        if (store.unreadable(System.currentTimeMillis()) >= KEY_LASTS_MS) show(context, KEY_ID, "School SMS are waiting", GatewayText.KEY_UNREADABLE)
     }
 
+    fun keyReadable(context: Context) {
+        runCatching { ContextCompat.getSystemService(context, NotificationManager::class.java)?.cancel(KEY_ID) }
+    }
+
+    private fun show(context: Context, id: Int, title: String, text: String) {
+        GatewayService.channel(context)
+        val open = PendingIntent.getActivity(context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 23) PendingIntent.FLAG_IMMUTABLE else 0))
+        val n = NotificationCompat.Builder(context, GatewayService.CHANNEL)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title)
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(open)
+            .setOnlyAlertOnce(true)
+            .setAutoCancel(true)
+            .build()
+        runCatching { ContextCompat.getSystemService(context, NotificationManager::class.java)?.notify(id, n) }
+    }
 }
 
 /** Plain-language lines (kept apart so they can be tested). */
 object GatewayText {
+    const val KEY_UNREADABLE = "This phone cannot read the school's key right now. It keeps trying by itself and stays connected. If this does not go away, restart the phone."
+    const val START_REFUSED = "Android does not let sending stay on in the background, so waiting SMS go out about every 15 minutes. Open \"Keep this phone ready\" and allow battery use without limits."
     const val NO_PERMISSION = "SMS permission is off. Open the app and allow SMS so this phone can send."
 
     /** Reads the 8-digit code from the website's QR (a link ending in ?c=12345678) or from typed text. */

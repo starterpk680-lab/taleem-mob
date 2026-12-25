@@ -62,7 +62,7 @@ class MainActivity : ComponentActivity() {
                         onDismiss = updater::dismiss,
                     )
                 }
-                var pairing by remember { mutableStateOf(store.pairing()) }
+                var pairing by remember { mutableStateOf(store.known()) }
                 var refresh by remember { mutableIntStateOf(0) }
                 val live by GatewayService.status.collectAsStateWithLifecycle()
                 var perms by remember { mutableStateOf(permissions()) }
@@ -80,7 +80,7 @@ class MainActivity : ComponentActivity() {
                 }
 
                 // The service clears the pairing when the website removes this phone.
-                LaunchedEffect(live.running, live.problem) { pairing = store.pairing() }
+                LaunchedEffect(live.running, live.problem) { pairing = store.known() }
 
                 val p = pairing
                 if (p == null) {
@@ -165,7 +165,7 @@ class MainActivity : ComponentActivity() {
                             confirmDisconnect = false
                             GatewayService.stop(this@MainActivity)
                             scope.launch {
-                                runCatching { api.unpair(p.token) }
+                                (store.pairing()?.token ?: p.token).takeIf { it.isNotBlank() }?.let { t -> runCatching { api.unpair(t) } }
                                 store.clear()
                                 store.lastSchool = p.school
                                 pairing = null
@@ -187,6 +187,14 @@ class MainActivity : ComponentActivity() {
                         onAutostart = { MakerSettings.open(this@MainActivity) },
                         onMarkAutostart = { store.autostartDone = it; refresh++ },
                         onMarkLocked = { store.lockedDone = it; refresh++ },
+                        trouble = remember(refresh, live) {
+                            when {
+                                store.pairing() == null -> GatewayText.KEY_UNREADABLE
+                                store.hold != null -> store.hold
+                                store.startRefusedAt > 0L && !live.running -> GatewayText.START_REFUSED
+                                else -> null
+                            }
+                        },
                         lastWake = GatewayText.lastWake(store.lastWakeAt, store.lastWakeResult),
                         backgroundData = remember(refresh, live) { NetworkWait.backgroundDataAllowed(this@MainActivity) },
                         onBackgroundData = { openBackgroundData() },
@@ -201,7 +209,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         // Paired and not stopped on purpose: make sure it is running (it waits safely if SMS is not allowed yet).
-        if (store.pairing() != null && !store.stopped) GatewayService.start(this)
+        if (store.paired && !store.stopped) GatewayService.start(this)
     }
 
     override fun onNewIntent(intent: Intent) {

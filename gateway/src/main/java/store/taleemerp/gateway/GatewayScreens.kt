@@ -232,6 +232,8 @@ fun StatusScreen(
     /** Data Saver lets this app use the internet in the background. */
     backgroundData: Boolean = true,
     onBackgroundData: () -> Unit = {},
+    /** Why the phone cannot send at the moment although it is connected, also while the service sleeps. */
+    trouble: String? = null,
 ) = Page {
     val colors = LocalTaleemColors.current
     val s = live.state
@@ -241,7 +243,7 @@ fun StatusScreen(
     // One big, clear status.
     val problem = when {
         !perms.sms -> "SMS permission is off"
-        else -> live.problem ?: s?.let(GatewayText::stateProblem)
+        else -> live.problem ?: trouble ?: s?.let(GatewayText::stateProblem)
     }
     val (icon, tint, title, line) = when {
         stopped -> Quad(TkIcons.Pause, MaterialTheme.colorScheme.onSurfaceVariant, "Stopped on this phone", "SMS wait on the website until you start again.")

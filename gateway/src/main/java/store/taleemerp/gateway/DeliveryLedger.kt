@@ -28,6 +28,7 @@ class DeliveryLedger(private val prefs: SharedPreferences, private val now: () -
         private const val KEEP_MS = 7L * 24 * 60 * 60 * 1000
         private const val MAX_SENT = 5_000
         private const val MAX_OUTBOX = 2_000
+        private val LATER = setOf("retry", "not_tried")
         private val LOCK = Any()
         private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
         private val sentSer = MapSerializer(Long.serializer(), Long.serializer())
@@ -44,10 +45,14 @@ class DeliveryLedger(private val prefs: SharedPreferences, private val now: () -
         prefs.edit().putString("sent", json.encodeToString(sentSer, kept)).apply()
     }
 
-    /** Adds results to the outbox (one entry per SMS and status). */
+    /**
+     * Adds results to the outbox (one entry per SMS and status). A newer result replaces an older
+     * "try later" of the same SMS that was never reported: the website must not hear it afterwards.
+     */
     fun queue(results: List<SmsResult>) = synchronized(LOCK) {
         if (results.isEmpty()) return@synchronized
-        val merged = (outbox() + results).distinctBy { it.id to it.status }.takeLast(MAX_OUTBOX)
+        val newer = results.mapTo(HashSet()) { it.id }
+        val merged = (outbox().filterNot { it.id in newer && it.status in LATER } + results).distinctBy { it.id to it.status }.takeLast(MAX_OUTBOX)
         prefs.edit().putString("outbox", json.encodeToString(outSer, merged)).apply()
     }
 

@@ -38,18 +38,26 @@ object GatewayPush {
         }.isSuccess
     }
 
-    /** Asks Firebase for this phone's address and remembers it (null when Firebase is not available). */
-    suspend fun refreshToken(context: Context): String? {
+    fun address(context: Context) = object : PushAddress {
+        override suspend fun current(): String? = ask(context)
+
+        override suspend fun forget() {
+            if (!init(context)) return
+            runCatching {
+                suspendCancellableCoroutine<Unit> { cont -> FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener { cont.resume(Unit) } }
+            }
+        }
+    }
+
+    private suspend fun ask(context: Context): String? {
         if (!init(context)) return null
-        val token = runCatching {
+        return runCatching {
             suspendCancellableCoroutine<String?> { cont ->
                 FirebaseMessaging.getInstance().token
                     .addOnSuccessListener { cont.resume(it) }
                     .addOnFailureListener { cont.resume(null) }
             }
         }.getOrNull()
-        if (!token.isNullOrBlank()) GatewayStore(context).pushToken = token
-        return token
     }
 }
 

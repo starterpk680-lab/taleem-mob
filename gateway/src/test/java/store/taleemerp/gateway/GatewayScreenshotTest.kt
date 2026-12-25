@@ -74,4 +74,13 @@ class GatewayScreenshotTest {
     fun status_saver_not_ready() = shot("97_sms_saver_not_ready") {
         StatusScreen(pairing, live, sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saverBlocked = "The website cannot wake phones yet (phone notifications are not set up there), so it stays on.")
     }
+
+    /** The school's account is paused: still connected, and it says why nothing goes out. */
+    @Test @Config(qualifiers = "w360dp-h1400dp-xhdpi")
+    fun status_school_paused() = shot("98_sms_school_paused") {
+        StatusScreen(
+            pairing, LiveStatus(), sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saver = true,
+            trouble = "The school's account is paused. SMS are sent again when it is active; the phone stays connected. It asks again every 15 minutes.",
+        )
+    }
 }

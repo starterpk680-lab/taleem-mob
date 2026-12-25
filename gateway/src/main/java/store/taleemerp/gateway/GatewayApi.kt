@@ -61,6 +61,8 @@ data class GatewayState(
     @SerialName("can_wake") val canWake: Boolean = false,
     /** Outside the school's sending hours (no SMS at night): when they start, e.g. "7:00 AM". */
     @SerialName("quiet_until_label") val quietUntil: String? = null,
+    /** Google no longer knows this phone's Firebase address: get a new one. */
+    @SerialName("push_token_bad") val pushTokenBad: Boolean = false,
 )
 
 @Serializable data class SmsJob(val id: Long, val to: String, val body: String, val segments: Int = 1, @SerialName("sim_slot") val simSlot: Int? = null)
@@ -79,25 +81,39 @@ data class JobsResponse(
     @SerialName("poll_seconds") val pollSeconds: Int = 30,
     /** The website can wake this phone with a push (Firebase is set up on the website). */
     @SerialName("can_wake") val canWake: Boolean = false,
+    @SerialName("push_token_bad") val pushTokenBad: Boolean = false,
 ) {
-    val state get() = GatewayState(school, phone, paused, active, dailyLimit, sentToday, waiting, simSlot, pollSeconds, canWake)
+    val state get() = GatewayState(school, phone, paused, active, dailyLimit, sentToday, waiting, simSlot, pollSeconds, canWake, pushTokenBad = pushTokenBad)
 }
 
-@Serializable data class SmsResult(val id: Long, val status: String, val error: String? = null)
+/**
+ * What happened to one SMS. [status]: sent, delivered, failed, retry (try later), not_tried (never
+ * started, costs nothing). [reason]: no_signal, radio_off, no_permission, limit, unconfirmed.
+ */
+@Serializable data class SmsResult(val id: Long, val status: String, val error: String? = null, val reason: String? = null)
 
 @Serializable data class ReportRequest(val results: List<SmsResult>)
 
 @Serializable data class JobsRequest(val limit: Int)
 
-@Serializable private data class ErrorBody(val message: String? = null)
+@Serializable private data class ErrorBody(val message: String? = null, val code: String? = null)
 
 /** What went wrong talking to the school. */
 sealed class GatewayError(message: String) : Exception(message) {
     class NoInternet : GatewayError("No internet. The phone will keep trying.")
-    /** The phone was removed on the website (or its key is no longer valid). */
-    class Disconnected : GatewayError("This phone was removed from the school's SMS settings. Connect it again with a new code.")
+    /**
+     * "This phone is not known here." [sure]: the website itself said so (phone_removed). Without that
+     * it may be an older website or the hosting. Never forget the school on this alone: GatewayStore.refused.
+     */
+    class Disconnected(val sure: Boolean = false) : GatewayError(REMOVED)
+    /** Known, but not let in right now (school paused, key lost on the way): the connection stays. */
+    class NotLetIn(val code: String?, message: String) : GatewayError(message)
     class Refused(message: String) : GatewayError(message)
     class Server : GatewayError("TaleemERP is having a problem right now. The phone will keep trying.")
+
+    companion object {
+        const val REMOVED = "This phone was removed from the school's SMS settings. Connect it again with a new code."
+    }
 }
 
 class GatewayApi(private val baseUrl: String, client: OkHttpClient? = null, address: store.taleemerp.core.network.ServerAddress? = null) {
@@ -134,9 +150,16 @@ class GatewayApi(private val baseUrl: String, client: OkHttpClient? = null, addr
             val text = it.body?.string().orEmpty()
             when {
                 it.isSuccessful -> json.decodeFromString(serializer, text.ifBlank { "{}" })
-                it.code == 401 -> throw GatewayError.Disconnected()
                 it.code >= 500 -> throw GatewayError.Server()
-                else -> throw GatewayError.Refused(runCatching { json.decodeFromString(ErrorBody.serializer(), text).message }.getOrNull() ?: "The school did not accept this (code ${it.code}).")
+                else -> {
+                    val body = runCatching { json.decodeFromString(ErrorBody.serializer(), text) }.getOrNull()
+                    throw when {
+                        it.code == 401 && (body?.code == null || body.code == "phone_removed") -> GatewayError.Disconnected(sure = body?.code != null)
+                        token != null && (it.code == 401 || it.code == 403) ->
+                            GatewayError.NotLetIn(body?.code, body?.message ?: "The website does not let this phone in right now (code ${it.code}).")
+                        else -> GatewayError.Refused(body?.message ?: "The school did not accept this (code ${it.code}).")
+                    }
+                }
             }
         }
     }
