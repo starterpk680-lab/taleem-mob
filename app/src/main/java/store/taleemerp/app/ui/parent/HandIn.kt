@@ -53,6 +53,7 @@ import store.taleemerp.core.data.DraftFile
 import store.taleemerp.core.designsystem.Button
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.LocalTaleemColors
+import store.taleemerp.core.designsystem.SchoolText
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TextInput
 import store.taleemerp.core.designsystem.TkIcons
@@ -72,7 +73,7 @@ internal fun FeedbackNote(text: String, returned: Boolean) {
     Surface(shape = MaterialTheme.shapes.small, color = c.tile, contentColor = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 11.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (returned) Box(Modifier.padding(top = 5.dp).size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(c.attention))
-            Text("Teacher: $text", style = MaterialTheme.typography.bodySmall)
+            SchoolText("Teacher: $text", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

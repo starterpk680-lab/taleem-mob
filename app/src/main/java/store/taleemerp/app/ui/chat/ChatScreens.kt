@@ -84,6 +84,7 @@ import store.taleemerp.core.designsystem.PageWithBar
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.RoundIconButton
 import store.taleemerp.core.designsystem.RowsPadding
+import store.taleemerp.core.designsystem.SchoolText
 import store.taleemerp.core.designsystem.SearchField
 import store.taleemerp.core.designsystem.SectionHeader
 import store.taleemerp.core.designsystem.Selector
@@ -169,7 +170,7 @@ private fun ThreadRow(t: ChatThread, onClick: () -> Unit) {
         t.title, text = "About ${t.student.name.orEmpty()}", picture = { Avatar(t.title) }, onClick = onClick,
         under = t.lastPreview?.takeIf { it.isNotBlank() }?.let { words ->
             {
-                Text(
+                SchoolText(
                     words, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (fresh) FontWeight.SemiBold else null), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = if (fresh) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -304,7 +305,7 @@ private fun Bubble(l: ChatLine.Message, t: ChatThread?) {
                 .background(if (m.mine) c.button else MaterialTheme.colorScheme.surface).padding(horizontal = 14.dp, vertical = 9.dp).semantics(mergeDescendants = true) { },
         ) {
             who?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = c.link) }
-            Text(m.body, style = MaterialTheme.typography.bodyLarge, color = ink)
+            SchoolText(m.body, style = MaterialTheme.typography.bodyLarge, color = ink)
             val said = l.state ?: time
             if (said.isNotEmpty()) Text(said, Modifier.align(Alignment.End).padding(top = 1.dp), style = MaterialTheme.typography.labelSmall, color = quiet)
         }

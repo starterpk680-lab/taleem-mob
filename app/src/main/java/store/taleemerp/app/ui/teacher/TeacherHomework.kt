@@ -64,6 +64,7 @@ import store.taleemerp.core.designsystem.Meter
 import store.taleemerp.core.designsystem.PageWithBar
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.RowsPadding
+import store.taleemerp.core.designsystem.SchoolText
 import store.taleemerp.core.designsystem.SectionHeader
 import store.taleemerp.core.designsystem.Selector
 import store.taleemerp.core.designsystem.SmallAction
@@ -181,9 +182,9 @@ fun CheckScreen(
             val h = data.homework
             part("about") {
                 TCard(spacing = 8.dp) {
-                    Text(h.title, style = MaterialTheme.typography.titleLarge)
+                    SchoolText(h.title, Modifier.fillMaxWidth(), style = MaterialTheme.typography.titleLarge)
                     Text(listOfNotNull(h.subject, h.className?.let { c -> h.section?.let { "$c $it" } ?: c }, dueLabel(h.dueOn, Formats.today())).joinToString(", "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    h.description?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    h.description?.takeIf { it.isNotBlank() }?.let { SchoolText(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium) }
                     Attachments(h.attachments, onOpen)
                     if (h.submissionType != "none" && data.students.isNotEmpty()) {
                         val c = data.counts
@@ -245,7 +246,7 @@ fun ReviewForm(ui: ReviewUi, canCheck: Boolean, onFeedback: (String) -> Unit, on
         }
         Text(listOfNotNull("Version ${sub.version}", sub.by?.let { "sent by $it" }, Formats.isoMillis(sub.submittedAt)?.let { Formats.ago(it) }, if (sub.late) "after the due date" else null).joinToString(", "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         sub.body?.takeIf { it.isNotBlank() }?.let {
-            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth()) { Text(it, Modifier.padding(12.dp), style = MaterialTheme.typography.bodyMedium) }
+            Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant, contentColor = MaterialTheme.colorScheme.onSurface, modifier = Modifier.fillMaxWidth()) { SchoolText(it, Modifier.fillMaxWidth().padding(12.dp), style = MaterialTheme.typography.bodyMedium) }
         }
         Attachments(sub.attachments, onOpen)
         if (sub.history.size > 1) {

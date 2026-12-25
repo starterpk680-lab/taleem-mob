@@ -42,6 +42,7 @@ import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.PageWithBar
 import store.taleemerp.core.designsystem.PrimaryButton
+import store.taleemerp.core.designsystem.SchoolText
 import store.taleemerp.core.designsystem.Selector
 import store.taleemerp.core.designsystem.SoftButton
 import store.taleemerp.core.designsystem.TextButton
@@ -88,8 +89,8 @@ fun TeacherDiaryScreen(
                         else -> Chip("Published", Tone.Good)
                     }
                 }
-                d.title?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium) }
-                Text(d.body, style = MaterialTheme.typography.bodyMedium, maxLines = 6, overflow = TextOverflow.Ellipsis)
+                d.title?.takeIf { it.isNotBlank() }?.let { SchoolText(it, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium)) }
+                SchoolText(d.body, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, maxLines = 6, overflow = TextOverflow.Ellipsis)
                 Attachments(d.attachments, onOpen)
                 if (d.canManage) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = { onEdit(d) }) { Text("Edit") }

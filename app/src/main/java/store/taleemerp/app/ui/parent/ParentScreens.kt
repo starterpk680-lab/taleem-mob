@@ -3,6 +3,7 @@ package store.taleemerp.app.ui.parent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +26,7 @@ import store.taleemerp.core.designsystem.Lesson
 import store.taleemerp.core.designsystem.LocalTaleemColors
 import store.taleemerp.core.designsystem.Pill
 import store.taleemerp.core.designsystem.PillTone
+import store.taleemerp.core.designsystem.SchoolText
 import store.taleemerp.core.designsystem.SectionHeader
 import store.taleemerp.core.designsystem.Selector
 import store.taleemerp.core.designsystem.TCard
@@ -47,11 +49,11 @@ fun DiaryCard(d: DiaryItem, onOpen: (Attachment) -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(TkIcons.Diary)
             Column(Modifier.weight(1f)) {
-                Text(d.title?.takeIf { it.isNotBlank() } ?: d.subject ?: "General", style = MaterialTheme.typography.titleMedium)
-                listOfNotNull(d.subject.takeIf { !d.title.isNullOrBlank() }, d.teacher).joinToString(", ").takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                SchoolText(d.title?.takeIf { it.isNotBlank() } ?: d.subject ?: "General", style = MaterialTheme.typography.titleMedium)
+                listOfNotNull(d.subject.takeIf { !d.title.isNullOrBlank() }, d.teacher).joinToString(", ").takeIf { it.isNotBlank() }?.let { SchoolText(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
-        Text(d.body, style = MaterialTheme.typography.bodyMedium)
+        SchoolText(d.body, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium)
         Attachments(d.attachments, onOpen)
     }
 }
@@ -86,12 +88,12 @@ internal fun NoticeCard(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(if (pinned) TkIcons.Pin else TkIcons.Megaphone, accent = Accent.Gold)
             Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                SchoolText(title, style = MaterialTheme.typography.titleMedium)
                 Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 pill?.let { (text, tone) -> Pill(text, tone, Modifier.padding(top = 4.dp)) }
             }
         }
-        if (!body.isNullOrBlank()) Text(body, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis, onTextLayout = { if (!open) longer = it.hasVisualOverflow })
+        if (!body.isNullOrBlank()) SchoolText(body, Modifier.fillMaxWidth(), style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis, onTextLayout = { if (!open) longer = it.hasVisualOverflow })
         if (longer || open) Text(if (open) "Show less" else "Read all", style = MaterialTheme.typography.labelLarge, color = LocalTaleemColors.current.link)
         Attachments(files, onOpen)
         onRemove?.let { TextButton(onClick = it, modifier = Modifier.align(Alignment.End)) { Text("Remove", color = LocalTaleemColors.current.danger) } }
