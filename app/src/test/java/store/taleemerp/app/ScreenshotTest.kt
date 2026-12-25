@@ -1027,4 +1027,88 @@ class ScreenshotTest {
             {}, {}, {}, { null }, {}, {}, {}, {}, {}, {}, {},
         )
     }
+
+    /*
+     * Pictures for the website's home page: the real screens on one phone size, with made-up sample data.
+     * The app itself is in English; schools write notices, diary and messages in Urdu when they like.
+     */
+
+    private fun webShot(name: String, content: @Composable () -> Unit) = shot("web_$name", content = content)
+
+    /** The same in the morning, whenever the tests run: the greeting fits a child who is at school. */
+    private fun webShotMorning(name: String, content: @Composable () -> Unit) {
+        val tz = store.taleemerp.core.util.Formats::class.java.getDeclaredField("tz").apply { isAccessible = true }.get(store.taleemerp.core.util.Formats) as java.util.TimeZone
+        val before = tz.rawOffset
+        try {
+            tz.rawOffset = before + (9 - java.util.Calendar.getInstance(tz).get(java.util.Calendar.HOUR_OF_DAY)) * 3_600_000
+            webShot(name, content)
+        } finally {
+            tz.rawOffset = before
+        }
+    }
+
+    private val urduNotices = listOf(
+        NoticeItem(1, "موسم سرما کی تعطیلات", "تمام والدین کو مطلع کیا جاتا ہے کہ اسکول 22 دسمبر سے 31 دسمبر تک بند رہے گا۔ کلاسیں یکم جنوری سے شروع ہوں گی۔", today, true),
+        NoticeItem(2, "والدین اور اساتذہ کی ملاقات", "ہفتہ کو صبح 10 بجے تشریف لائیں اور اپنے بچے کی کارکردگی پر بات کریں۔", "2026-12-19"),
+        NoticeItem(3, "Annual sports day", "Sports day is on Friday. Children should wear their sports uniform.", "2026-12-17"),
+        NoticeItem(4, "فیس کی یاد دہانی", "براہ کرم دسمبر کی فیس 10 تاریخ تک جمع کروا دیں۔ شکریہ۔", "2026-12-05"),
+    )
+    private val urduChat = listOf(
+        store.taleemerp.core.network.ChatMessage(1, 1, mine = true, body = "السلام علیکم مس، احمد کی طبیعت ٹھیک نہیں تھی، اس لیے ہوم ورک مکمل نہیں ہو سکا۔", at = "${today}T09:08:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(2, 5, body = "وعلیکم السلام۔ کوئی بات نہیں، پیر تک مکمل کروا دیں۔", at = "${today}T09:10:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(3, 1, mine = true, body = "جی بہتر، شکریہ۔ کیا ریاضی کا ٹیسٹ بھی پیر کو ہے؟", at = "${today}T09:12:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(4, 5, body = "جی نہیں، ٹیسٹ بدھ کو ہو گا۔ باب نمبر 4 تیار کروا دیں۔", at = "${today}T09:15:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(5, 5, body = "Exercise 4.2, questions 1 to 10.", at = "${today}T09:16:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(6, 1, mine = true, body = "ٹھیک ہے، ہم آج ہی شروع کر دیتے ہیں۔", at = "${today}T09:19:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(7, 5, body = "بہت خوب۔ احمد محنتی بچہ ہے۔", at = "${today}T09:21:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(8, 1, mine = true, body = "جزاک اللہ مس۔", at = "${today}T09:22:00+05:00"),
+    )
+    private val urduDiary = listOf(
+        DiaryItem(1, today, "اردو", "نظم: برسات", "نظم کے پہلے دو بند زبانی یاد کریں اور مشکل الفاظ کے معنی کاپی میں لکھیں۔", "Sana Malik"),
+        DiaryItem(2, today, "اسلامیات", null, "سبق نمبر 5 پڑھیں اور سوال نمبر 1 تا 4 کے جواب یاد کریں۔", "Hafiz Usman"),
+        DiaryItem(3, today, "Mathematics", "Fractions", "Exercise 3.1 done in class. Revise page 34 at home.", "Imran Qureshi"),
+        DiaryItem(4, "2026-12-09", "اردو", null, "املا کی مشق۔ دس الفاظ تین تین بار لکھیں۔", "Sana Malik"),
+    )
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_owner() = webShotMorning("owner") { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_register() = webShot("register") {
+        val names = listOf("Ahmed Raza", "Ayesha Khan", "Bilal Hussain", "Fatima Noor", "Hamza Ali", "Hira Batool", "Omar Farooq", "Sara Malik", "Zain Tariq")
+        val sheet = store.taleemerp.core.network.RegisterSheet(date = today, section = store.taleemerp.core.network.IdLabel(11, "Class 5 – A"), students = names.mapIndexed { i, n -> store.taleemerp.core.network.RosterStudent(i + 1L, n, i + 1) })
+        val marks = (1L..9L).associateWith { if (it == 4L) "absent" else if (it == 7L) "late" else "present" }
+        teacherFrame("attendance") { Pushed { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(sheet), marks, "", store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}) } }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_collect() = webShot("collect") { Pushed { CollectPicture() } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_parent() = webShotMorning("parent") {
+        val s = summary.copy(summary = summary.summary.copy(attendance = Totals(present = 19, absent = 1, total = 20, percent = 95.0, today = "present")))
+        parentFrame("home") { ParentHome(Resource(s), {}, {}, {}, darkHeader, halfPastNine) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_results() = webShot("results") {
+        val good = result.copy(obtained = 431.0, percentage = 86.2, positionClass = 2, subjects = listOf(
+            SubjectMark("English", 100.0, 87.0, grade = "A", pass = true), SubjectMark("Mathematics", 100.0, 92.0, grade = "A+", pass = true), SubjectMark("Urdu", 100.0, 84.0, grade = "A", pass = true),
+            SubjectMark("General Science", 100.0, 79.0, grade = "B", pass = true), SubjectMark("Islamiyat", 100.0, 89.0, grade = "A", pass = true)))
+        parentFrame("results") { ResultsScreen(Resource(listOf(good, good.copy(examId = 2, exam = "Monthly test, September", date = "2026-09-28", percentage = 81.0))), {}, darkHeader, {}) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_timetable() = webShot("timetable") { parentFrame("timetable") { TimetableScreen(Resource(week), {}, header, today = 3, now = halfPastNine) } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_notices_urdu() = webShot("notices_urdu") { parentFrame("notices") { store.taleemerp.app.ui.parent.NoticesScreen(Resource(urduNotices), {}, {}, header) } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_diary_urdu() = webShot("diary_urdu") { parentFrame("diary") { DiaryScreen(Resource(urduDiary), false, {}, {}, {}, header) } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_chat_urdu() = webShot("chat_urdu") {
+        Pushed { store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, chatThreads[0], urduChat, loading = false, draft = ""), {}, {}, {}) }
+    }
 }
