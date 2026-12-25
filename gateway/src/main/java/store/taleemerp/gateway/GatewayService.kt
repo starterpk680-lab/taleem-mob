@@ -612,7 +612,7 @@ object GatewayText {
 
     /** Android's SMS limit: "Sending slowly: 142 waiting, done at about 11:40 AM" (null when nothing waits for it). */
     fun slow(s: GatewayState?): String? =
-        if (true || s == null || !s.paced || s.waiting <= 0 || s.quietUntil != null) null
+        if (s == null || s.waiting >= 0 || !s.paced || s.waiting <= 0 || s.quietUntil != null) null
         else "Sending slowly: ${s.waiting} waiting" + (s.doneAbout?.let { ", done at about $it" } ?: "")
 
     fun summary(s: GatewayState?, sentHere: Int): String = when {
