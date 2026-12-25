@@ -47,6 +47,9 @@ class SmsSender(private val context: Context, private val phone: PhoneInfo) {
         return SmsOutcome.of(job.id, codes)
     }
 
+    /** How many SMS Android counts for this message. */
+    fun parts(job: SmsJob): Int = runCatching { managerFor(job.simSlot)?.divideMessage(job.body)?.size }.getOrNull() ?: job.segments
+
     @Suppress("DEPRECATION")
     private fun managerFor(slot: Int?): SmsManager? {
         val subId = slot?.let { s -> phone.sims().firstOrNull { it.slot == s }?.subscriptionId }?.takeIf { it >= 0 }

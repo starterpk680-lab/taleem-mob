@@ -59,7 +59,7 @@ class StayConnectedTest {
 
     @Before fun setUp() {
         GatewayStore.cipherFor = { keystore }
-        listOf("gateway", "gateway_delivery", "gateway_pushed").forEach { context.getSharedPreferences(it, Context.MODE_PRIVATE).edit().clear().commit() }
+        listOf("gateway", "gateway_delivery", "gateway_pushed", SmsPace.PREFS).forEach { context.getSharedPreferences(it, Context.MODE_PRIVATE).edit().clear().commit() }
         store = GatewayStore(context)
         store.save(GatewayStore.Pairing("gw_key", "al-noor", "Al-Noor", "School phone"))
         server = MockWebServer().apply {
@@ -82,7 +82,7 @@ class StayConnectedTest {
 
     private fun checkIn() = runBlocking {
         CheckIn(
-            store, GatewayApi(server.url("/").toString()), DeliveryLedger(context), firebase,
+            store, GatewayApi(server.url("/").toString()), DeliveryLedger(context), firebase, SmsPace(context.getSharedPreferences(SmsPace.PREFS, Context.MODE_PRIVATE)) { clock }, { 1 },
             heartbeat = { PhoneInfo(context).heartbeat(store) }, smsAllowed = { true }, running = { false }, startService = { serviceMayStart },
             gapMs = 0, settleMs = 0, now = { clock },
         ) { job -> if (signal) { sent += job.id; SmsResult(job.id, "sent") } else SmsOutcome.of(job.id, listOf(4)) }.run()
@@ -265,7 +265,7 @@ class StayConnectedTest {
 
     @Test fun reports_say_why_and_which_were_never_tried() = runBlocking {
         val ledger = DeliveryLedger(context)
-        val results = SmsBatch(ledger, 0) { SmsOutcome.of(it.id, listOf(4)) }.run((1L..3L).map { SmsJob(it, "+92", "x") })
+        val results = SmsBatch(ledger, SmsPace(context), { 1 }, 0) { SmsOutcome.of(it.id, listOf(4)) }.run((1L..3L).map { SmsJob(it, "+92", "x") })
         assertEquals(listOf("retry", "not_tried", "not_tried"), results.map { it.status })
         ledger.queue(results)
         ledger.flush(GatewayApi(server.url("/").toString()), "gw_key")

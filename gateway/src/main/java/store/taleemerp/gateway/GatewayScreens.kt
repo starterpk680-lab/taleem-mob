@@ -234,6 +234,10 @@ fun StatusScreen(
     onBackgroundData: () -> Unit = {},
     /** Why the phone cannot send at the moment although it is connected, also while the service sleeps. */
     trouble: String? = null,
+    /** SMS parts in 30 minutes (Android's limit), and whether this phone may use more than the safe number. */
+    speed: Int = SmsPace.SAFE,
+    mayRaiseSpeed: Boolean = true,
+    onSpeed: (Int) -> Unit = {},
 ) = Page {
     val colors = LocalTaleemColors.current
     val s = live.state
@@ -248,6 +252,8 @@ fun StatusScreen(
     val (icon, tint, title, line) = when {
         stopped -> Quad(TkIcons.Pause, MaterialTheme.colorScheme.onSurfaceVariant, "Stopped on this phone", "SMS wait on the website until you start again.")
         problem != null -> Quad(TkIcons.Alert, colors.warning, "Needs your attention", problem)
+        GatewayText.slow(s) != null && (saver || live.running) ->
+            Quad(TkIcons.Clock, colors.success, "Sending slowly", "${GatewayText.slow(s)!!.removePrefix("Sending slowly: ")}. Android lets one app send only about 30 SMS parts in 30 minutes. It goes on by itself.")
         saver && !live.running -> Quad(TkIcons.Moon, colors.success, "Ready · asleep to save battery", "Wakes up by itself when the school sends SMS, then sleeps again. You can close the app.")
         !live.running -> Quad(TkIcons.Pause, MaterialTheme.colorScheme.onSurfaceVariant, "Not running", "Tap Start sending.")
         else -> Quad(TkIcons.Done, colors.success, "Sending is on", GatewayText.summary(s, live.sentHere))
@@ -289,6 +295,7 @@ fun StatusScreen(
             ),
         )
         RunModeCard(saver, alwaysOn, saverBlocked, onAlwaysOn)
+        SpeedCard(speed, mayRaiseSpeed, onSpeed)
         ScreenOffHelp()
     }
 
@@ -336,6 +343,31 @@ private fun RunModeCard(saver: Boolean, alwaysOn: Boolean, blocked: String?, onA
         )
         if (!alwaysOn && !saver && blocked != null) {
             Text(blocked, style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.warning)
+        }
+    }
+}
+
+/** Android's SMS limit: stay safely below, or go faster on a phone that allows more. */
+@Composable
+private fun SpeedCard(speed: Int, mayRaise: Boolean, onSpeed: (Int) -> Unit) {
+    Section("Sending speed")
+    SoftCard {
+        if (mayRaise) {
+            SmsPace.CHOICES.forEachIndexed { i, n ->
+                if (i > 0) HorizontalDivider()
+                ModeRow(
+                    selected = speed == n,
+                    title = if (n == SmsPace.SAFE) "Safe (recommended)" else "Up to $n in 30 minutes",
+                    line = when (i) {
+                        0 -> "Up to $n SMS parts in 30 minutes, just below Android's usual limit. A long or Urdu SMS has several parts."
+                        1 -> "Only if this phone allows more. If Android stops it once, it goes back to safe by itself."
+                        else -> "Only for a phone that already works well with the step above."
+                    },
+                    onClick = { onSpeed(n) },
+                )
+            }
+        } else {
+            Text("Up to ${SmsPace.SAFE} SMS parts in 30 minutes. Android's limit was reached on this phone before, so it cannot go faster. To finish sooner, connect a second phone.", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

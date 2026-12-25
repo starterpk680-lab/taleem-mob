@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
         linkCode.value = codeFromIntent(intent)
         val store = GatewayStore(this)
         val phone = PhoneInfo(this)
+        val pace = SmsPace(this)
         val server = ServerAddress.get(this, BuildConfig.API_BASE_URL)
         val api = GatewayApi(BuildConfig.API_BASE_URL, address = server)
         // Updates itself from the TaleemERP website (not on Play Store): same key, installs over the old version.
@@ -167,6 +168,7 @@ class MainActivity : ComponentActivity() {
                             scope.launch {
                                 (store.pairing()?.token ?: p.token).takeIf { it.isNotBlank() }?.let { t -> runCatching { api.unpair(t) } }
                                 store.clear()
+                                GatewayNotes.keyReadable(this@MainActivity) // solved
                                 store.lastSchool = p.school
                                 pairing = null
                             }
@@ -189,12 +191,15 @@ class MainActivity : ComponentActivity() {
                         onMarkLocked = { store.lockedDone = it; refresh++ },
                         trouble = remember(refresh, live) {
                             when {
-                                store.pairing() == null -> GatewayText.KEY_UNREADABLE
+                                store.pairing() == null -> GatewayText.keyProblem(store.unreadableMs)
                                 store.hold != null -> store.hold
                                 store.startRefusedAt > 0L && !live.running -> GatewayText.START_REFUSED
                                 else -> null
                             }
                         },
+                        speed = remember(refresh, live) { pace.parts },
+                        mayRaiseSpeed = remember(refresh, live) { pace.mayRaise },
+                        onSpeed = { pace.parts = it; refresh++ },
                         lastWake = GatewayText.lastWake(store.lastWakeAt, store.lastWakeResult),
                         backgroundData = remember(refresh, live) { NetworkWait.backgroundDataAllowed(this@MainActivity) },
                         onBackgroundData = { openBackgroundData() },

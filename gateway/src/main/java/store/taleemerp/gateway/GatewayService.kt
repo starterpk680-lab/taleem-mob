@@ -142,6 +142,7 @@ class GatewayService : Service() {
     private lateinit var phone: PhoneInfo
     private lateinit var sender: SmsSender
     private val ledger by lazy { DeliveryLedger(this) }
+    private val pace by lazy { SmsPace(this) }
     private val api by lazy { GatewayApi(BuildConfig.API_BASE_URL, address = ServerAddress.get(this, BuildConfig.API_BASE_URL)) }
     private var wake: PowerManager.WakeLock? = null
     private var awake: PowerManager.WakeLock? = null
@@ -211,9 +212,8 @@ class GatewayService : Service() {
                 _status.value = _status.value.copy(problem = null)
                 return it.token
             }
-            _status.value = _status.value.copy(problem = GatewayText.KEY_UNREADABLE)
+            _status.value = _status.value.copy(problem = GatewayNotes.keyUnreadable(this, store))
             refreshNote()
-            GatewayNotes.keyUnreadable(this, store)
             if (store.saver && System.currentTimeMillis() - from >= GIVE_UP_MS) return null
             stayAwake()
             nap(wait)
@@ -287,7 +287,7 @@ class GatewayService : Service() {
                     update(s, null)
                 }
                 // Reports kept from a bad connection go first, so the website never re-queues an SMS that was sent.
-                if (ledger.pending().isNotEmpty() && runCatching { ledger.flush(api, token) }.getOrDefault(false)) {
+                if (ledger.pending().isNotEmpty() && runCatching { ledger.flush(api, token, pace) }.getOrDefault(false)) {
                     // "…reported when the internet works" is now done: say so, and tell the website soon.
                     val done = GatewayText.markReported(store.lastWakeResult)
                     if (done != store.lastWakeResult) {
@@ -295,7 +295,7 @@ class GatewayService : Service() {
                         lastBeat = 0L
                     }
                 }
-                val r = api.jobs(token, limit = 10)
+                val r = api.jobs(token, limit = 10, parts = pace.free())
                 update(r.state, null)
                 val wakeAt = store.lastWakeAt
                 if (wakeAt > answeredWake) {
@@ -381,20 +381,23 @@ class GatewayService : Service() {
         return true
     }
 
-    /** Sends the batch; returns true when the SIM had no signal (the rest go back for later). */
+    /**
+     * Sends the batch; returns true when the SIM had no signal (the rest go back for later). Android's
+     * limit is no problem to show: the website hands out more when there is room (SmsPace).
+     */
     private suspend fun sendBatch(token: String, jobs: List<SmsJob>): Boolean {
         val results = sendJobs(jobs)
-        val noSignal = results.any { it.status == "retry" }
+        val problem = results.lastOrNull { it.status == "retry" && it.reason != "limit" }
         val delivered = SmsResults.drainDelivered().map { SmsResult(it, "delivered") }
         reportSafely(token, results + delivered)
-        if (noSignal) _status.value = _status.value.copy(problem = results.lastOrNull { it.status == "retry" }?.error)
-        return noSignal
+        if (problem != null) _status.value = _status.value.copy(problem = problem.error)
+        return problem != null
     }
 
     private suspend fun sendJobs(jobs: List<SmsJob>): List<SmsResult> {
         var results = emptyList<SmsResult>()
         holdWake {
-            results = SmsBatch(ledger, send = sender::send).run(jobs) { res ->
+            results = SmsBatch(ledger, pace, sender::parts, send = sender::send).run(jobs) { res ->
                 val s = _status.value
                 when (res.status) {
                     "sent" -> _status.value = s.copy(sentHere = s.sentHere + 1)
@@ -419,7 +422,7 @@ class GatewayService : Service() {
         ledger.queue(results)
         PushedJobs(this).remove(pushed.map { it.id })
         val sent = results.count { it.status == "sent" }
-        store.lastWakeResult = GatewayText.pushedResult(sent, pushed.size, runCatching { pairingToken()?.let { ledger.flush(api, it) } == true }.getOrDefault(false))
+        store.lastWakeResult = GatewayText.pushedResult(sent, pushed.size, runCatching { pairingToken()?.let { ledger.flush(api, it, pace) } == true }.getOrDefault(false))
         true
     }
 
@@ -438,7 +441,7 @@ class GatewayService : Service() {
         ledger.queue(results)
         repeat(3) { attempt ->
             try {
-                if (ledger.flush(api, token)) return
+                if (ledger.flush(api, token, pace)) return
             } catch (e: GatewayError.Disconnected) {
                 throw e
             } catch (e: GatewayError.NotLetIn) {
@@ -516,17 +519,31 @@ class GatewayService : Service() {
 object GatewayNotes {
     private const val REMOVED_ID = 2
     private const val KEY_ID = 4
+    private const val KEY_LOST_ID = 5
     private const val KEY_LASTS_MS = 15 * 60_000L
 
     fun removed(context: Context) = show(context, REMOVED_ID, "SMS phone disconnected", GatewayError.REMOVED)
 
-    /** Only when it lasts: most phones answer again within seconds. */
-    fun keyUnreadable(context: Context, store: GatewayStore) {
-        if (store.unreadable(System.currentTimeMillis()) >= KEY_LASTS_MS) show(context, KEY_ID, "School SMS are waiting", GatewayText.KEY_UNREADABLE)
+    /**
+     * Only when it lasts: most phones answer again within seconds. After a day it says to connect
+     * again, as a notification of its own, so the phone makes a sound once more. Returns the text.
+     */
+    fun keyUnreadable(context: Context, store: GatewayStore, now: Long = System.currentTimeMillis()): String {
+        val ms = store.unreadable(now)
+        val text = GatewayText.keyProblem(ms)
+        if (ms >= GatewayText.KEY_LOST_MS) {
+            cancel(context, KEY_ID)
+            show(context, KEY_LOST_ID, "Connect this phone again", text)
+        } else if (ms >= KEY_LASTS_MS) {
+            show(context, KEY_ID, "School SMS are waiting", text)
+        }
+        return text
     }
 
-    fun keyReadable(context: Context) {
-        runCatching { ContextCompat.getSystemService(context, NotificationManager::class.java)?.cancel(KEY_ID) }
+    fun keyReadable(context: Context) = cancel(context, KEY_ID, KEY_LOST_ID)
+
+    private fun cancel(context: Context, vararg ids: Int) {
+        runCatching { ContextCompat.getSystemService(context, NotificationManager::class.java)?.let { m -> ids.forEach(m::cancel) } }
     }
 
     private fun show(context: Context, id: Int, title: String, text: String) {
@@ -548,6 +565,12 @@ object GatewayNotes {
 /** Plain-language lines (kept apart so they can be tested). */
 object GatewayText {
     const val KEY_UNREADABLE = "This phone cannot read the school's key right now. It keeps trying by itself and stays connected. If this does not go away, restart the phone."
+    const val KEY_LOST = "This phone could not read the school's key for a whole day. Tap \"Disconnect from school\" and connect it again with a new code from the website (SMS settings). Waiting SMS are not lost."
+    const val KEY_LOST_MS = 24 * 60 * 60_000L
+
+    /** What to do about a key that cannot be read, depending on how long that has been so. */
+    fun keyProblem(ms: Long): String = KEY_UNREADABLE
+
     const val START_REFUSED = "Android does not let sending stay on in the background, so waiting SMS go out about every 15 minutes. Open \"Keep this phone ready\" and allow battery use without limits."
     const val NO_PERMISSION = "SMS permission is off. Open the app and allow SMS so this phone can send."
 
@@ -587,10 +610,16 @@ object GatewayText {
         return f.format(java.util.Date(at)) + (if (result.isNotBlank()) " · $result" else "")
     }
 
+    /** Android's SMS limit: "Sending slowly: 142 waiting, done at about 11:40 AM" (null when nothing waits for it). */
+    fun slow(s: GatewayState?): String? =
+        if (true || s == null || !s.paced || s.waiting <= 0 || s.quietUntil != null) null
+        else "Sending slowly: ${s.waiting} waiting" + (s.doneAbout?.let { ", done at about $it" } ?: "")
+
     fun summary(s: GatewayState?, sentHere: Int): String = when {
         s == null -> "Connecting to the school…"
         s.quietUntil != null && s.waiting > 0 -> "Night hours: ${s.waiting} SMS wait until ${s.quietUntil} · ${s.sentToday} of ${s.dailyLimit} sent today"
         s.quietUntil != null -> "Night hours until ${s.quietUntil} · ${s.sentToday} of ${s.dailyLimit} sent today"
+        slow(s) != null -> "${slow(s)} · ${s.sentToday} of ${s.dailyLimit} sent today"
         s.waiting > 0 -> "Sending… ${s.waiting} waiting · ${s.sentToday} of ${s.dailyLimit} sent today"
         else -> "Ready · ${s.sentToday} of ${s.dailyLimit} sent today"
     }

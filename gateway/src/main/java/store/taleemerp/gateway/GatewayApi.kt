@@ -44,6 +44,8 @@ data class Heartbeat(
     @SerialName("last_wake") val lastWake: String? = null,
     /** This phone's key, so waiting SMS can come inside the wake-up, encrypted (PushCrypto). */
     @SerialName("push_key") val pushKey: String? = null,
+    /** SMS parts in 30 minutes, chosen in the app (SmsPace). */
+    @SerialName("sms_pace") val smsPace: Int? = null,
 )
 
 @Serializable
@@ -63,6 +65,9 @@ data class GatewayState(
     @SerialName("quiet_until_label") val quietUntil: String? = null,
     /** Google no longer knows this phone's Firebase address: get a new one. */
     @SerialName("push_token_bad") val pushTokenBad: Boolean = false,
+    /** SMS wait because of Android's limit, and until about when ("11:40 AM"). */
+    val paced: Boolean = false,
+    @SerialName("done_about_label") val doneAbout: String? = null,
 )
 
 @Serializable data class SmsJob(val id: Long, val to: String, val body: String, val segments: Int = 1, @SerialName("sim_slot") val simSlot: Int? = null)
@@ -82,8 +87,10 @@ data class JobsResponse(
     /** The website can wake this phone with a push (Firebase is set up on the website). */
     @SerialName("can_wake") val canWake: Boolean = false,
     @SerialName("push_token_bad") val pushTokenBad: Boolean = false,
+    val paced: Boolean = false,
+    @SerialName("done_about_label") val doneAbout: String? = null,
 ) {
-    val state get() = GatewayState(school, phone, paused, active, dailyLimit, sentToday, waiting, simSlot, pollSeconds, canWake, pushTokenBad = pushTokenBad)
+    val state get() = GatewayState(school, phone, paused, active, dailyLimit, sentToday, waiting, simSlot, pollSeconds, canWake, pushTokenBad = pushTokenBad, paced = paced, doneAbout = doneAbout)
 }
 
 /**
@@ -92,9 +99,9 @@ data class JobsResponse(
  */
 @Serializable data class SmsResult(val id: Long, val status: String, val error: String? = null, val reason: String? = null)
 
-@Serializable data class ReportRequest(val results: List<SmsResult>)
+@Serializable data class ReportRequest(val results: List<SmsResult>, @SerialName("wait_seconds") val waitSeconds: Int? = null)
 
-@Serializable data class JobsRequest(val limit: Int)
+@Serializable data class JobsRequest(val limit: Int, val parts: Int? = null)
 
 @Serializable private data class ErrorBody(val message: String? = null, val code: String? = null)
 
@@ -125,10 +132,12 @@ class GatewayApi(private val baseUrl: String, client: OkHttpClient? = null, addr
 
     suspend fun heartbeat(token: String, h: Heartbeat): GatewayState = call("POST", "api/v1/gateway/heartbeat", token, json.encodeToString(Heartbeat.serializer(), h), GatewayState.serializer())
 
-    suspend fun jobs(token: String, limit: Int): JobsResponse = call("POST", "api/v1/gateway/jobs", token, json.encodeToString(JobsRequest.serializer(), JobsRequest(limit)), JobsResponse.serializer())
+    /** [parts]: how many SMS parts may go now (Android's limit, SmsPace). */
+    suspend fun jobs(token: String, limit: Int, parts: Int? = null): JobsResponse = call("POST", "api/v1/gateway/jobs", token, json.encodeToString(JobsRequest.serializer(), JobsRequest(limit, parts)), JobsResponse.serializer())
 
-    suspend fun report(token: String, results: List<SmsResult>) {
-        call("POST", "api/v1/gateway/report", token, json.encodeToString(ReportRequest.serializer(), ReportRequest(results)), GatewayState.serializer())
+    /** [waitSeconds]: this phone may not send before that (Android's limit). */
+    suspend fun report(token: String, results: List<SmsResult>, waitSeconds: Int? = null) {
+        call("POST", "api/v1/gateway/report", token, json.encodeToString(ReportRequest.serializer(), ReportRequest(results, waitSeconds?.takeIf { it > 0 })), GatewayState.serializer())
     }
 
     suspend fun unpair(token: String) {

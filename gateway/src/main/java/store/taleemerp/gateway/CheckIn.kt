@@ -9,6 +9,8 @@ class CheckIn(
     private val api: GatewayApi,
     private val ledger: DeliveryLedger,
     private val address: PushAddress,
+    private val pace: SmsPace,
+    private val parts: (SmsJob) -> Int,
     private val heartbeat: () -> Heartbeat,
     private val smsAllowed: () -> Boolean,
     /** The sending service is running. */
@@ -37,8 +39,9 @@ class CheckIn(
             if (s.pushTokenBad && keeper.replace()) s = api.heartbeat(token, heartbeat())
             store.serverCanWake = s.canWake
             // Reports kept from an earlier bad connection (see DeliveryLedger).
-            runCatching { ledger.flush(api, token) }
-            val waiting = s.waiting > 0 && s.active && !s.paused && smsAllowed()
+            runCatching { ledger.flush(api, token, pace) }
+            // While Android's limit is reached there is nothing to start for.
+            val waiting = s.waiting > 0 && s.active && !s.paused && smsAllowed() && pace.free() > 0
             if (!running() && (waiting || !store.saver)) {
                 // Prefer the service (shows progress, stays on in "Always on"); if Android refuses, send a small batch now.
                 val started = startService()
@@ -61,13 +64,13 @@ class CheckIn(
 
     private suspend fun sendNow(token: String) {
         repeat(3) {
-            val r = api.jobs(token, limit = 10)
+            val r = api.jobs(token, limit = 10, parts = pace.free())
             if (r.jobs.isEmpty()) return
-            val results = SmsBatch(ledger, gapMs, send).run(r.jobs)
+            val results = SmsBatch(ledger, pace, parts, gapMs, send).run(r.jobs)
             delay(settleMs) // let delivery reports arrive
             ledger.queue(results + SmsResults.drainDelivered().map { SmsResult(it, "delivered") })
-            ledger.flush(api, token)
-            if (results.any { it.status == "retry" }) return
+            ledger.flush(api, token, pace)
+            if (results.any { it.status == "retry" || it.status == "not_tried" }) return
         }
     }
 }

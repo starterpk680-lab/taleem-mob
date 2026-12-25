@@ -83,4 +83,17 @@ class GatewayScreenshotTest {
             trouble = "The school's account is paused. SMS are sent again when it is active; the phone stays connected. It asks again every 15 minutes.",
         )
     }
+
+    /** Android's SMS limit: goes on by itself, and says when it is done. */
+    @Test @Config(qualifiers = "w360dp-h1700dp-xhdpi")
+    fun status_sending_slowly() = shot("99_sms_sending_slowly") {
+        val slow = live.copy(state = live.state!!.copy(waiting = 142, paced = true, doneAbout = "11:40 AM"))
+        StatusScreen(pairing, slow, sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saver = true)
+    }
+
+    @Test @Config(qualifiers = "w320dp-h2400dp-mdpi")
+    fun status_speed_locked_large_text() = shot("99b_sms_speed_locked_large", dark = true, fontScale = 1.5f) {
+        val slow = live.copy(state = live.state!!.copy(waiting = 142, paced = true, doneAbout = "tomorrow, 9:05 AM"))
+        StatusScreen(pairing, slow, sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saver = true, mayRaiseSpeed = false)
+    }
 }
