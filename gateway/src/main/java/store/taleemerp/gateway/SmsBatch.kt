@@ -1,0 +1,33 @@
+package store.taleemerp.gateway
+
+import kotlinx.coroutines.delay
+
+/** Sends SMS one by one from the SIM (no internet needed). The same for the service, the check-in and pushed SMS. */
+class SmsBatch(private val ledger: DeliveryLedger, private val gapMs: Long = GAP_MS, private val send: suspend (SmsJob) -> SmsResult) {
+    companion object {
+        const val GAP_MS = 2_500L // carriers block phones that send too fast
+    }
+
+    suspend fun run(jobs: List<SmsJob>, onResult: (SmsResult) -> Unit = {}): List<SmsResult> {
+        val results = mutableListOf<SmsResult>()
+        var stopped = false
+        for ((i, job) in jobs.withIndex()) {
+            if (stopped) {
+                results += SmsResult(job.id, "retry", "No mobile signal on the SIM.")
+                continue
+            }
+            // Handed out again (its earlier report was late): never text the parent twice.
+            if (ledger.alreadySent(job.id)) {
+                results += SmsResult(job.id, "sent")
+                continue
+            }
+            val res = send(job)
+            if (res.status == "sent") ledger.markSent(job.id)
+            if (res.status == "retry") stopped = true
+            results += res
+            onResult(res)
+            if (!stopped && i < jobs.lastIndex) delay(gapMs)
+        }
+        return results
+    }
+}

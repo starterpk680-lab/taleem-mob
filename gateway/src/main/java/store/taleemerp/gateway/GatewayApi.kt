@@ -83,7 +83,7 @@ data class JobsResponse(
     val state get() = GatewayState(school, phone, paused, active, dailyLimit, sentToday, waiting, simSlot, pollSeconds, canWake)
 }
 
-@Serializable data class SmsResult(val id: Long, val status: String, val error: String? = null)
+@Serializable data class SmsResult(val id: Long, val status: String, val error: String? = null, val reason: String? = null)
 
 @Serializable data class ReportRequest(val results: List<SmsResult>)
 

@@ -19,8 +19,26 @@ import javax.security.auth.x500.X500Principal
  * and app backups are switched off so it cannot be copied to another phone.
  */
 class GatewayStore(private val context: Context) {
+    companion object {
+        /** The phone's Keystore; tests put their own here. */
+        internal var cipherFor: (Context) -> KeyCipher = ::GatewayCipher
+    }
+
     private val prefs = context.getSharedPreferences("gateway", Context.MODE_PRIVATE)
-    private val cipher = GatewayCipher(context)
+    private val cipher = cipherFor(context)
+
+    /** Connected to a school. */
+    val paired: Boolean get() = pairing() != null
+
+    /** Why the website does not let this phone in at the moment, or null. */
+    var hold: String?
+        get() = prefs.getString("hold", null)
+        set(v) = prefs.edit().putString("hold", v).apply()
+
+    /** When Android last refused to let sending start in the background (0 = it did not). */
+    var startRefusedAt: Long
+        get() = prefs.getLong("start_refused_at", 0L)
+        set(v) = prefs.edit().putLong("start_refused_at", v).apply()
 
     data class Pairing(val token: String, val school: String, val schoolName: String, val phoneName: String)
 
@@ -106,15 +124,21 @@ class GatewayStore(private val context: Context) {
         set(v) = prefs.edit().putString("last_wake_result", v).apply()
 }
 
+/** Encrypts what this phone keeps. Null when the phone cannot do it (right now). */
+interface KeyCipher {
+    fun encrypt(plain: String): String?
+    fun decrypt(stored: String): String?
+}
+
 /** AES in the Keystore on Android 6+, RSA in the Keystore on Android 5 (AES keys need Android 6). */
-class GatewayCipher(private val context: Context) {
+class GatewayCipher(private val context: Context) : KeyCipher {
     private val aes = TokenCipher()
     private val alias = "taleem_gateway_rsa"
 
-    fun encrypt(plain: String): String? =
+    override fun encrypt(plain: String): String? =
         if (Build.VERSION.SDK_INT >= 23) aes.encrypt(plain)?.let { "a:$it" } else rsaEncrypt(plain)?.let { "r:$it" }
 
-    fun decrypt(stored: String): String? = when {
+    override fun decrypt(stored: String): String? = when {
         stored.startsWith("a:") -> aes.decrypt(stored.substring(2))
         stored.startsWith("r:") -> rsaDecrypt(stored.substring(2))
         else -> null

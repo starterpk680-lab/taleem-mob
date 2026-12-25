@@ -7,7 +7,6 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.withLock
 import store.taleemerp.core.network.ServerAddress
 
@@ -48,21 +47,7 @@ class PushedWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         if (jobs.isEmpty()) return Result.success()
         val ledger = DeliveryLedger(ctx)
         val sender = SmsSender(ctx, phone)
-        val results = mutableListOf<SmsResult>()
-        for ((i, job) in jobs.withIndex()) {
-            if (results.any { it.status == "retry" }) {
-                results += SmsResult(job.id, "retry", "No mobile signal on the SIM.")
-                continue
-            }
-            if (ledger.alreadySent(job.id)) {
-                results += SmsResult(job.id, "sent")
-                continue
-            }
-            val res = sender.send(job)
-            if (res.status == "sent") ledger.markSent(job.id)
-            results += res
-            if (i < jobs.lastIndex) delay(2_500L)
-        }
+        val results = SmsBatch(ledger, send = sender::send).run(jobs)
         ledger.queue(results)
         pushed.remove(jobs.map { it.id })
         val reported = runCatching {

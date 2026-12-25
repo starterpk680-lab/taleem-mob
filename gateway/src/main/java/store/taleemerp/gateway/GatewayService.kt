@@ -54,7 +54,6 @@ class GatewayService : Service() {
     companion object {
         private const val CHANNEL = "sending"
         private const val NOTE_ID = 1
-        private const val GAP_BETWEEN_SMS_MS = 2_500L // carriers block phones that send too fast
         private const val HEARTBEAT_MS = 2 * 60_000L
         private const val AWAKE_MS = 15 * 60_000L // longer than any single loop (at most a few minutes)
 
@@ -330,31 +329,16 @@ class GatewayService : Service() {
         return noSignal
     }
 
-    /** Sends SMS one by one from the SIM (no internet needed). After "no signal" the rest are marked for retry. */
     private suspend fun sendJobs(jobs: List<SmsJob>): List<SmsResult> {
-        val results = mutableListOf<SmsResult>()
-        var noSignal = false
+        var results = emptyList<SmsResult>()
         holdWake {
-            for ((i, job) in jobs.withIndex()) {
-                if (noSignal) {
-                    results += SmsResult(job.id, "retry", "No mobile signal on the SIM.")
-                    continue
-                }
-                // Handed out again (its earlier report was late): never text the parent twice.
-                if (ledger.alreadySent(job.id)) {
-                    results += SmsResult(job.id, "sent")
-                    continue
-                }
-                val res = sender.send(job)
-                if (res.status == "sent") ledger.markSent(job.id)
-                results += res
+            results = SmsBatch(ledger, send = sender::send).run(jobs) { res ->
+                val s = _status.value
                 when (res.status) {
-                    "sent" -> _status.value = _status.value.copy(sentHere = _status.value.sentHere + 1)
-                    "failed" -> _status.value = _status.value.copy(failedHere = _status.value.failedHere + 1)
-                    "retry" -> noSignal = true
+                    "sent" -> _status.value = s.copy(sentHere = s.sentHere + 1)
+                    "failed" -> _status.value = s.copy(failedHere = s.failedHere + 1)
                 }
                 refreshNote()
-                if (i < jobs.lastIndex) delay(GAP_BETWEEN_SMS_MS)
             }
         }
         return results

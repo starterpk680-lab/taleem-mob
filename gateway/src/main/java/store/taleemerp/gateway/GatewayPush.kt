@@ -38,6 +38,15 @@ object GatewayPush {
         }.isSuccess
     }
 
+    fun address(context: Context) = object : PushAddress {
+        override suspend fun current(): String? = refreshToken(context)
+
+        override suspend fun forget() {
+            if (!init(context)) return
+            suspendCancellableCoroutine<Unit> { cont -> FirebaseMessaging.getInstance().deleteToken().addOnCompleteListener { cont.resume(Unit) } }
+        }
+    }
+
     /** Asks Firebase for this phone's address and remembers it (null when Firebase is not available). */
     suspend fun refreshToken(context: Context): String? {
         if (!init(context)) return null
