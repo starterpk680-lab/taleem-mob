@@ -44,7 +44,6 @@ class MainActivity : ComponentActivity() {
         linkCode.value = codeFromIntent(intent)
         val store = GatewayStore(this)
         val phone = PhoneInfo(this)
-        val pace = SmsPace(this)
         val server = ServerAddress.get(this, BuildConfig.API_BASE_URL)
         val api = GatewayApi(BuildConfig.API_BASE_URL, address = server)
         // Updates itself from the TaleemERP website (not on Play Store): same key, installs over the old version.
@@ -197,9 +196,6 @@ class MainActivity : ComponentActivity() {
                                 else -> null
                             }
                         },
-                        speed = remember(refresh, live) { pace.parts },
-                        mayRaiseSpeed = remember(refresh, live) { pace.mayRaise },
-                        onSpeed = { pace.parts = it; refresh++ },
                         lastWake = GatewayText.lastWake(store.lastWakeAt, store.lastWakeResult),
                         backgroundData = remember(refresh, live) { NetworkWait.backgroundDataAllowed(this@MainActivity) },
                         onBackgroundData = { openBackgroundData() },

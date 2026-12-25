@@ -87,7 +87,8 @@ Note on encryption: in competitors, E2E protects message text from **their own c
 
 - **Counting (`SmsPace`):** Android lets one app send about 30 SMS in 30 minutes, and every part of a long SMS counts. The phone counts the parts it really makes (`divideMessage`), keeps the count across restarts and stays at 28 in any 30 minutes. What does not fit is reported `not_tried` with `wait_seconds`; `parts` in the jobs request says how many may come.
 - **Limit reached anyway** (a phone maker may use a smaller number): nothing goes for 30 minutes, and the SMS never fails.
-- **Speed can be raised** to 60 or 100 in the app, only while the phone has never reported the limit. The first time it does, it goes back to 28 and stays there.
+- **The speed is fixed at 28 and cannot be raised.** Above its limit Android shows a question and holds the SMS. The app gets no answer, so it can only report `unconfirmed`, not `limit`. The SMS is tried again later, and the parent can get it twice. A higher number saved by a test version is ignored.
+- **`unconfirmed` close to the limit counts as the limit:** when 20 or more parts were already sent in the last 30 minutes, the phone pauses for 30 minutes and tells the website (`wait_seconds`). Below 20 parts it stays an ordinary "try later". Known gap: if someone taps "Allow" on Android's question later, that SMS goes out although the website may send it again.
 - **"Sending slowly: 142 waiting, done at about 11:40 AM"** on the screen and in the notification; the time comes from the website, which knows all phones, sending hours and daily limits.
 - **A key that cannot be read for 24 hours:** the app now says to disconnect and connect again, with a new notification. Connecting again replaces a Keystore key that went bad; before, it would have refused every new connection.
 - **Not yet tried on a real phone.**

@@ -234,10 +234,6 @@ fun StatusScreen(
     onBackgroundData: () -> Unit = {},
     /** Why the phone cannot send at the moment although it is connected, also while the service sleeps. */
     trouble: String? = null,
-    /** SMS parts in 30 minutes (Android's limit), and whether this phone may use more than the safe number. */
-    speed: Int = SmsPace.SAFE,
-    mayRaiseSpeed: Boolean = true,
-    onSpeed: (Int) -> Unit = {},
 ) = Page {
     val colors = LocalTaleemColors.current
     val s = live.state
@@ -295,7 +291,6 @@ fun StatusScreen(
             ),
         )
         RunModeCard(saver, alwaysOn, saverBlocked, onAlwaysOn)
-        SpeedCard(speed, mayRaiseSpeed, onSpeed)
         ScreenOffHelp()
     }
 
@@ -343,31 +338,6 @@ private fun RunModeCard(saver: Boolean, alwaysOn: Boolean, blocked: String?, onA
         )
         if (!alwaysOn && !saver && blocked != null) {
             Text(blocked, style = MaterialTheme.typography.bodySmall, color = LocalTaleemColors.current.warning)
-        }
-    }
-}
-
-/** Android's SMS limit: stay safely below, or go faster on a phone that allows more. */
-@Composable
-private fun SpeedCard(speed: Int, mayRaise: Boolean, onSpeed: (Int) -> Unit) {
-    Section("Sending speed")
-    SoftCard {
-        if (mayRaise) {
-            SmsPace.CHOICES.forEachIndexed { i, n ->
-                if (i > 0) HorizontalDivider()
-                ModeRow(
-                    selected = speed == n,
-                    title = if (n == SmsPace.SAFE) "Safe (recommended)" else "Up to $n in 30 minutes",
-                    line = when (i) {
-                        0 -> "Up to $n SMS parts in 30 minutes, just below Android's usual limit. A long or Urdu SMS has several parts."
-                        1 -> "Only if this phone allows more. If Android stops it once, it goes back to safe by itself."
-                        else -> "Only for a phone that already works well with the step above."
-                    },
-                    onClick = { onSpeed(n) },
-                )
-            }
-        } else {
-            Text("Up to ${SmsPace.SAFE} SMS parts in 30 minutes. Android's limit was reached on this phone before, so it cannot go faster. To finish sooner, connect a second phone.", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

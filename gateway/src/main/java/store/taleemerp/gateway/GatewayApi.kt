@@ -44,7 +44,7 @@ data class Heartbeat(
     @SerialName("last_wake") val lastWake: String? = null,
     /** This phone's key, so waiting SMS can come inside the wake-up, encrypted (PushCrypto). */
     @SerialName("push_key") val pushKey: String? = null,
-    /** SMS parts in 30 minutes, chosen in the app (SmsPace). */
+    /** SMS parts this phone sends in 30 minutes (SmsPace); always 28. */
     @SerialName("sms_pace") val smsPace: Int? = null,
 )
 

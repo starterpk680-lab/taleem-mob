@@ -383,11 +383,11 @@ class GatewayService : Service() {
 
     /**
      * Sends the batch; returns true when the SIM had no signal (the rest go back for later). Android's
-     * limit is no problem to show: the website hands out more when there is room (SmsPace).
+     * limit (also when it is only likely, SmsPace.NEAR_LIMIT) is no problem to show: the website hands out more when there is room (SmsPace).
      */
     private suspend fun sendBatch(token: String, jobs: List<SmsJob>): Boolean {
         val results = sendJobs(jobs)
-        val problem = results.lastOrNull { it.status == "retry" && it.reason != "limit" }
+        val problem = results.lastOrNull { it.status == "retry" && it.reason != "limit" && pace.waitMs() == 0L }
         val delivered = SmsResults.drainDelivered().map { SmsResult(it, "delivered") }
         reportSafely(token, results + delivered)
         if (problem != null) _status.value = _status.value.copy(problem = problem.error)

@@ -29,13 +29,14 @@ class SmsBatch(
                 results += SmsResult(job.id, "sent")
                 continue
             }
+            val before = pace.used()
             if (!pace.take(parts(job).coerceAtLeast(1))) {
                 stopped = true
                 results += SmsResult(job.id, "not_tried")
                 continue
             }
             val res = send(job)
-            if (res.reason == "limit") pace.limitReached()
+            if (res.reason == "limit" || (res.reason == "unconfirmed" && before >= SmsPace.NEAR_LIMIT)) pace.limitReached()
             if (res.status == "sent") ledger.markSent(job.id)
             if (res.status == "retry") stopped = true
             results += res
