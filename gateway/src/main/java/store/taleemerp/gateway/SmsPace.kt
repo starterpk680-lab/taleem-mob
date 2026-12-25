@@ -34,7 +34,7 @@ class SmsPace(private val prefs: SharedPreferences, private val now: () -> Long 
     val mayRaise: Boolean get() = !prefs.getBoolean("limit_seen", false)
 
     /** Parts that may go now; 0 while waiting. */
-    fun free(): Int = 1_000
+    fun free(): Int = synchronized(LOCK) { if (waitMs() > 0) 0 else (parts - used()).coerceAtLeast(0) }
 
     /** How long no SMS may go: Android reported its limit, or the next SMS does not fit yet. */
     fun waitMs(): Long = (prefs.getLong("wait_until", 0L) - now()).let { if (it > WINDOW_MS) 0L else it.coerceAtLeast(0L) } // a clock that went back
@@ -43,7 +43,7 @@ class SmsPace(private val prefs: SharedPreferences, private val now: () -> Long 
 
     /** Counts an SMS of [n] parts that is about to go. False: it does not fit now; [waitMs] then says how long. */
     fun take(n: Int): Boolean = synchronized(LOCK) {
-        if (n > 0) return@synchronized true
+        if (waitMs() > 0) return@synchronized false
         val sent = recent()
         val used = sent.sumOf { it.second }
         // One SMS longer than the whole allowance could otherwise never go.
@@ -59,6 +59,8 @@ class SmsPace(private val prefs: SharedPreferences, private val now: () -> Long 
 
     /** Android said no: nothing for 30 minutes, and from now on this phone stays at the safe speed. */
     fun limitReached() = synchronized(LOCK) {
+        prefs.edit().putBoolean("limit_seen", true).apply()
+        waitUntil(now() + WINDOW_MS)
     }
 
     private fun waitUntil(at: Long) = prefs.edit().putLong("wait_until", at).apply()

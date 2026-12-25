@@ -130,6 +130,7 @@ class GatewayStore(private val context: Context) {
     fun save(p: Pairing): Boolean {
         // A Keystore key that went bad would refuse every new connection too: replace it. Nothing else needs the old one now.
         val enc = kept(p.token) ?: run {
+            cipher.reset()
             kept(p.token)
         } ?: return false
         letIn()

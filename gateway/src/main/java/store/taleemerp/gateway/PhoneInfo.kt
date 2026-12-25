@@ -80,6 +80,7 @@ class PhoneInfo(private val context: Context) {
             backgroundData = NetworkWait.backgroundDataAllowed(context),
             lastWake = store?.let { GatewayText.lastWake(it.lastWakeAt, it.lastWakeResult)?.take(160) },
             pushKey = store?.pushKey,
+            smsPace = SmsPace(context).parts,
         )
     }
 }

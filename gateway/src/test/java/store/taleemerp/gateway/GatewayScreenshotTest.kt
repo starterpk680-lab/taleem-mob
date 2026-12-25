@@ -93,7 +93,7 @@ class GatewayScreenshotTest {
 
     @Test @Config(qualifiers = "w320dp-h2400dp-mdpi")
     fun status_speed_locked_large_text() = shot("99b_sms_speed_locked_large", dark = true, fontScale = 1.5f) {
-        val slow = live.copy(state = live.state!!.copy(waiting = 142, paced = true, doneAbout = "tomorrow, 9:05 AM"))
+        val slow = live.copy(state = live.state!!.copy(waiting = 142, paced = true, doneAbout = "9:05 AM tomorrow"))
         StatusScreen(pairing, slow, sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saver = true, mayRaiseSpeed = false)
     }
 }

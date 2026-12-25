@@ -569,7 +569,7 @@ object GatewayText {
     const val KEY_LOST_MS = 24 * 60 * 60_000L
 
     /** What to do about a key that cannot be read, depending on how long that has been so. */
-    fun keyProblem(ms: Long): String = KEY_UNREADABLE
+    fun keyProblem(ms: Long): String = if (ms >= KEY_LOST_MS) KEY_LOST else KEY_UNREADABLE
 
     const val START_REFUSED = "Android does not let sending stay on in the background, so waiting SMS go out about every 15 minutes. Open \"Keep this phone ready\" and allow battery use without limits."
     const val NO_PERMISSION = "SMS permission is off. Open the app and allow SMS so this phone can send."
@@ -612,7 +612,7 @@ object GatewayText {
 
     /** Android's SMS limit: "Sending slowly: 142 waiting, done at about 11:40 AM" (null when nothing waits for it). */
     fun slow(s: GatewayState?): String? =
-        if (s == null || s.waiting >= 0 || !s.paced || s.waiting <= 0 || s.quietUntil != null) null
+        if (s == null || !s.paced || s.waiting <= 0 || s.quietUntil != null) null
         else "Sending slowly: ${s.waiting} waiting" + (s.doneAbout?.let { ", done at about $it" } ?: "")
 
     fun summary(s: GatewayState?, sentHere: Int): String = when {
