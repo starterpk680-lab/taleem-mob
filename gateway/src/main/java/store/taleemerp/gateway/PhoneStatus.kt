@@ -10,14 +10,16 @@ enum class PhoneStatus {
             slow: Boolean = false, saver: Boolean = false, running: Boolean = false, wakeOk: Boolean? = null,
         ): PhoneStatus = when {
             stopped -> Stopped
+            schoolPaused -> SchoolPaused
+            blocked -> Blocked
             problem != null -> Attention
             slow && (saver || running) -> Slow
             running -> Connected
-            saver -> if (wakeOk == true) Ready else Ready
+            saver -> if (wakeOk == true) Ready else Unconfirmed
             else -> NotRunning
         }
 
         /** During setup: a phone on the charger most likely stays in the office, where "Always on" is the most reliable. */
-        fun recommendAlwaysOn(charging: Boolean, alwaysOn: Boolean, asked: Boolean): Boolean = alwaysOn && charging && !alwaysOn && !asked
+        fun recommendAlwaysOn(charging: Boolean, alwaysOn: Boolean, asked: Boolean): Boolean = charging && !alwaysOn && !asked
     }
 }

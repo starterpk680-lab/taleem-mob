@@ -87,6 +87,8 @@ class PhoneInfo(private val context: Context) {
             lastWake = store?.let { GatewayText.lastWake(it.lastWakeAt, it.lastWakeResult)?.take(160) },
             pushKey = store?.pushKey,
             smsPace = SmsPace.PARTS,
+            wakes = store?.let { WakeCounts(context).week() },
+            wakeCheck = store?.wakeCheck?.takeIf { it > 0L },
         )
     }
 }

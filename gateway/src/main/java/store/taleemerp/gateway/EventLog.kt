@@ -18,12 +18,12 @@ class EventLog(private val file: File, private val now: () -> Long = System::cur
     data class Event(val at: Long, val what: String, val detail: String)
 
     companion object {
-        const val KEEP = 10_000
+        const val KEEP = 100
         private val LOCK = Any()
         private val NUMBER = Regex("\\+?\\d[\\d\\s-]{5,}\\d")
 
         /** "+923001234567" → "…567", also inside a sentence. */
-        fun mask(text: String): String = NUMBER.replace(text) { m -> m.value }
+        fun mask(text: String): String = NUMBER.replace(text) { m -> "…" + m.value.filter(Char::isDigit).takeLast(3) }
 
         fun time(at: Long, zone: TimeZone = TimeZone.getDefault()): String =
             SimpleDateFormat("d MMM, h:mm:ss a", Locale.ENGLISH).apply { timeZone = zone }.format(Date(at))
@@ -70,5 +70,5 @@ object ForceStop {
 
     /** Android uses the same reason for swiping away from recent apps and for an app update; those are harmless. */
     fun byForce(reason: Int, description: String?): Boolean =
-        (reason == -10) && listOf("remove task", "install").none { description.orEmpty().contains(it, ignoreCase = true) }
+        (reason == 10 || reason == 11) && listOf("remove task", "install").none { description.orEmpty().contains(it, ignoreCase = true) }
 }

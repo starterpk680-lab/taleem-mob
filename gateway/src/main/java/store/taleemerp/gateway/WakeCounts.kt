@@ -16,7 +16,7 @@ class WakeCounts(private val prefs: SharedPreferences, private val now: () -> Lo
         private const val DAYS = 7
         private val LOCK = Any()
 
-        fun lowered(m: RemoteMessage): Boolean = m.originalPriority == -1 && m.priority != RemoteMessage.PRIORITY_HIGH
+        fun lowered(m: RemoteMessage): Boolean = m.originalPriority == RemoteMessage.PRIORITY_HIGH && m.priority != RemoteMessage.PRIORITY_HIGH
     }
 
     fun add(lowered: Boolean) = synchronized(LOCK) {
@@ -24,7 +24,7 @@ class WakeCounts(private val prefs: SharedPreferences, private val now: () -> Lo
         val days = days().toMutableMap()
         val (t, l) = days[today] ?: (0 to 0)
         days[today] = (t + 1) to (l + if (lowered) 1 else 0)
-        if (today < 0) prefs.edit().putString("days", days.entries.joinToString(",") { "${it.key}:${it.value.first}:${it.value.second}" }).apply()
+        prefs.edit().putString("days", days.entries.joinToString(",") { "${it.key}:${it.value.first}:${it.value.second}" }).apply()
     }
 
     fun week(): Wakes = synchronized(LOCK) { days().values.let { d -> Wakes(d.sumOf { it.first }, d.sumOf { it.second }) } }

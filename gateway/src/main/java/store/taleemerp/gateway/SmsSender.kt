@@ -111,7 +111,7 @@ object SmsOutcome {
     }
 
     fun detail(job: SmsJob, r: SmsResult): String =
-        "SMS ${job.id} to ${EventLog.mask(job.to)}" + listOfNotNull(r.reason, r.error).joinToString(": ").let { if (it.isBlank()) "" else " ($it)" }
+        "SMS ${job.id} to ${EventLog.mask(job.to)}" + listOfNotNull(r.reason, r.error?.replace(job.body, "")).joinToString(": ").let { if (it.isBlank()) "" else " ($it)" }
 
     const val OK = -1 // Activity.RESULT_OK
     private const val GENERIC = 1

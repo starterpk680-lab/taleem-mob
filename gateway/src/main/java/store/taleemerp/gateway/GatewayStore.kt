@@ -125,7 +125,7 @@ class GatewayStore(private val context: Context) {
         val gap = now - lastContactAt
         if (lastContactAt == 0L || gap !in 0..10 * MINUTE) log.add("Contact with the school", if (lastContactAt > 0L && gap > 0) "after ${gap / MINUTE} minutes" else "")
         prefs.edit().putBoolean("server_can_wake", s.canWake).putLong("last_contact_at", now)
-            .putString("wake_ok", null).putString("wake_ok_at", s.wakeOkAt).apply()
+            .putString("wake_ok", s.wakeOk?.toString()).putString("wake_ok_at", s.wakeOkAt).apply()
     }
 
     val log by lazy { EventLog(context) }

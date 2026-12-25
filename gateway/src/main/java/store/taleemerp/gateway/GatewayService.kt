@@ -523,6 +523,7 @@ class GatewayService : Service() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             // Android 12+ hides it for the first 10 seconds. A wake-up is often done by then, and Google
             // slows down wake-ups that show nothing.
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .build()
     }
 }
@@ -630,7 +631,7 @@ object GatewayText {
 
     /** Why it goes slowly, for under that line. */
     fun slowWhy(s: GatewayState?): String =
-        if (s?.pacedBy == "") "This is the speed set on the website (SMS settings)." else "Android lets one app send only about 30 SMS parts in 30 minutes."
+        if (s?.pacedBy == "school") "This is the speed set on the website (SMS settings)." else "Android lets one app send only about 30 SMS parts in 30 minutes."
 
     /** "25 Dec, 3:00 PM" */
     fun time(at: Long, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String =

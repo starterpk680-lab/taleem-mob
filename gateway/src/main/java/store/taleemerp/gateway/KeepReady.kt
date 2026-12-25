@@ -144,7 +144,7 @@ internal fun readySteps(
         add(ReadyStep("$label: auto-start on", steps.first() + " Then come back and tick this.", autostartDone, "Open settings", onAutostart, onMarkAutostart))
     }
     add(ReadyStep("Locked in recent apps", "Open recent apps and lock TaleemERP SMS (long-press it or pull it down), so clearing recent apps does not close it.", lockedDone, null, {}, onMarkLocked))
-    if (screenLock && maker.isEmpty()) {
+    if (screenLock) {
         add(ReadyStep("After a restart, unlock it once", "This phone has a screen lock. After a restart Android starts no app until it was unlocked once, so SMS wait. Tick this when everyone who uses the phone knows.", unlockNoted, null, {}, onMarkUnlock))
     }
     add(ReadyStep("Wake-ups from the school", wakeProblem ?: "The website can wake this phone when SMS are waiting. Test it on the website: SMS settings → Test wake-up.", wakeReady))
