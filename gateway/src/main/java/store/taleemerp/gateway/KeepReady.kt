@@ -131,6 +131,10 @@ internal fun readySteps(
     onMarkLocked: (Boolean) -> Unit = {},
     backgroundData: Boolean = true,
     onBackgroundData: () -> Unit = {},
+    /** The phone has a screen lock (PIN, pattern…). */
+    screenLock: Boolean = false,
+    unlockNoted: Boolean = false,
+    onMarkUnlock: (Boolean) -> Unit = {},
 ): List<ReadyStep> = buildList {
     add(ReadyStep("No battery limits", "Android may not stop TaleemERP SMS to save battery.", batteryFree, if (batteryFree) null else "Allow", onBattery))
     add(ReadyStep("Background internet", "Data Saver is on and blocks TaleemERP SMS from the internet while it is in the background, so it wakes up but cannot collect SMS. Allow \"Unrestricted data\" (or \"Background data\") for it.", backgroundData, if (backgroundData) null else "Allow", onBackgroundData))
@@ -140,6 +144,9 @@ internal fun readySteps(
         add(ReadyStep("$label: auto-start on", steps.first() + " Then come back and tick this.", autostartDone, "Open settings", onAutostart, onMarkAutostart))
     }
     add(ReadyStep("Locked in recent apps", "Open recent apps and lock TaleemERP SMS (long-press it or pull it down), so clearing recent apps does not close it.", lockedDone, null, {}, onMarkLocked))
+    if (screenLock && maker.isEmpty()) {
+        add(ReadyStep("After a restart, unlock it once", "This phone has a screen lock. After a restart Android starts no app until it was unlocked once, so SMS wait. Tick this when everyone who uses the phone knows.", unlockNoted, null, {}, onMarkUnlock))
+    }
     add(ReadyStep("Wake-ups from the school", wakeProblem ?: "The website can wake this phone when SMS are waiting. Test it on the website: SMS settings → Test wake-up.", wakeReady))
 }
 

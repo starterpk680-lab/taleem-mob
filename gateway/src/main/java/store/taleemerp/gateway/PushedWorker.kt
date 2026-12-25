@@ -47,7 +47,12 @@ class PushedWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val ledger = DeliveryLedger(ctx)
         val pace = SmsPace(ctx)
         val sender = SmsSender(ctx, phone)
-        val results = SmsBatch(ledger, pace, sender::parts, send = sender::send).run(jobs)
+        GatewayNotes.sending(ctx, jobs.size)
+        val results = try {
+            SmsBatch(ledger, pace, sender::parts, send = sender::send).run(jobs)
+        } finally {
+            GatewayNotes.sendingDone(ctx)
+        }
         ledger.queue(results)
         pushed.remove(jobs.map { it.id })
         // Sending needs no key; reporting does. Without it the results wait in the outbox.

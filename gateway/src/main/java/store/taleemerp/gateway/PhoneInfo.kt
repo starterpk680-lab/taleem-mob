@@ -25,6 +25,12 @@ class PhoneInfo(private val context: Context) {
         appVersion = BuildConfig.VERSION_NAME.take(20),
     )
 
+    /** The phone has a screen lock: after a restart nothing runs until it was unlocked once. */
+    fun screenLock(): Boolean = runCatching {
+        val k = ContextCompat.getSystemService(context, android.app.KeyguardManager::class.java)
+        if (Build.VERSION.SDK_INT >= 23) k?.isDeviceSecure == true else k?.isKeyguardSecure == true
+    }.getOrDefault(false)
+
     fun smsAllowed() = ContextCompat.checkSelfPermission(context, Manifest.permission.SEND_SMS) == PackageManager.PERMISSION_GRANTED
 
     fun canReadSims() = ContextCompat.checkSelfPermission(context, Manifest.permission.READ_PHONE_STATE) == PackageManager.PERMISSION_GRANTED

@@ -33,11 +33,9 @@ class CheckIn(
         val keeper = AddressKeeper(store, address, now)
         keeper.refresh()
         return try {
-            var s = api.heartbeat(token, heartbeat())
-            store.letIn()
+            var s = beat(token)
             // The website cannot wake this phone any more: tell it the new address in this same check-in.
-            if (s.pushTokenBad && keeper.replace()) s = api.heartbeat(token, heartbeat())
-            store.serverCanWake = s.canWake
+            if (s.pushTokenBad && keeper.replace()) s = beat(token)
             // Reports kept from an earlier bad connection (see DeliveryLedger).
             runCatching { ledger.flush(api, token, pace) }
             // While Android's limit is reached there is nothing to start for.
@@ -59,6 +57,14 @@ class CheckIn(
             }
         } catch (_: Exception) {
             Outcome.TryAgain
+        }
+    }
+
+    private suspend fun beat(token: String): GatewayState {
+        val h = heartbeat()
+        return api.heartbeat(token, h).also {
+            store.told(h)
+            store.heard(it, now())
         }
     }
 

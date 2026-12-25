@@ -13,6 +13,7 @@ class BootReceiver : BroadcastReceiver() {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val store = GatewayStore(context)
         if (!store.paired || store.stopped) return
+        store.log.add(if (intent.action == Intent.ACTION_BOOT_COMPLETED) "Phone restarted" else "App updated")
         CheckInWorker.schedule(context)
         if (store.saver) CheckInWorker.runNow(context) else runCatching { GatewayService.start(context) }
     }

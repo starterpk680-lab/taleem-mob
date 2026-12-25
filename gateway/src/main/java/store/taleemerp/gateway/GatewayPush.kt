@@ -72,6 +72,11 @@ class GatewayMessagingService : FirebaseMessagingService() {
         val type = message.data["type"]
         if (type != "sms_wake" && type != "sms_jobs") return
         val store = GatewayStore(this)
+        val late = WakeCounts.lowered(message)
+        WakeCounts(this).add(late)
+        val check = message.data["check"]?.toLongOrNull()
+        if (check != null) store.wakeCheck = check
+        store.log.add("Wake-up", (if (type == "sms_jobs") "with SMS inside" else if (check != null) "daily self-test" else "without SMS") + if (late) ", delayed by Android" else "")
         // The status text is written before the wake-up time: the service answers the newest
         // wake-up time, so its answer can never be overwritten by this older "Received…" text.
         val receivedAt = System.currentTimeMillis()

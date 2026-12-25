@@ -192,15 +192,31 @@ class MainActivity : ComponentActivity() {
                             when {
                                 store.pairing() == null -> GatewayText.keyProblem(store.unreadableMs)
                                 store.hold != null -> store.hold
-                                store.startRefusedAt > 0L && !live.running -> GatewayText.START_REFUSED
                                 else -> null
                             }
                         },
                         lastWake = GatewayText.lastWake(store.lastWakeAt, store.lastWakeResult),
                         backgroundData = remember(refresh, live) { NetworkWait.backgroundDataAllowed(this@MainActivity) },
                         onBackgroundData = { openBackgroundData() },
+                        schoolPaused = remember(refresh, live) { store.holdCode == "school_paused" },
+                        startRefused = remember(refresh, live) { store.startRefusedAt > 0L && !live.running },
+                        wakeOk = remember(refresh, live) { store.wakeOk },
+                        wakeOkAt = remember(refresh, live) { store.wakeOkAt },
+                        lastContact = remember(refresh, live) { store.lastContactAt.takeIf { it > 0L }?.let { GatewayText.time(it) } },
+                        charging = remember(refresh, live) { phone.battery().second == true },
+                        modeAsked = remember(refresh) { store.modeAsked },
+                        onModeAsked = { store.modeAsked = true; refresh++ },
+                        screenLock = remember(refresh) { phone.screenLock() },
+                        unlockNoted = remember(refresh) { store.unlockNoted },
+                        onMarkUnlock = { store.unlockNoted = it; refresh++ },
+                        forceStopped = remember(refresh) { ForceStop.at(this@MainActivity, store.forceStopSeen)?.let { GatewayText.time(it) } },
+                        onForceStopSettings = { MakerSettings.open(this@MainActivity) },
+                        onForceStopSeen = { store.forceStopSeen = System.currentTimeMillis(); refresh++ },
+                        events = remember(refresh, live) { store.log.all() },
+                        onShareLog = { shareLog(store.log.share(phone.device())) },
                         onAlwaysOn = { on ->
                             store.alwaysOn = on
+                            store.modeAsked = true
                             refresh++
                             // Tell the website the new mode; always on starts the service (battery saver lets it stop by itself).
                             if (!store.stopped && perms.sms) GatewayService.start(this@MainActivity)
@@ -245,6 +261,11 @@ class MainActivity : ComponentActivity() {
         add(Manifest.permission.READ_PHONE_STATE)
         if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
     }.toTypedArray()
+
+    private fun shareLog(text: String) {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "TaleemERP SMS log").putExtra(Intent.EXTRA_TEXT, text)
+        runCatching { startActivity(Intent.createChooser(send, "Share log")) }
+    }
 
     private fun openAppInfo() {
         runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null))) }
