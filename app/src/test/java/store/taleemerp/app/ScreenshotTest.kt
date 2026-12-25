@@ -1043,7 +1043,7 @@ class ScreenshotTest {
             else -> store.taleemerp.core.R.font.inter_700 to 700
         }
         val urdu = java.io.File.createTempFile("urdu", ".ttf").apply { deleteOnExit() }
-        javaClass.classLoader!!.getResourceAsStream("fonts/noto_naskh_arabic_$weight.ttf")!!.use { i -> urdu.outputStream().use { i.copyTo(it) } }
+        javaClass.classLoader!!.getResourceAsStream("web-fonts/noto_naskh_arabic_$weight.ttf")!!.use { i -> urdu.outputStream().use { i.copyTo(it) } }
         fun family(f: android.graphics.fonts.Font) = android.graphics.fonts.FontFamily.Builder(f).build()
         val face = android.graphics.Typeface.CustomFallbackBuilder(family(android.graphics.fonts.Font.Builder(res, latin).build()))
             .addCustomFallback(family(android.graphics.fonts.Font.Builder(urdu).build())).setStyle(android.graphics.fonts.FontStyle(weight, android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT)).build()
