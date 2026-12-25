@@ -1027,4 +1027,107 @@ class ScreenshotTest {
             {}, {}, {}, { null }, {}, {}, {}, {}, {}, {}, {},
         )
     }
+
+    /*
+     * Pictures for the website's home page: the real screens on one phone size, with made-up sample data.
+     * The app itself is in English; schools write notices, diary and messages in Urdu when they like.
+     */
+
+    /** Inter with an Urdu font behind it, as every phone has one. The test machine may not. */
+    private fun withUrdu(style: androidx.compose.ui.text.TextStyle): androidx.compose.ui.text.TextStyle {
+        val res = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>().resources
+        val (latin, weight) = when (style.fontWeight?.weight ?: 400) {
+            in 0..400 -> store.taleemerp.core.R.font.inter_400 to 400
+            in 401..500 -> store.taleemerp.core.R.font.inter_500 to 500
+            in 501..600 -> store.taleemerp.core.R.font.inter_600 to 600
+            else -> store.taleemerp.core.R.font.inter_700 to 700
+        }
+        val urdu = java.io.File.createTempFile("urdu", ".ttf").apply { deleteOnExit() }
+        javaClass.classLoader!!.getResourceAsStream("fonts/noto_naskh_arabic_$weight.ttf")!!.use { i -> urdu.outputStream().use { i.copyTo(it) } }
+        fun family(f: android.graphics.fonts.Font) = android.graphics.fonts.FontFamily.Builder(f).build()
+        val face = android.graphics.Typeface.CustomFallbackBuilder(family(android.graphics.fonts.Font.Builder(res, latin).build()))
+            .addCustomFallback(family(android.graphics.fonts.Font.Builder(urdu).build())).setStyle(android.graphics.fonts.FontStyle(weight, android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT)).build()
+        return style.copy(fontFamily = androidx.compose.ui.text.font.FontFamily(face))
+    }
+
+    private fun webShot(name: String, urdu: Boolean = false, content: @Composable () -> Unit) = shot("web_$name") {
+        if (!urdu) content() else {
+            val t = MaterialTheme.typography
+            val u = androidx.compose.runtime.remember {
+                t.copy(
+                    titleLarge = withUrdu(t.titleLarge), titleMedium = withUrdu(t.titleMedium), titleSmall = withUrdu(t.titleSmall),
+                    bodyLarge = withUrdu(t.bodyLarge), bodyMedium = withUrdu(t.bodyMedium), bodySmall = withUrdu(t.bodySmall),
+                    labelLarge = withUrdu(t.labelLarge), labelMedium = withUrdu(t.labelMedium), labelSmall = withUrdu(t.labelSmall),
+                )
+            }
+            MaterialTheme(colorScheme = MaterialTheme.colorScheme, shapes = MaterialTheme.shapes, typography = u, content = content)
+        }
+    }
+
+    private val urduNotices = listOf(
+        NoticeItem(1, "موسم سرما کی تعطیلات", "تمام والدین کو مطلع کیا جاتا ہے کہ اسکول 22 دسمبر سے 31 دسمبر تک بند رہے گا۔ کلاسیں یکم جنوری سے شروع ہوں گی۔", today, true),
+        NoticeItem(2, "والدین اور اساتذہ کی ملاقات", "ہفتہ کو صبح 10 بجے تشریف لائیں اور اپنے بچے کی کارکردگی پر بات کریں۔", "2026-12-19"),
+        NoticeItem(3, "Annual sports day", "Sports day is on Friday. Children should wear their sports uniform.", "2026-12-17"),
+        NoticeItem(4, "فیس کی یاد دہانی", "براہ کرم دسمبر کی فیس 10 تاریخ تک جمع کروا دیں۔ شکریہ۔", "2026-12-05"),
+    )
+    private val urduChat = listOf(
+        store.taleemerp.core.network.ChatMessage(1, 1, mine = true, body = "السلام علیکم مس، احمد کی طبیعت ٹھیک نہیں تھی، اس لیے ہوم ورک مکمل نہیں ہو سکا۔", at = "${today}T13:50:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(2, 5, body = "وعلیکم السلام۔ کوئی بات نہیں، پیر تک مکمل کروا دیں۔", at = "${today}T13:52:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(3, 1, mine = true, body = "جی بہتر، اب وہ ٹھیک ہے۔ جزاک اللہ۔", at = "${today}T13:54:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(4, 5, body = "اللہ صحت دے۔ Homework: Exercise 4.2, questions 1 to 5.", at = "${today}T13:55:00+05:00"),
+    )
+    private val urduDiary = listOf(
+        DiaryItem(1, today, "اردو", "نظم: برسات", "نظم کے پہلے دو بند زبانی یاد کریں اور مشکل الفاظ کے معنی کاپی میں لکھیں۔", "Sana Malik"),
+        DiaryItem(2, today, "اسلامیات", null, "سبق نمبر 5 پڑھیں اور سوال نمبر 1 تا 4 کے جواب یاد کریں۔", "Hafiz Usman"),
+        DiaryItem(3, today, "Mathematics", "Fractions", "Exercise 3.1 done in class. Revise page 34 at home.", "Imran Qureshi"),
+        DiaryItem(4, "2026-12-09", "اردو", null, "املا کی مشق۔ دس الفاظ تین تین بار لکھیں۔", "Sana Malik"),
+    )
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_owner() = webShot("owner") { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_register() = webShot("register") {
+        val names = listOf("Ahmed Raza", "Ayesha Khan", "Bilal Hussain", "Fatima Noor", "Hamza Ali", "Hira Batool", "Omar Farooq", "Sara Malik", "Zain Tariq")
+        val sheet = store.taleemerp.core.network.RegisterSheet(date = today, section = store.taleemerp.core.network.IdLabel(11, "Class 5 – A"), students = names.mapIndexed { i, n -> store.taleemerp.core.network.RosterStudent(i + 1L, n, i + 1) })
+        val marks = (1L..9L).associateWith { if (it == 4L) "absent" else if (it == 7L) "late" else "present" }
+        teacherFrame("attendance") { Pushed { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(sheet), marks, "", store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}) } }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_collect() = webShot("collect") { Pushed { CollectPicture() } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_parent() = webShot("parent") {
+        val s = summary.copy(summary = summary.summary.copy(attendance = Totals(present = 19, absent = 1, total = 20, percent = 95.0, today = "present")))
+        parentFrame("home") { ParentHome(Resource(s), {}, {}, {}, darkHeader, halfPastNine) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_results() = webShot("results") {
+        val good = result.copy(obtained = 431.0, percentage = 86.2, positionClass = 2, subjects = listOf(
+            SubjectMark("English", 100.0, 87.0, grade = "A", pass = true), SubjectMark("Mathematics", 100.0, 92.0, grade = "A+", pass = true), SubjectMark("Urdu", 100.0, 84.0, grade = "A", pass = true),
+            SubjectMark("General Science", 100.0, 79.0, grade = "B", pass = true), SubjectMark("Islamiyat", 100.0, 89.0, grade = "A", pass = true)))
+        parentFrame("results") { ResultsScreen(Resource(listOf(good, good.copy(examId = 2, exam = "Monthly test, September", date = "2026-09-28", percentage = 81.0))), {}, darkHeader, {}) }
+    }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_timetable() = webShot("timetable") { parentFrame("timetable") { TimetableScreen(Resource(week), {}, header, today = 3, now = halfPastNine) } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_notices_urdu() = webShot("notices_urdu", urdu = true) { parentFrame("notices") { store.taleemerp.app.ui.parent.NoticesScreen(Resource(urduNotices), {}, {}, header) } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_diary_urdu() = webShot("diary_urdu", urdu = true) { parentFrame("diary") { DiaryScreen(Resource(urduDiary), false, {}, {}, {}, header) } }
+
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_chat_urdu() = webShot("chat_urdu", urdu = true) {
+        Pushed { store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, chatThreads[0], urduChat, loading = false, draft = ""), {}, {}, {}) }
+    }
+
+    /** The same without the extra font: shows whether the test machine has Urdu letters of its own. */
+    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
+    fun web_chat_urdu_system_font() = webShot("zz_chat_system_font") {
+        Pushed { store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, chatThreads[0], urduChat, loading = false, draft = ""), {}, {}, {}) }
+    }
 }
