@@ -12,7 +12,7 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED && intent.action != Intent.ACTION_MY_PACKAGE_REPLACED) return
         val store = GatewayStore(context)
-        if (store.pairing() == null || store.stopped) return
+        if (!store.paired || store.stopped) return
         CheckInWorker.schedule(context)
         if (store.saver) CheckInWorker.runNow(context) else runCatching { GatewayService.start(context) }
     }

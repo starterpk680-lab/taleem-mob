@@ -1,12 +1,7 @@
 package store.taleemerp.gateway
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
-
-/** Where this phone's Firebase address comes from (Firebase itself; a stand-in in tests). */
-interface PushAddress {
-    suspend fun current(): String?
-    suspend fun forget()
-}
 
 /** One check-in with the school, without Android's worker around it so that it can be tested. */
 class CheckIn(
@@ -25,30 +20,40 @@ class CheckIn(
     private val now: () -> Long = System::currentTimeMillis,
     private val send: suspend (SmsJob) -> SmsResult,
 ) {
-    enum class Outcome { Done, TryAgain }
+    enum class Outcome { Done, TryAgain, Removed }
 
     suspend fun run(): Outcome {
-        val pairing = store.pairing() ?: return Outcome.Done
-        if (store.stopped) return Outcome.Done
-        if (store.pushToken.isNullOrBlank()) address.current()?.let { store.pushToken = it }
+        if (!store.paired || store.stopped) return Outcome.Done
+        // Connected, but the phone cannot read the key at the moment: not the same as "never connected".
+        val token = store.pairing()?.token ?: return Outcome.TryAgain
+        store.readable()
+        store.lastCheckAt = now()
+        val keeper = AddressKeeper(store, address, now)
+        keeper.refresh()
         return try {
-            val s = api.heartbeat(pairing.token, heartbeat())
+            var s = api.heartbeat(token, heartbeat())
+            store.letIn()
+            // The website cannot wake this phone any more: tell it the new address in this same check-in.
+            if (s.pushTokenBad && keeper.replace()) s = api.heartbeat(token, heartbeat())
             store.serverCanWake = s.canWake
             // Reports kept from an earlier bad connection (see DeliveryLedger).
-            runCatching { ledger.flush(api, pairing.token) }
-            // Always on: make sure the sending service is running.
-            if (!store.saver) {
-                if (!running()) startService()
-                return Outcome.Done
-            }
-            if (s.waiting > 0 && s.active && !s.paused && smsAllowed() && !running()) {
-                // Prefer the service (shows progress); if Android does not allow it from here, send a small batch now.
-                if (!startService()) sendNow(pairing.token)
+            runCatching { ledger.flush(api, token) }
+            val waiting = s.waiting > 0 && s.active && !s.paused && smsAllowed()
+            if (!running() && (waiting || !store.saver)) {
+                // Prefer the service (shows progress, stays on in "Always on"); if Android refuses, send a small batch now.
+                val started = startService()
+                if (!store.saver) store.startRefusedAt = if (started) 0L else now()
+                if (!started && waiting) sendNow(token)
             }
             Outcome.Done
-        } catch (_: GatewayError.Disconnected) {
-            store.clear()
-            Outcome.Done
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: GatewayError) {
+            when {
+                e !is GatewayError.Disconnected && e !is GatewayError.NotLetIn -> Outcome.TryAgain
+                store.refused(e, now()) -> Outcome.Removed
+                else -> Outcome.Done // the next check-in asks again
+            }
         } catch (_: Exception) {
             Outcome.TryAgain
         }

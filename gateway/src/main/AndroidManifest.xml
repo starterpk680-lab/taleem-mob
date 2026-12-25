@@ -17,6 +17,11 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <!-- The 15-minute alarm that brings sending back on phones that cancel background work (Watchdog).
+         Android 12 gives the first at installation, Android 13+ the second. Only Play Store limits
+         USE_EXACT_ALARM to clock and calendar apps; this app is installed from the TaleemERP website. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" tools:ignore="ExactAlarm" />
 
     <!-- Google's code scanner module is downloaded by Play services when first needed. -->
     <application
@@ -71,6 +76,7 @@
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui" />
 
         <receiver android:name=".SmsResultReceiver" android:exported="false" />
+        <receiver android:name=".WatchdogReceiver" android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

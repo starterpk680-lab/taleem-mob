@@ -13,7 +13,7 @@ class SmsBatch(private val ledger: DeliveryLedger, private val gapMs: Long = GAP
         var stopped = false
         for ((i, job) in jobs.withIndex()) {
             if (stopped) {
-                results += SmsResult(job.id, "retry", "No mobile signal on the SIM.")
+                results += SmsResult(job.id, "not_tried") // the SIM just said no: this one was not even started
                 continue
             }
             // Handed out again (its earlier report was late): never text the parent twice.

@@ -18,10 +18,11 @@ import javax.crypto.spec.GCMParameterSpec
 class TokenCipher {
     private val alias = "taleem_tokens_v1"
 
-    private fun key(): SecretKey? = try {
+    /** Only encrypting makes a new key: a new one can never read what the old one wrote. */
+    private fun key(create: Boolean): SecretKey? = try {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (ks.getKey(alias, null) as? SecretKey) ?: run {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null
+            if (!create || Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return null
             KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore").apply {
                 init(
                     KeyGenParameterSpec.Builder(alias, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
@@ -37,7 +38,7 @@ class TokenCipher {
     }
 
     fun encrypt(plain: String): String? = try {
-        val k = key() ?: return null
+        val k = key(create = true) ?: return null
         val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, k) }
         val out = c.iv + c.doFinal(plain.toByteArray(Charsets.UTF_8))
         Base64.encodeToString(out, Base64.NO_WRAP)
@@ -46,7 +47,7 @@ class TokenCipher {
     }
 
     fun decrypt(encoded: String): String? = try {
-        val k = key() ?: return null
+        val k = key(create = false) ?: return null
         val bytes = Base64.decode(encoded, Base64.NO_WRAP)
         val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.DECRYPT_MODE, k, GCMParameterSpec(128, bytes, 0, 12)) }
         String(c.doFinal(bytes, 12, bytes.size - 12), Charsets.UTF_8)

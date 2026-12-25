@@ -39,7 +39,7 @@ class SmsSender(private val context: Context, private val phone: PhoneInfo) {
             if (parts.size == 1) manager.sendTextMessage(job.to, null, parts[0], sent[0], delivered[0])
             else manager.sendMultipartTextMessage(job.to, null, parts, sent, delivered)
         } catch (e: SecurityException) {
-            return SmsResult(job.id, "retry", "SMS permission is off. Open the TaleemERP SMS app and allow SMS.")
+            return SmsResult(job.id, "retry", "SMS permission is off. Open the TaleemERP SMS app and allow SMS.", "no_permission")
         } catch (e: Exception) {
             return SmsResult(job.id, "failed", (e.message ?: "The phone could not send this SMS.").take(150))
         }
@@ -106,12 +106,12 @@ object SmsOutcome {
     private const val LIMIT = 5
 
     fun of(id: Long, codes: List<Int>?): SmsResult {
-        if (codes == null) return SmsResult(id, "retry", "The phone did not confirm sending in time.")
+        if (codes == null) return SmsResult(id, "retry", "The phone did not confirm sending in time.", "unconfirmed")
         val bad = codes.firstOrNull { it != OK } ?: return SmsResult(id, "sent")
         return when (bad) {
-            NO_SERVICE -> SmsResult(id, "retry", "No mobile signal on the SIM.")
-            RADIO_OFF -> SmsResult(id, "retry", "Airplane mode is on or the SIM is off.")
-            LIMIT -> SmsResult(id, "retry", "Android's SMS limit was reached. Allow unlimited SMS for TaleemERP SMS.")
+            NO_SERVICE -> SmsResult(id, "retry", "No mobile signal on the SIM.", "no_signal")
+            RADIO_OFF -> SmsResult(id, "retry", "Airplane mode is on or the SIM is off.", "radio_off")
+            LIMIT -> SmsResult(id, "retry", "Android's SMS limit was reached. Allow unlimited SMS for TaleemERP SMS.", "limit")
             NULL_PDU -> SmsResult(id, "failed", "The number or message could not be sent.")
             GENERIC -> SmsResult(id, "failed", "The SIM could not send it — check the SMS package or balance.")
             else -> SmsResult(id, "failed", "The phone could not send it (code $bad).")

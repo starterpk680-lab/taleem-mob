@@ -34,14 +34,13 @@ class PushedWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     override suspend fun doWork(): Result {
         val ctx = applicationContext
         val store = GatewayStore(ctx)
-        val pairing = store.pairing() ?: return Result.success()
-        if (store.stopped) return Result.success()
+        if (!store.paired || store.stopped) return Result.success()
         val phone = PhoneInfo(ctx)
         if (!phone.smsAllowed()) return Result.success() // the website collects them again later
-        return PushedJobs.sending.withLock { send(ctx, store, pairing.token, phone) }
+        return PushedJobs.sending.withLock { send(ctx, store, store.pairing()?.token, phone) }
     }
 
-    private suspend fun send(ctx: Context, store: GatewayStore, token: String, phone: PhoneInfo): Result {
+    private suspend fun send(ctx: Context, store: GatewayStore, token: String?, phone: PhoneInfo): Result {
         val pushed = PushedJobs(ctx)
         val jobs = pushed.all()
         if (jobs.isEmpty()) return Result.success()
@@ -50,7 +49,8 @@ class PushedWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val results = SmsBatch(ledger, send = sender::send).run(jobs)
         ledger.queue(results)
         pushed.remove(jobs.map { it.id })
-        val reported = runCatching {
+        // Sending needs no key; reporting does. Without it the results wait in the outbox.
+        val reported = token != null && runCatching {
             ledger.flush(GatewayApi(BuildConfig.API_BASE_URL, address = ServerAddress.get(ctx, BuildConfig.API_BASE_URL)), token)
         }.getOrDefault(false)
         store.lastWakeResult = GatewayText.pushedResult(results.count { it.status == "sent" }, jobs.size, reported)

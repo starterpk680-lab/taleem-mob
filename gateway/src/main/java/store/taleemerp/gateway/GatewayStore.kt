@@ -22,13 +22,84 @@ class GatewayStore(private val context: Context) {
     companion object {
         /** The phone's Keystore; tests put their own here. */
         internal var cipherFor: (Context) -> KeyCipher = ::GatewayCipher
+
+        private const val MINUTE = 60_000L
+        private const val HOUR = 60 * MINUTE
     }
 
     private val prefs = context.getSharedPreferences("gateway", Context.MODE_PRIVATE)
     private val cipher = cipherFor(context)
 
-    /** Connected to a school. */
-    val paired: Boolean get() = pairing() != null
+    /**
+     * Connected to a school. Stays true while the phone cannot read the key: [pairing] is then null,
+     * but that is a problem of the moment, not "never connected".
+     */
+    val paired: Boolean get() = prefs.contains("token")
+
+    /** The school as shown on the screen; its key is empty while the phone cannot read it. */
+    fun known(): Pairing? = if (!paired) null else pairing() ?: named("")
+
+    /**
+     * The website did not let this phone in. The school is forgotten only when the website says
+     * "removed" twice, at least 10 minutes apart; when it is not certain who said so, only after
+     * 24 hours of nothing else. Returns true when it was forgotten; otherwise [hold] says why.
+     */
+    fun refused(e: GatewayError, now: Long): Boolean {
+        if (e is GatewayError.Disconnected) {
+            val gone = lasting(if (e.sure) "removed" else "maybe_removed", now) >= if (e.sure) 10 * MINUTE else 24 * HOUR
+            if (gone) {
+                clear()
+                return true
+            }
+            hold = "The website does not recognise this phone. It checks again by itself before it disconnects."
+        } else if (e is GatewayError.NotLetIn) {
+            if (e.code == "school_paused") forgetLasting("removed", "maybe_removed") // it does know this phone
+            hold = e.message + " It asks again every 15 minutes."
+        }
+        return false
+    }
+
+    /** The website let this phone in: earlier doubts are over. */
+    fun letIn() {
+        if (hold != null) hold = null
+        forgetLasting("removed", "maybe_removed")
+    }
+
+    /** The key could not be read again; returns for how long that has been so. */
+    fun unreadable(now: Long): Long = lasting("unreadable", now)
+
+    fun readable() = forgetLasting("unreadable")
+
+    /**
+     * How long [what] has been going on. Adds up the time between two sightings, at most an hour
+     * each, so a clock that jumps (1970 after a restart) or a long sleep does not count as proof.
+     */
+    private fun lasting(what: String, now: Long): Long {
+        val last = prefs.getLong("${what}_last", 0L)
+        val total = prefs.getLong("${what}_ms", 0L) + if (last == 0L) 0L else (now - last).coerceIn(0L, HOUR)
+        prefs.edit().putLong("${what}_last", now).putLong("${what}_ms", total).apply()
+        return total
+    }
+
+    private fun forgetLasting(vararg what: String) {
+        val seen = what.filter { prefs.contains("${it}_last") }
+        if (seen.isEmpty()) return
+        prefs.edit().apply { seen.forEach { remove("${it}_last"); remove("${it}_ms") } }.apply()
+    }
+
+    /** When this phone last tried to ask the school (service or check-in). */
+    var lastCheckAt: Long
+        get() = prefs.getLong("last_check_at", 0L)
+        set(v) = prefs.edit().putLong("last_check_at", v).apply()
+
+    /** When Firebase was last asked for this phone's address, and when a dead one may be replaced again. */
+    var addressAt: Long
+        get() = prefs.getLong("address_at", 0L)
+        set(v) = prefs.edit().putLong("address_at", v).apply()
+
+    var nextReplaceAt: Long
+        get() = prefs.getLong("next_replace_at", 0L)
+        set(v) = prefs.edit().putLong("next_replace_at", v).apply()
 
     /** Why the website does not let this phone in at the moment, or null. */
     var hold: String?
@@ -42,15 +113,23 @@ class GatewayStore(private val context: Context) {
 
     data class Pairing(val token: String, val school: String, val schoolName: String, val phoneName: String)
 
+    /** The school and its key. Null when never connected, or when the key cannot be read right now ([paired] tells which). */
     fun pairing(): Pairing? {
         val enc = prefs.getString("token", null) ?: return null
-        val token = cipher.decrypt(enc) ?: return null
+        return cipher.decrypt(enc)?.let(::named)
+    }
+
+    private fun named(token: String): Pairing {
         return Pairing(token, prefs.getString("school", "").orEmpty(), prefs.getString("school_name", "").orEmpty(), prefs.getString("phone_name", "").orEmpty())
     }
 
     /** False when the phone cannot keep the key safely (very rare); then it must be paired again after a restart. */
     fun save(p: Pairing): Boolean {
         val enc = cipher.encrypt(p.token) ?: return false
+        letIn()
+        readable()
+        // Connected again after the phone lost its keys: the old key for pushed SMS is lost too.
+        prefs.getString("push_key", null)?.let { if (cipher.decrypt(it) == null) prefs.edit().remove("push_key").apply() }
         prefs.edit().putString("token", enc).putString("school", p.school).putString("school_name", p.schoolName).putString("phone_name", p.phoneName).apply()
         return true
     }
@@ -107,7 +186,8 @@ class GatewayStore(private val context: Context) {
      */
     val pushKey: String?
         get() {
-            prefs.getString("push_key", null)?.let { stored -> cipher.decrypt(stored)?.let { return it } }
+            // Kept but not readable right now: never replace it, the website still encrypts with it.
+            prefs.getString("push_key", null)?.let { return cipher.decrypt(it) }
             val fresh = PushCrypto.newKey()
             val enc = cipher.encrypt(fresh) ?: return null
             prefs.edit().putString("push_key", enc).apply()
@@ -145,9 +225,9 @@ class GatewayCipher(private val context: Context) : KeyCipher {
     }
 
     @Suppress("DEPRECATION")
-    private fun rsaKey(): KeyStore.PrivateKeyEntry? = try {
+    private fun rsaKey(create: Boolean): KeyStore.PrivateKeyEntry? = try {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        if (!ks.containsAlias(alias)) {
+        if (create && !ks.containsAlias(alias)) {
             val start = Calendar.getInstance()
             val end = Calendar.getInstance().apply { add(Calendar.YEAR, 30) }
             val spec = KeyPairGeneratorSpec.Builder(context).setAlias(alias).setSubject(X500Principal("CN=$alias"))
@@ -160,7 +240,7 @@ class GatewayCipher(private val context: Context) : KeyCipher {
     }
 
     private fun rsaEncrypt(plain: String): String? = try {
-        val k = rsaKey() ?: return null
+        val k = rsaKey(create = true) ?: return null
         val c = Cipher.getInstance("RSA/ECB/PKCS1Padding").apply { init(Cipher.ENCRYPT_MODE, k.certificate.publicKey) }
         Base64.encodeToString(c.doFinal(plain.toByteArray(Charsets.UTF_8)), Base64.NO_WRAP)
     } catch (_: Exception) {
@@ -168,7 +248,7 @@ class GatewayCipher(private val context: Context) : KeyCipher {
     }
 
     private fun rsaDecrypt(enc: String): String? = try {
-        val k: PrivateKey = rsaKey()?.privateKey ?: return null
+        val k: PrivateKey = rsaKey(create = false)?.privateKey ?: return null
         val c = Cipher.getInstance("RSA/ECB/PKCS1Padding").apply { init(Cipher.DECRYPT_MODE, k) }
         String(c.doFinal(Base64.decode(enc, Base64.NO_WRAP)), Charsets.UTF_8)
     } catch (_: Exception) {

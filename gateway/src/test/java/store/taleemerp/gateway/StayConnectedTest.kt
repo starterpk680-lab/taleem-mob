@@ -137,6 +137,12 @@ class StayConnectedTest {
         assertFalse("after 24 hours", store.paired)
     }
 
+    @Test fun b1_a_lost_key_header_never_disconnects() {
+        answer = 403 to """{"code":"key_missing","message":"The phone's key did not arrive."}"""
+        repeat(200) { checkIn(); clock += 15 * minute }
+        assertTrue(store.paired)
+    }
+
     /** After a restart some phones start in 1970 and jump to today a minute later. */
     @Test fun b1_a_clock_that_jumps_does_not_make_two_bad_answers_a_whole_day() {
         answer = 401 to ""
@@ -202,6 +208,31 @@ class StayConnectedTest {
         BootReceiver().onReceive(context, Intent(Intent.ACTION_BOOT_COMPLETED))
         val alarms = shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms
         assertEquals(1, alarms.size)
+    }
+
+    @Test fun b4_the_alarm_starts_only_what_is_missing() {
+        fun start(saver: Boolean = true, running: Boolean = false, pushed: Boolean = false, since: Long = 5 * minute, net: Boolean = true) =
+            Watchdog.mustStart(saver, running, pushed, since, net)
+        assertFalse("asleep and checked a moment ago", start())
+        assertTrue("the check-in stopped coming", start(since = 40 * minute))
+        assertFalse("no internet anyway: save the battery", start(since = 40 * minute, net = false))
+        assertTrue("SMS from a wake-up wait on the phone; they need no internet", start(pushed = true, net = false))
+        assertTrue("always on must run", start(saver = false))
+        assertFalse("always on runs", start(saver = false, running = true))
+        assertTrue("runs, but asked nothing for long", start(saver = false, running = true, since = 40 * minute))
+        assertTrue("the clock went back", start(since = -minute))
+    }
+
+    @Test fun b4_the_alarm_brings_always_on_back_and_sets_the_next_one() {
+        store.alwaysOn = true
+        WatchdogReceiver().onReceive(context, Intent())
+        assertEquals(GatewayService::class.java.name, shadowOf(context).nextStartedService?.component?.className)
+        assertEquals(1, shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.size)
+        // Stopped by the person: the alarm stays quiet and does not come again.
+        GatewayService.stop(context)
+        WatchdogReceiver().onReceive(context, Intent())
+        assertNull(shadowOf(context).nextStartedService)
+        assertEquals(0, shadowOf(context.getSystemService(AlarmManager::class.java)).scheduledAlarms.size)
     }
 
     /* ------------------------------------------------------------ B5 */

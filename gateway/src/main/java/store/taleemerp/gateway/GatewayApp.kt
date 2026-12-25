@@ -11,7 +11,7 @@ class GatewayApp : Application() {
         super.onCreate()
         // Firebase must be ready even when Android starts the app only to hand over a wake-up.
         if (GatewayPush.init(this) && GatewayStore(this).pushToken.isNullOrBlank()) {
-            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { GatewayPush.refreshToken(this@GatewayApp) }
+            CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { AddressKeeper(GatewayStore(this@GatewayApp), GatewayPush.address(this@GatewayApp)).refresh() }
         }
     }
 }

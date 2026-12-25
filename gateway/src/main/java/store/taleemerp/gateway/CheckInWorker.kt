@@ -26,7 +26,9 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
 
         private val online = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
+        /** Both ways back: this check-in and, for phones that cancel it, the alarm. */
         fun schedule(context: Context) {
+            Watchdog.set(context)
             runCatching {
                 WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                     PERIODIC, ExistingPeriodicWorkPolicy.KEEP,
@@ -46,6 +48,7 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         }
 
         fun cancel(context: Context) {
+            Watchdog.cancel(context)
             runCatching {
                 WorkManager.getInstance(context).cancelUniqueWork(PERIODIC)
                 WorkManager.getInstance(context).cancelUniqueWork(NOW)
@@ -58,6 +61,8 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
     override suspend fun doWork(): Result {
         val ctx = applicationContext
         val store = GatewayStore(ctx)
+        if (!store.paired || store.stopped) return Result.success()
+        Watchdog.set(ctx)
         val phone = PhoneInfo(ctx)
         val sender = SmsSender(ctx, phone)
         val checkIn = CheckIn(
@@ -71,6 +76,17 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             startService = { GatewayService.wake(ctx, fallbackToWorker = false) },
             send = sender::send,
         )
-        return if (checkIn.run() == CheckIn.Outcome.TryAgain) Result.retry() else Result.success()
+        return when (checkIn.run()) {
+            CheckIn.Outcome.Done -> Result.success()
+            CheckIn.Outcome.Removed -> {
+                GatewayNotes.removed(ctx)
+                cancel(ctx)
+                Result.success()
+            }
+            CheckIn.Outcome.TryAgain -> {
+                if (store.pairing() == null) GatewayNotes.keyUnreadable(ctx, store)
+                Result.retry()
+            }
+        }
     }
 }
