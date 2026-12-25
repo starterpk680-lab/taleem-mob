@@ -1,7 +1,9 @@
 package store.taleemerp.gateway
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -92,8 +94,16 @@ class GatewayScreenshotTest {
     }
 
     @Test @Config(qualifiers = "w320dp-h2400dp-mdpi")
-    fun status_speed_locked_large_text() = shot("99b_sms_speed_locked_large", dark = true, fontScale = 1.5f) {
+    fun status_sending_slowly_large_text() = shot("99b_sms_sending_slowly_large", dark = true, fontScale = 1.5f) {
         val slow = live.copy(state = live.state!!.copy(waiting = 142, paced = true, doneAbout = "9:05 AM tomorrow"))
-        StatusScreen(pairing, slow, sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saver = true, mayRaiseSpeed = false)
+        StatusScreen(pairing, slow, sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saver = true)
+    }
+
+    /** Going faster than Android's limit can send an SMS twice, so there is nothing to choose. */
+    @Test @Config(qualifiers = "w360dp-h1700dp-xhdpi")
+    fun no_speed_to_choose() {
+        compose.setContent { TaleemTheme(ThemeMode.Light) { status()() } }
+        compose.onAllNodesWithText("Sending speed", ignoreCase = true).assertCountEquals(0)
+        compose.onAllNodesWithText("Up to ", substring = true).assertCountEquals(0)
     }
 }

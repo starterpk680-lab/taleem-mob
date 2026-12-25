@@ -84,20 +84,55 @@ class SmsPaceTest {
         server.shutdown()
     }
 
-    @Test fun androids_limit_waits_30_minutes_and_ends_the_higher_speed() = runBlocking {
-        pace().parts = 60
-        assertEquals(60, pace().free())
+    @Test fun androids_limit_waits_30_minutes() = runBlocking {
         val results = SmsBatch(DeliveryLedger(context), pace(), { 1 }, 0) { SmsOutcome.of(it.id, limitHit) }.run(sms(1..3))
         assertEquals(listOf("retry", "not_tried", "not_tried"), results.map { it.status })
         assertEquals("limit", results.first().reason)
+        assertPausedFor30Minutes()
+    }
+
+    private fun assertPausedFor30Minutes() {
         assertEquals(0, pace().free())
         clock += 29 * minute
-        assertEquals(0, pace().free())
+        assertEquals("29 minutes", 0, pace().free())
         clock += 2 * minute
-        assertEquals("back to safe", 28, pace().free())
-        assertFalse(pace().mayRaise)
-        pace().parts = 100
-        assertEquals("and it stays there", 28, pace().parts)
+        assertEquals("31 minutes", 28, pace().free())
+    }
+
+    /**
+     * Above its limit Android asks on the screen and holds the SMS. The app gets no answer: "unconfirmed",
+     * not "limit". So an SMS without an answer after many parts is treated as the limit.
+     */
+    private fun unconfirmedAfter(partsSent: Int) = runBlocking {
+        repeat(partsSent) { assertTrue(pace().take(1)) }
+        clock += 5 * minute
+        SmsBatch(DeliveryLedger(context), pace(), { 3 }, 0) { SmsOutcome.of(it.id, null) }.run(sms(1..2))
+    }
+
+    @Test fun unconfirmed_after_20_parts_pauses_like_the_limit_and_the_website_hears_it() = runBlocking {
+        val results = unconfirmedAfter(20)
+        assertEquals(listOf("unconfirmed", null), results.map { it.reason })
+        assertEquals(listOf("retry", "not_tried"), results.map { it.status })
+        val server = MockWebServer().apply { start(); enqueue(MockResponse().setBody("{}")) }
+        val ledger = DeliveryLedger(context).apply { queue(results) }
+        ledger.flush(GatewayApi(server.url("/").toString()), "gw_key", pace())
+        val report = server.takeRequest().body.readUtf8()
+        server.shutdown()
+        assertTrue(report, report.contains("\"wait_seconds\":1800"))
+        assertPausedFor30Minutes()
+    }
+
+    /** The SMS itself does not count towards the 20: they were sent before it. */
+    @Test fun unconfirmed_after_19_parts_does_not_pause() {
+        unconfirmedAfter(19)
+        assertEquals(28 - 19 - 3, pace().free())
+    }
+
+    @Test fun parts_older_than_30_minutes_do_not_make_unconfirmed_a_limit() {
+        repeat(20) { assertTrue(pace().take(1)) }
+        clock += 26 * minute
+        unconfirmedAfter(0) // 31 minutes after them
+        assertEquals(28 - 3, pace().free())
     }
 
     @Test fun a_clock_that_goes_back_does_not_block_the_phone_for_long() {
@@ -109,10 +144,13 @@ class SmsPaceTest {
         assertTrue(pace().take(1))
     }
 
-    @Test fun the_website_learns_the_chosen_speed() {
-        assertEquals(28, PhoneInfo(context).heartbeat().smsPace)
-        pace().parts = 60
-        assertEquals(60, PhoneInfo(context).heartbeat().smsPace)
+    /** A test version let people choose 60 or 100. */
+    @Test fun a_higher_speed_saved_before_is_ignored() {
+        context.getSharedPreferences(SmsPace.PREFS, Context.MODE_PRIVATE).edit().putInt("parts", 60).commit()
+        assertEquals(28, pace().free())
+        repeat(28) { assertTrue(pace().take(1)) }
+        assertFalse(pace().take(1))
+        assertEquals("the website hears 28 too", 28, PhoneInfo(context).heartbeat().smsPace)
     }
 
     @Test fun the_phone_says_sending_slowly_and_when_it_is_done() {
