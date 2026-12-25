@@ -37,6 +37,11 @@ class TokenCipher {
         null
     }
 
+    /** Throws the key away: nothing encrypted before can be read any more. The next [encrypt] makes a new one. */
+    fun reset() {
+        runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias) }
+    }
+
     fun encrypt(plain: String): String? = try {
         val k = key(create = true) ?: return null
         val c = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, k) }

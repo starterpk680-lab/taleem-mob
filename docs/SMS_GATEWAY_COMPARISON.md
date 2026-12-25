@@ -83,10 +83,20 @@ Note on encryption: in competitors, E2E protects message text from **their own c
 - **Reports carry `reason`** (`no_signal`, `radio_off`, `no_permission`, `limit`, `unconfirmed`), and SMS of a stopped batch that were never started are `not_tried`. A newer result replaces an unreported "try later" of the same SMS.
 - **Not yet tried on real phones** (needs a person): Infinix, TECNO and Xiaomi with the screen off for 1 hour, a whole night, after a restart, on mobile data only and on Wi-Fi only.
 
+## Implemented: Android's own SMS limit (25 Dec 2026, A4 of the fix brief)
+
+- **Counting (`SmsPace`):** Android lets one app send about 30 SMS in 30 minutes, and every part of a long SMS counts. The phone counts the parts it really makes (`divideMessage`), keeps the count across restarts and stays at 28 in any 30 minutes. What does not fit is reported `not_tried` with `wait_seconds`; `parts` in the jobs request says how many may come.
+- **Limit reached anyway** (a phone maker may use a smaller number): nothing goes for 30 minutes, and the SMS never fails.
+- **The speed is fixed at 28 and cannot be raised.** Above its limit Android shows a question and holds the SMS. The app gets no answer, so it can only report `unconfirmed`, not `limit`. The SMS is tried again later, and the parent can get it twice. A higher number saved by a test version is ignored.
+- **`unconfirmed` close to the limit counts as the limit:** when 20 or more parts were already sent in the last 30 minutes, the phone pauses for 30 minutes and tells the website (`wait_seconds`). Below 20 parts it stays an ordinary "try later". Known gap: if someone taps "Allow" on Android's question later, that SMS goes out although the website may send it again.
+- **"Sending slowly: 142 waiting, done at about 11:40 AM"** on the screen and in the notification; the time comes from the website, which knows all phones, sending hours and daily limits.
+- **A key that cannot be read for 24 hours:** the app now says to disconnect and connect again, with a new notification. Connecting again replaces a Keystore key that went bad; before, it would have refused every new connection.
+- **Not yet tried on a real phone.**
+
 ## Remaining gaps (prioritised)
 
 1. **Replies from parents (incoming SMS).** Needs the `RECEIVE_SMS` permission, which Google Play restricts. The app is installed from our website, so this is possible, but parents' replies would need a place in the website (inbox). Decide product-wise first.
-2. **Message expiry.** An attendance alert that could not go out for a day is better not sent. Add an optional "do not send after N hours" per message type on the website.
+2. ~~Message expiry~~: done on the website (absence alerts end with their day, others after 3 days).
 3. ~~Jobs inside the push~~: done (see below).
 4. **Phones without Google Play services**: they need "Always on" today. A server-sent-events channel (as capcom6 has) is possible, but shared hosting limits long connections.
 5. **On-device send log** screen (last 50 SMS with status) for staff troubleshooting without the website.

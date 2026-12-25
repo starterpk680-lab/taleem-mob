@@ -1,7 +1,9 @@
 package store.taleemerp.gateway
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -82,5 +84,26 @@ class GatewayScreenshotTest {
             pairing, LiveStatus(), sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saver = true,
             trouble = "The school's account is paused. SMS are sent again when it is active; the phone stays connected. It asks again every 15 minutes.",
         )
+    }
+
+    /** Android's SMS limit: goes on by itself, and says when it is done. */
+    @Test @Config(qualifiers = "w360dp-h1700dp-xhdpi")
+    fun status_sending_slowly() = shot("99_sms_sending_slowly") {
+        val slow = live.copy(state = live.state!!.copy(waiting = 142, paced = true, doneAbout = "11:40 AM"))
+        StatusScreen(pairing, slow, sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saver = true)
+    }
+
+    @Test @Config(qualifiers = "w320dp-h2400dp-mdpi")
+    fun status_sending_slowly_large_text() = shot("99b_sms_sending_slowly_large", dark = true, fontScale = 1.5f) {
+        val slow = live.copy(state = live.state!!.copy(waiting = 142, paced = true, doneAbout = "9:05 AM tomorrow"))
+        StatusScreen(pairing, slow, sims, allowed, false, false, true, stopped = false, {}, {}, {}, {}, {}, false, {}, {}, {}, saver = true)
+    }
+
+    /** Going faster than Android's limit can send an SMS twice, so there is nothing to choose. */
+    @Test @Config(qualifiers = "w360dp-h1700dp-xhdpi")
+    fun no_speed_to_choose() {
+        compose.setContent { TaleemTheme(ThemeMode.Light) { status()() } }
+        compose.onAllNodesWithText("Sending speed", ignoreCase = true).assertCountEquals(0)
+        compose.onAllNodesWithText("Up to ", substring = true).assertCountEquals(0)
     }
 }

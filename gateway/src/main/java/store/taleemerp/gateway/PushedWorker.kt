@@ -45,13 +45,14 @@ class PushedWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val jobs = pushed.all()
         if (jobs.isEmpty()) return Result.success()
         val ledger = DeliveryLedger(ctx)
+        val pace = SmsPace(ctx)
         val sender = SmsSender(ctx, phone)
-        val results = SmsBatch(ledger, send = sender::send).run(jobs)
+        val results = SmsBatch(ledger, pace, sender::parts, send = sender::send).run(jobs)
         ledger.queue(results)
         pushed.remove(jobs.map { it.id })
         // Sending needs no key; reporting does. Without it the results wait in the outbox.
         val reported = token != null && runCatching {
-            ledger.flush(GatewayApi(BuildConfig.API_BASE_URL, address = ServerAddress.get(ctx, BuildConfig.API_BASE_URL)), token)
+            ledger.flush(GatewayApi(BuildConfig.API_BASE_URL, address = ServerAddress.get(ctx, BuildConfig.API_BASE_URL)), token, pace)
         }.getOrDefault(false)
         store.lastWakeResult = GatewayText.pushedResult(results.count { it.status == "sent" }, jobs.size, reported)
         return Result.success()

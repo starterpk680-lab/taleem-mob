@@ -71,10 +71,10 @@ class DeliveryLedger(private val prefs: SharedPreferences, private val now: () -
 }
 
 /** Sends the outbox in chunks; what the website confirms is removed. Returns true when it is empty. */
-suspend fun DeliveryLedger.flush(api: GatewayApi, token: String): Boolean {
+suspend fun DeliveryLedger.flush(api: GatewayApi, token: String, pace: SmsPace? = null): Boolean {
     val waiting = pending()
     for (chunk in waiting.chunked(100)) {
-        api.report(token, chunk) // throws on failure: the rest stays for next time
+        api.report(token, chunk, pace?.waitSeconds()) // throws on failure: the rest stays for next time
         confirmed(chunk)
     }
     return pending().isEmpty()

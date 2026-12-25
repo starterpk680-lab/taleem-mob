@@ -66,17 +66,20 @@ class GatewayStore(private val context: Context) {
     }
 
     /** The key could not be read again; returns for how long that has been so. */
-    fun unreadable(now: Long): Long = lasting("unreadable", now)
+    fun unreadable(now: Long): Long = lasting("unreadable", now, 6 * HOUR) // Android may leave 5 hours between two tries
+
+    /** The same, without counting a new try. */
+    val unreadableMs: Long get() = prefs.getLong("unreadable_ms", 0L)
 
     fun readable() = forgetLasting("unreadable")
 
     /**
-     * How long [what] has been going on. Adds up the time between two sightings, at most an hour
+     * How long [what] has been going on. Adds up the time between two sightings, at most [most]
      * each, so a clock that jumps (1970 after a restart) or a long sleep does not count as proof.
      */
-    private fun lasting(what: String, now: Long): Long {
+    private fun lasting(what: String, now: Long, most: Long = HOUR): Long {
         val last = prefs.getLong("${what}_last", 0L)
-        val total = prefs.getLong("${what}_ms", 0L) + if (last == 0L) 0L else (now - last).coerceIn(0L, HOUR)
+        val total = prefs.getLong("${what}_ms", 0L) + if (last == 0L) 0L else (now - last).coerceIn(0L, most)
         prefs.edit().putLong("${what}_last", now).putLong("${what}_ms", total).apply()
         return total
     }
@@ -125,7 +128,11 @@ class GatewayStore(private val context: Context) {
 
     /** False when the phone cannot keep the key safely (very rare); then it must be paired again after a restart. */
     fun save(p: Pairing): Boolean {
-        val enc = cipher.encrypt(p.token) ?: return false
+        // A Keystore key that went bad would refuse every new connection too: replace it. Nothing else needs the old one now.
+        val enc = kept(p.token) ?: run {
+            cipher.reset()
+            kept(p.token)
+        } ?: return false
         letIn()
         readable()
         // Connected again after the phone lost its keys: the old key for pushed SMS is lost too.
@@ -133,6 +140,9 @@ class GatewayStore(private val context: Context) {
         prefs.edit().putString("token", enc).putString("school", p.school).putString("school_name", p.schoolName).putString("phone_name", p.phoneName).apply()
         return true
     }
+
+    /** Encrypted, and checked that it can be read back. */
+    private fun kept(token: String): String? = cipher.encrypt(token)?.takeIf { cipher.decrypt(it) == token }
 
     /** Forgets the school but keeps the phone's Firebase address and the chosen mode. */
     fun clear() {
@@ -208,6 +218,9 @@ class GatewayStore(private val context: Context) {
 interface KeyCipher {
     fun encrypt(plain: String): String?
     fun decrypt(stored: String): String?
+
+    /** Throws the Keystore key away; the next [encrypt] makes a new one. */
+    fun reset() {}
 }
 
 /** AES in the Keystore on Android 6+, RSA in the Keystore on Android 5 (AES keys need Android 6). */
@@ -222,6 +235,10 @@ class GatewayCipher(private val context: Context) : KeyCipher {
         stored.startsWith("a:") -> aes.decrypt(stored.substring(2))
         stored.startsWith("r:") -> rsaDecrypt(stored.substring(2))
         else -> null
+    }
+
+    override fun reset() {
+        if (Build.VERSION.SDK_INT >= 23) aes.reset() else runCatching { KeyStore.getInstance("AndroidKeyStore").apply { load(null) }.deleteEntry(alias) }
     }
 
     @Suppress("DEPRECATION")

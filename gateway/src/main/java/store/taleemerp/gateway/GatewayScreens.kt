@@ -248,6 +248,8 @@ fun StatusScreen(
     val (icon, tint, title, line) = when {
         stopped -> Quad(TkIcons.Pause, MaterialTheme.colorScheme.onSurfaceVariant, "Stopped on this phone", "SMS wait on the website until you start again.")
         problem != null -> Quad(TkIcons.Alert, colors.warning, "Needs your attention", problem)
+        GatewayText.slow(s) != null && (saver || live.running) ->
+            Quad(TkIcons.Clock, colors.success, "Sending slowly", "${GatewayText.slow(s)!!.removePrefix("Sending slowly: ")}. Android lets one app send only about 30 SMS parts in 30 minutes. It goes on by itself.")
         saver && !live.running -> Quad(TkIcons.Moon, colors.success, "Ready · asleep to save battery", "Wakes up by itself when the school sends SMS, then sleeps again. You can close the app.")
         !live.running -> Quad(TkIcons.Pause, MaterialTheme.colorScheme.onSurfaceVariant, "Not running", "Tap Start sending.")
         else -> Quad(TkIcons.Done, colors.success, "Sending is on", GatewayText.summary(s, live.sentHere))

@@ -167,6 +167,7 @@ class MainActivity : ComponentActivity() {
                             scope.launch {
                                 (store.pairing()?.token ?: p.token).takeIf { it.isNotBlank() }?.let { t -> runCatching { api.unpair(t) } }
                                 store.clear()
+                                GatewayNotes.keyReadable(this@MainActivity) // solved
                                 store.lastSchool = p.school
                                 pairing = null
                             }
@@ -189,7 +190,7 @@ class MainActivity : ComponentActivity() {
                         onMarkLocked = { store.lockedDone = it; refresh++ },
                         trouble = remember(refresh, live) {
                             when {
-                                store.pairing() == null -> GatewayText.KEY_UNREADABLE
+                                store.pairing() == null -> GatewayText.keyProblem(store.unreadableMs)
                                 store.hold != null -> store.hold
                                 store.startRefusedAt > 0L && !live.running -> GatewayText.START_REFUSED
                                 else -> null
