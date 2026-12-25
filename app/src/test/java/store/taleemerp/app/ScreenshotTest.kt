@@ -1033,34 +1033,17 @@ class ScreenshotTest {
      * The app itself is in English; schools write notices, diary and messages in Urdu when they like.
      */
 
-    /** Inter with an Urdu font behind it, as every phone has one. The test machine may not. */
-    private fun withUrdu(style: androidx.compose.ui.text.TextStyle): androidx.compose.ui.text.TextStyle {
-        val res = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.app.Application>().resources
-        val (latin, weight) = when (style.fontWeight?.weight ?: 400) {
-            in 0..400 -> store.taleemerp.core.R.font.inter_400 to 400
-            in 401..500 -> store.taleemerp.core.R.font.inter_500 to 500
-            in 501..600 -> store.taleemerp.core.R.font.inter_600 to 600
-            else -> store.taleemerp.core.R.font.inter_700 to 700
-        }
-        val urdu = java.io.File.createTempFile("urdu", ".ttf").apply { deleteOnExit() }
-        javaClass.classLoader!!.getResourceAsStream("web-fonts/noto_naskh_arabic_$weight.ttf")!!.use { i -> urdu.outputStream().use { i.copyTo(it) } }
-        fun family(f: android.graphics.fonts.Font) = android.graphics.fonts.FontFamily.Builder(f).build()
-        val face = android.graphics.Typeface.CustomFallbackBuilder(family(android.graphics.fonts.Font.Builder(res, latin).build()))
-            .addCustomFallback(family(android.graphics.fonts.Font.Builder(urdu).build())).setStyle(android.graphics.fonts.FontStyle(weight, android.graphics.fonts.FontStyle.FONT_SLANT_UPRIGHT)).build()
-        return style.copy(fontFamily = androidx.compose.ui.text.font.FontFamily(face))
-    }
+    private fun webShot(name: String, content: @Composable () -> Unit) = shot("web_$name", content = content)
 
-    private fun webShot(name: String, urdu: Boolean = false, content: @Composable () -> Unit) = shot("web_$name") {
-        if (!urdu) content() else {
-            val t = MaterialTheme.typography
-            val u = androidx.compose.runtime.remember {
-                t.copy(
-                    titleLarge = withUrdu(t.titleLarge), titleMedium = withUrdu(t.titleMedium), titleSmall = withUrdu(t.titleSmall),
-                    bodyLarge = withUrdu(t.bodyLarge), bodyMedium = withUrdu(t.bodyMedium), bodySmall = withUrdu(t.bodySmall),
-                    labelLarge = withUrdu(t.labelLarge), labelMedium = withUrdu(t.labelMedium), labelSmall = withUrdu(t.labelSmall),
-                )
-            }
-            MaterialTheme(colorScheme = MaterialTheme.colorScheme, shapes = MaterialTheme.shapes, typography = u, content = content)
+    /** The same in the morning, whenever the tests run: the greeting fits a child who is at school. */
+    private fun webShotMorning(name: String, content: @Composable () -> Unit) {
+        val tz = store.taleemerp.core.util.Formats::class.java.getDeclaredField("tz").apply { isAccessible = true }.get(store.taleemerp.core.util.Formats) as java.util.TimeZone
+        val before = tz.rawOffset
+        try {
+            tz.rawOffset = before + (9 - java.util.Calendar.getInstance(tz).get(java.util.Calendar.HOUR_OF_DAY)) * 3_600_000
+            webShot(name, content)
+        } finally {
+            tz.rawOffset = before
         }
     }
 
@@ -1071,10 +1054,14 @@ class ScreenshotTest {
         NoticeItem(4, "فیس کی یاد دہانی", "براہ کرم دسمبر کی فیس 10 تاریخ تک جمع کروا دیں۔ شکریہ۔", "2026-12-05"),
     )
     private val urduChat = listOf(
-        store.taleemerp.core.network.ChatMessage(1, 1, mine = true, body = "السلام علیکم مس، احمد کی طبیعت ٹھیک نہیں تھی، اس لیے ہوم ورک مکمل نہیں ہو سکا۔", at = "${today}T13:50:00+05:00"),
-        store.taleemerp.core.network.ChatMessage(2, 5, body = "وعلیکم السلام۔ کوئی بات نہیں، پیر تک مکمل کروا دیں۔", at = "${today}T13:52:00+05:00"),
-        store.taleemerp.core.network.ChatMessage(3, 1, mine = true, body = "جی بہتر، اب وہ ٹھیک ہے۔ جزاک اللہ۔", at = "${today}T13:54:00+05:00"),
-        store.taleemerp.core.network.ChatMessage(4, 5, body = "اللہ صحت دے۔ Homework: Exercise 4.2, questions 1 to 5.", at = "${today}T13:55:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(1, 1, mine = true, body = "السلام علیکم مس، احمد کی طبیعت ٹھیک نہیں تھی، اس لیے ہوم ورک مکمل نہیں ہو سکا۔", at = "${today}T09:08:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(2, 5, body = "وعلیکم السلام۔ کوئی بات نہیں، پیر تک مکمل کروا دیں۔", at = "${today}T09:10:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(3, 1, mine = true, body = "جی بہتر، شکریہ۔ کیا ریاضی کا ٹیسٹ بھی پیر کو ہے؟", at = "${today}T09:12:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(4, 5, body = "جی نہیں، ٹیسٹ بدھ کو ہو گا۔ باب نمبر 4 تیار کروا دیں۔", at = "${today}T09:15:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(5, 5, body = "Exercise 4.2, questions 1 to 10.", at = "${today}T09:16:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(6, 1, mine = true, body = "ٹھیک ہے، ہم آج ہی شروع کر دیتے ہیں۔", at = "${today}T09:19:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(7, 5, body = "بہت خوب۔ احمد محنتی بچہ ہے۔", at = "${today}T09:21:00+05:00"),
+        store.taleemerp.core.network.ChatMessage(8, 1, mine = true, body = "جزاک اللہ مس۔", at = "${today}T09:22:00+05:00"),
     )
     private val urduDiary = listOf(
         DiaryItem(1, today, "اردو", "نظم: برسات", "نظم کے پہلے دو بند زبانی یاد کریں اور مشکل الفاظ کے معنی کاپی میں لکھیں۔", "Sana Malik"),
@@ -1084,7 +1071,7 @@ class ScreenshotTest {
     )
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun web_owner() = webShot("owner") { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") } }
+    fun web_owner() = webShotMorning("owner") { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") } }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
     fun web_register() = webShot("register") {
@@ -1098,7 +1085,7 @@ class ScreenshotTest {
     fun web_collect() = webShot("collect") { Pushed { CollectPicture() } }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun web_parent() = webShot("parent") {
+    fun web_parent() = webShotMorning("parent") {
         val s = summary.copy(summary = summary.summary.copy(attendance = Totals(present = 19, absent = 1, total = 20, percent = 95.0, today = "present")))
         parentFrame("home") { ParentHome(Resource(s), {}, {}, {}, darkHeader, halfPastNine) }
     }
@@ -1115,19 +1102,13 @@ class ScreenshotTest {
     fun web_timetable() = webShot("timetable") { parentFrame("timetable") { TimetableScreen(Resource(week), {}, header, today = 3, now = halfPastNine) } }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun web_notices_urdu() = webShot("notices_urdu", urdu = true) { parentFrame("notices") { store.taleemerp.app.ui.parent.NoticesScreen(Resource(urduNotices), {}, {}, header) } }
+    fun web_notices_urdu() = webShot("notices_urdu") { parentFrame("notices") { store.taleemerp.app.ui.parent.NoticesScreen(Resource(urduNotices), {}, {}, header) } }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun web_diary_urdu() = webShot("diary_urdu", urdu = true) { parentFrame("diary") { DiaryScreen(Resource(urduDiary), false, {}, {}, {}, header) } }
+    fun web_diary_urdu() = webShot("diary_urdu") { parentFrame("diary") { DiaryScreen(Resource(urduDiary), false, {}, {}, {}, header) } }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun web_chat_urdu() = webShot("chat_urdu", urdu = true) {
-        Pushed { store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, chatThreads[0], urduChat, loading = false, draft = ""), {}, {}, {}) }
-    }
-
-    /** The same without the extra font: shows whether the test machine has Urdu letters of its own. */
-    @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
-    fun web_chat_urdu_system_font() = webShot("zz_chat_system_font") {
+    fun web_chat_urdu() = webShot("chat_urdu") {
         Pushed { store.taleemerp.app.ui.chat.ConversationScreen(store.taleemerp.app.ui.chat.ConversationUi(1, chatThreads[0], urduChat, loading = false, draft = ""), {}, {}, {}) }
     }
 }
