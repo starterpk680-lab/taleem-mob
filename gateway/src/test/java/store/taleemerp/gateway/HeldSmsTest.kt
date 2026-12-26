@@ -53,7 +53,7 @@ class HeldSmsTest {
         store.save(GatewayStore.Pairing("gw_key", "al-noor", "Al-Noor", "School phone"))
         pushed = PushedJobs(context, { clock }) { store.pushKey }
         ledger = DeliveryLedger(context)
-        held = HeldSms(pushed, ledger)
+        held = HeldSms(pushed, ledger) { clock }
         server = MockWebServer().apply {
             dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse {
@@ -67,13 +67,16 @@ class HeldSmsTest {
     }
 
     @After fun tearDown() {
+        held.finished(taken) // the list of SMS being sent is one for the whole app
         server.shutdown()
         GatewayStore.cipherFor = ::GatewayCipher
     }
 
     private fun sms(vararg ids: Long) = ids.map { SmsJob(it, "+923001112233", "Holiday tomorrow") }
 
-    private fun collect(): List<SmsJob> = runBlocking { held.collect(GatewayApi(server.url("/").toString()), "gw_key", 10, 28).jobs }
+    private val taken = mutableListOf<SmsJob>()
+
+    private fun collect(): List<SmsJob> = runBlocking { held.collect(GatewayApi(server.url("/").toString()), "gw_key", 10, 28).jobs }.also { taken += it }
 
     /** The list in the last question, or null when it had none. */
     private fun heldSaid(): List<Long>? = Regex("\"held\":\\[([^]]*)]").find(asked.last())?.groupValues?.get(1)?.split(',')?.mapNotNull(String::toLongOrNull)
@@ -105,6 +108,18 @@ class HeldSmsTest {
         ledger.confirmed(listOf(SmsResult(7, "sent")))
         collect()
         assertEquals(emptyList<Long>(), heldSaid())
+    }
+
+    @Test fun a_batch_that_broke_off_does_not_keep_its_sms_for_ever() {
+        answer = listOf(7)
+        collect()
+        answer = emptyList()
+        clock += 14 * minute
+        collect()
+        assertEquals(listOf(7L), heldSaid())
+        clock += 2 * minute
+        collect()
+        assertEquals("the website may hand it out again", emptyList<Long>(), heldSaid())
     }
 
     @Test fun a_phone_that_cannot_read_what_it_keeps_says_nothing() {
