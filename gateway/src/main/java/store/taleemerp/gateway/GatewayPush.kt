@@ -77,36 +77,11 @@ class GatewayMessagingService : FirebaseMessagingService() {
         val check = message.data["check"]?.toLongOrNull()
         if (check != null) store.wakeCheck = check
         store.log.add("Wake-up", (if (type == "sms_jobs") "with SMS inside" else if (check != null) "daily self-test" else "without SMS") + if (late) ", delayed by Android" else "")
-        // The status text is written before the wake-up time: the service answers the newest
-        // wake-up time, so its answer can never be overwritten by this older "Received…" text.
-        val receivedAt = System.currentTimeMillis()
-        val high = message.priority == RemoteMessage.PRIORITY_HIGH
-        if (type == "sms_jobs") {
-            // The SMS themselves, encrypted with this phone's key: kept, then sent without needing internet.
-            val jobs = store.pushKey?.let { PushCrypto.open(it, message.data["n"], message.data["c"]) }
-            if (jobs != null && jobs.isNotEmpty() && PushedJobs(this).add(jobs)) {
-                store.lastWakeResult = "Received ${jobs.size} SMS. Sending…"
-                store.lastWakeAt = receivedAt
-                // Tried even when Google lowered the priority: Android still allows it when the app's
-                // battery use is "No restrictions" (part of "Keep this phone ready").
-                if (!GatewayService.wake(this, fallbackToWorker = false, woken = true)) {
-                    store.lastWakeResult = "Received ${jobs.size} SMS; Android " + (if (high) "did not let the app start" else "delayed the wake-up") + ", so they are sent in the background."
-                    PushedWorker.runNow(this) // needs no internet
-                }
-                return
-            }
-            // Could not be read (e.g. a new key the website does not know yet): collect them over the internet.
-            store.lastWakeResult = "Received SMS that could not be read. Collecting them over the internet…"
-        } else {
-            store.lastWakeResult = "Received. Connecting to the school…"
-        }
-        store.lastWakeAt = receivedAt
-        // Android lets a high-priority wake-up start sending at once. When it was lowered
-        // (the phone saves battery hard) and Android refuses, the urgent check-in sends instead.
-        // Tried even when Google lowered the priority (allowed when battery use is "No restrictions").
-        if (!GatewayService.wake(this, fallbackToWorker = false, woken = true)) {
-            if (type == "sms_wake") store.lastWakeResult = "Received, but Android delayed it to save battery. Allow the app to run in the background (Keep sending with the screen off)."
-            CheckInWorker.runNow(this)
-        }
+        WakeUp(
+            store, PushedJobs(this),
+            start = { GatewayService.wake(this, fallbackToWorker = false, woken = true) },
+            sendKept = { PushedWorker.runNow(this) },
+            checkIn = { CheckInWorker.runNow(this) },
+        ).received(type, message.data["n"], message.data["c"], high = message.priority == RemoteMessage.PRIORITY_HIGH)
     }
 }

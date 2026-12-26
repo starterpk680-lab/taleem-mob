@@ -115,7 +115,7 @@ data class JobsResponse(
 
 @Serializable data class ReportRequest(val results: List<SmsResult>, @SerialName("wait_seconds") val waitSeconds: Int? = null)
 
-@Serializable data class JobsRequest(val limit: Int, val parts: Int? = null)
+@Serializable data class JobsRequest(val limit: Int, val parts: Int? = null, val held: List<Long>? = null)
 
 @Serializable private data class ErrorBody(val message: String? = null, val code: String? = null)
 
@@ -146,8 +146,11 @@ class GatewayApi(private val baseUrl: String, client: OkHttpClient? = null, addr
 
     suspend fun heartbeat(token: String, h: Heartbeat): GatewayState = call("POST", "api/v1/gateway/heartbeat", token, json.encodeToString(Heartbeat.serializer(), h), GatewayState.serializer())
 
-    /** [parts]: how many SMS parts may go now (Android's limit, SmsPace). */
-    suspend fun jobs(token: String, limit: Int, parts: Int? = null): JobsResponse = call("POST", "api/v1/gateway/jobs", token, json.encodeToString(JobsRequest.serializer(), JobsRequest(limit, parts)), JobsResponse.serializer())
+    /**
+     * [parts]: how many SMS parts may go now (Android's limit, SmsPace). [held]: the SMS this phone still
+     * has; the website gives back every other one. Use HeldSms.collect, which knows them.
+     */
+    suspend fun jobs(token: String, limit: Int, parts: Int? = null, held: List<Long>? = null): JobsResponse = call("POST", "api/v1/gateway/jobs", token, json.encodeToString(JobsRequest.serializer(), JobsRequest(limit, parts, held)), JobsResponse.serializer())
 
     /** [waitSeconds]: this phone may not send before that (Android's limit). */
     suspend fun report(token: String, results: List<SmsResult>, waitSeconds: Int? = null) {

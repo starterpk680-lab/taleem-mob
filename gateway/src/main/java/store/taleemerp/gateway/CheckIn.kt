@@ -8,6 +8,7 @@ class CheckIn(
     private val store: GatewayStore,
     private val api: GatewayApi,
     private val ledger: DeliveryLedger,
+    private val held: HeldSms,
     private val address: PushAddress,
     private val pace: SmsPace,
     private val parts: (SmsJob) -> Int,
@@ -70,11 +71,15 @@ class CheckIn(
 
     private suspend fun sendNow(token: String) {
         repeat(3) {
-            val r = api.jobs(token, limit = 10, parts = pace.free())
+            val r = held.collect(api, token, limit = 10, parts = pace.free())
             if (r.jobs.isEmpty()) return
-            val results = SmsBatch(ledger, pace, parts, gapMs, send).run(r.jobs)
+            val results = try {
+                SmsBatch(ledger, pace, parts, gapMs, send).run(r.jobs).also { ledger.queue(it) }
+            } finally {
+                held.finished(r.jobs)
+            }
             delay(settleMs) // let delivery reports arrive
-            ledger.queue(results + SmsResults.drainDelivered().map { SmsResult(it, "delivered") })
+            ledger.queue(SmsResults.drainDelivered().map { SmsResult(it, "delivered") })
             ledger.flush(api, token, pace)
             if (results.any { it.status == "retry" || it.status == "not_tried" }) return
         }

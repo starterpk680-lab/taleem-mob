@@ -30,14 +30,27 @@ object PushCrypto {
     /** A new random key: base64 of 32 bytes. */
     fun newKey(): String = Base64.encodeToString(ByteArray(32).also { SecureRandom().nextBytes(it) }, Base64.NO_WRAP)
 
-    /** Decrypts and parses a push; null if it cannot be read (wrong key, damaged) or has expired. */
-    fun open(keyB64: String, n: String?, c: String?, nowSeconds: Long = System.currentTimeMillis() / 1000): List<SmsJob>? {
-        if (n.isNullOrBlank() || c.isNullOrBlank()) return null
-        val plain = decrypt(keyB64, n, c) ?: return null
-        val payload = runCatching { json.decodeFromString(Payload.serializer(), plain) }.getOrNull() ?: return null
-        if (payload.exp in 1 until nowSeconds) return null // late: the website has put them back in the queue
-        return payload.jobs
+    /** What was inside a wake-up. */
+    sealed interface Read {
+        data class Sms(val jobs: List<SmsJob>) : Read
+
+        /** The website has put them back in the queue ([exp]: seconds), or this phone's clock is wrong. */
+        data class TooLate(val exp: Long) : Read
+
+        /** Another key, or damaged: the two look the same. */
+        data object WrongKey : Read
     }
+
+    fun read(keyB64: String, n: String?, c: String?, nowSeconds: Long = System.currentTimeMillis() / 1000): Read {
+        if (n.isNullOrBlank() || c.isNullOrBlank()) return Read.WrongKey
+        val plain = decrypt(keyB64, n, c) ?: return Read.WrongKey
+        val payload = runCatching { json.decodeFromString(Payload.serializer(), plain) }.getOrNull() ?: return Read.WrongKey
+        return if (payload.exp in 1 until nowSeconds) Read.TooLate(payload.exp) else Read.Sms(payload.jobs)
+    }
+
+    /** The SMS of a push; null if it cannot be read (wrong key, damaged) or has expired. */
+    fun open(keyB64: String, n: String?, c: String?, nowSeconds: Long = System.currentTimeMillis() / 1000): List<SmsJob>? =
+        (read(keyB64, n, c, nowSeconds) as? Read.Sms)?.jobs
 
     fun decrypt(keyB64: String, n: String, c: String): String? = runCatching {
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
@@ -63,13 +76,16 @@ object PushCrypto {
  * The pushed SMS kept until they are sent (seconds, usually), encrypted on disk with the
  * phone's push key so numbers and texts are never stored readable.
  */
-class PushedJobs(context: Context, private val key: () -> String?) {
-    constructor(context: Context) : this(context, { GatewayStore(context).pushKey })
+class PushedJobs(context: Context, private val now: () -> Long = System::currentTimeMillis, private val key: () -> String?) {
+    constructor(context: Context) : this(context, key = { GatewayStore(context).pushKey })
 
     private val prefs = context.getSharedPreferences("gateway_pushed", Context.MODE_PRIVATE)
 
     companion object {
         private val LOCK = Any()
+
+        /** Longer than a wake-up can be on its way (20 minutes, SmsPushJobs on the website). */
+        private const val REMEMBER_MS = 30 * 60_000L
 
         /** Only one sender (service or background job) works through pushed SMS at a time. */
         val sending = kotlinx.coroutines.sync.Mutex()
@@ -82,17 +98,49 @@ class PushedJobs(context: Context, private val key: () -> String?) {
         PushCrypto.decrypt(k, n, c)?.let(PushCrypto::decodeJobs) ?: emptyList()
     }
 
-    /** Adds SMS (an SMS already waiting is not added twice). Returns false if they cannot be kept. */
-    fun add(jobs: List<SmsJob>): Boolean = synchronized(LOCK) {
-        val k = key() ?: return@synchronized false
-        write(k, (all() + jobs).distinctBy { it.id })
-        true
+    /** The SMS kept here; null when there are some but the key cannot be read right now. */
+    fun ids(): List<Long>? = synchronized(LOCK) {
+        if (prefs.contains("c") && key() == null) null else all().map { it.id }
     }
+
+    /** Adds SMS (an SMS already waiting is not added twice). Returns false if they cannot be kept. */
+    fun add(jobs: List<SmsJob>): Boolean = keep(jobs) != null
+
+    /**
+     * The same; returns how many are new, or null if they cannot be kept. A wake-up can come late, when
+     * its SMS were already collected over the internet: those are left out, or they would go out twice.
+     */
+    fun keep(jobs: List<SmsJob>): Int? = synchronized(LOCK) {
+        val k = key() ?: return@synchronized null
+        val had = all()
+        val known = had.mapTo(HashSet()) { it.id }
+        val fresh = jobs.filterNot { it.id in known }.distinctBy { it.id }
+        if (fresh.isNotEmpty()) write(k, had + fresh)
+        fresh.size
+    }
+
+    /**
+     * These were collected over the internet. Returns those to send now: one that came inside a wake-up
+     * at the same moment is already waiting here and is sent from here.
+     */
+    fun collected(jobs: List<SmsJob>): List<SmsJob> = synchronized(LOCK) {
+        if (jobs.isEmpty()) return@synchronized jobs
+        val here = all().mapTo(HashSet()) { it.id }
+        val mine = jobs.filterNot { it.id in here }
+        prefs.edit().putString("collected", (remembered() + mine.associate { it.id to now() }).entries.joinToString(",") { "${it.key}:${it.value}" }).apply()
+        mine
+    }
+
+    private fun remembered(): Map<Long, Long> = prefs.getString("collected", null).orEmpty().split(',').mapNotNull { e ->
+        val at = e.substringAfter(':', "").toLongOrNull() ?: return@mapNotNull null
+        val id = e.substringBefore(':').toLongOrNull() ?: return@mapNotNull null
+        if (now() - at in 0..REMEMBER_MS) id to at else null
+    }.toMap()
 
     fun remove(ids: Collection<Long>) = synchronized(LOCK) {
         val k = key() ?: return@synchronized
         val left = all().filterNot { it.id in ids }
-        if (left.isEmpty()) prefs.edit().clear().apply() else write(k, left)
+        if (left.isEmpty()) prefs.edit().remove("n").remove("c").apply() else write(k, left)
     }
 
     private fun write(k: String, jobs: List<SmsJob>) {

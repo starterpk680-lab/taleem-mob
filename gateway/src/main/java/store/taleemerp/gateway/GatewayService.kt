@@ -143,6 +143,7 @@ class GatewayService : Service() {
     private lateinit var phone: PhoneInfo
     private lateinit var sender: SmsSender
     private val ledger by lazy { DeliveryLedger(this) }
+    private val held by lazy { HeldSms(PushedJobs(this), ledger) }
     private val pace by lazy { SmsPace(this) }
     private val api by lazy { GatewayApi(BuildConfig.API_BASE_URL, address = ServerAddress.get(this, BuildConfig.API_BASE_URL)) }
     private var wake: PowerManager.WakeLock? = null
@@ -299,7 +300,7 @@ class GatewayService : Service() {
                         lastBeat = 0L
                     }
                 }
-                val r = api.jobs(token, limit = 10, parts = pace.free())
+                val r = held.collect(api, token, limit = 10, parts = pace.free())
                 update(r.state, null)
                 val wakeAt = store.lastWakeAt
                 if (wakeAt > answeredWake) {
@@ -392,10 +393,14 @@ class GatewayService : Service() {
      * limit (also when it is only likely, SmsPace.NEAR_LIMIT) is no problem to show: the website hands out more when there is room (SmsPace).
      */
     private suspend fun sendBatch(token: String, jobs: List<SmsJob>): Boolean {
-        val results = sendJobs(jobs)
+        val results = try {
+            sendJobs(jobs).also { ledger.queue(it) }
+        } finally {
+            held.finished(jobs)
+        }
         val problem = results.lastOrNull { it.status == "retry" && it.reason != "limit" && pace.waitMs() == 0L }
         val delivered = SmsResults.drainDelivered().map { SmsResult(it, "delivered") }
-        reportSafely(token, results + delivered)
+        reportSafely(token, delivered)
         if (problem != null) _status.value = _status.value.copy(problem = problem.error)
         return problem != null
     }
