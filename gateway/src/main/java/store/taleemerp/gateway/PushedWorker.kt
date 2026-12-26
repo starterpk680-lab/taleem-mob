@@ -36,7 +36,10 @@ class PushedWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         val store = GatewayStore(ctx)
         if (!store.paired || store.stopped) return Result.success()
         val phone = PhoneInfo(ctx)
-        if (!phone.smsAllowed()) return Result.success() // the website collects them again later
+        if (!phone.smsAllowed()) { // the website collects them again later
+            if (PushedJobs(ctx).all().isNotEmpty()) store.log.add(WakeUp.NOT_SENT, "from a wake-up: SMS permission is off")
+            return Result.success()
+        }
         return PushedJobs.sending.withLock { send(ctx, store, store.pairing()?.token, phone) }
     }
 

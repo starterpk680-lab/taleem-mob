@@ -69,6 +69,7 @@ class CheckInWorker(context: Context, params: WorkerParameters) : CoroutineWorke
             store = store,
             api = GatewayApi(BuildConfig.API_BASE_URL, address = ServerAddress.get(ctx, BuildConfig.API_BASE_URL)),
             ledger = DeliveryLedger(ctx),
+            held = HeldSms(PushedJobs(ctx), DeliveryLedger(ctx)),
             address = GatewayPush.address(ctx),
             pace = SmsPace(ctx),
             parts = sender::parts,

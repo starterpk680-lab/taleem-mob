@@ -82,7 +82,7 @@ class StayConnectedTest {
 
     private fun checkIn() = runBlocking {
         CheckIn(
-            store, GatewayApi(server.url("/").toString()), DeliveryLedger(context), firebase, SmsPace(context.getSharedPreferences(SmsPace.PREFS, Context.MODE_PRIVATE)) { clock }, { 1 },
+            store, GatewayApi(server.url("/").toString()), DeliveryLedger(context), HeldSms(PushedJobs(context), DeliveryLedger(context)), firebase, SmsPace(context.getSharedPreferences(SmsPace.PREFS, Context.MODE_PRIVATE)) { clock }, { 1 },
             heartbeat = { PhoneInfo(context).heartbeat(store) }, smsAllowed = { true }, running = { false }, startService = { serviceMayStart },
             gapMs = 0, settleMs = 0, now = { clock },
         ) { job -> if (signal) { sent += job.id; SmsResult(job.id, "sent") } else SmsOutcome.of(job.id, listOf(4)) }.run()

@@ -113,7 +113,7 @@ class SmsTruthTest {
     private fun checkIn(server: MockWebServer) = runBlocking {
         val address = object : PushAddress { override suspend fun current(): String? = "tok"; override suspend fun forget() {} }
         CheckIn(
-            store, GatewayApi(server.url("/").toString()), DeliveryLedger(context), address, SmsPace(context), { 1 },
+            store, GatewayApi(server.url("/").toString()), DeliveryLedger(context), HeldSms(PushedJobs(context), DeliveryLedger(context)), address, SmsPace(context), { 1 },
             heartbeat = { PhoneInfo(context).heartbeat(store) }, smsAllowed = { true }, running = { false }, startService = { true }, gapMs = 0, settleMs = 0, now = { clock },
         ) { SmsResult(it.id, "sent") }.run()
     }
