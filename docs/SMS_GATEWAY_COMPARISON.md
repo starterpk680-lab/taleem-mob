@@ -104,6 +104,14 @@ Note on encryption: in competitors, E2E protects message text from **their own c
 - **Stopped completely:** on Android 11+ the app says afterwards that it was force-stopped and opens the maker's settings. Swiping it away and app updates are left out. The app cannot prevent a force stop.
 - **Not yet tried on a real phone.** Whether Google really stops lowering the wake-ups can only be seen there.
 
+## Implemented: the phone says which SMS it still has (26 Dec 2026)
+
+- **`held` in every question for SMS (`HeldSms`):** the ids of SMS that wait from a wake-up, are being sent, or are sent but not reported yet. The website gives back every other SMS at once, so an SMS inside a wake-up that could not be opened goes out within seconds. The list must be complete, or a parent gets an SMS twice; so only `HeldSms.collect` asks for SMS, one question at a time. When the phone cannot read what it keeps, it sends no list and the website waits its two minutes.
+- **Wake-ups that come late:** an SMS collected over the internet is remembered for 30 minutes and not taken again from a wake-up. One that arrives both ways at the same moment is sent once.
+- **The log says why SMS from a wake-up were not sent ("SMS not sent", `WakeUp`):** the key cannot be read, another key (or damaged), too late (with this phone's clock), Android refused to start sending, or SMS permission is off.
+- Needs the website with `held` (TaleemERP #95) to be faster; with an older website it works as before.
+- **Not yet tried on a real phone.**
+
 ## Remaining gaps (prioritised)
 
 1. **Replies from parents (incoming SMS).** Needs the `RECEIVE_SMS` permission, which Google Play restricts. The app is installed from our website, so this is possible, but parents' replies would need a place in the website (inbox). Decide product-wise first.

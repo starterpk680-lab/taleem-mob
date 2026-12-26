@@ -40,6 +40,7 @@ class WakeUp(
                 // Tried even when Google lowered the priority: Android still allows it when the app's
                 // battery use is "No restrictions" (part of "Keep this phone ready").
                 if (!start()) {
+                    store.log.add(NOT_SENT, "$count from a wake-up: $REFUSED")
                     store.lastWakeResult = "Received $count SMS; Android " + (if (high) "did not let the app start" else "delayed the wake-up") + ", so they are sent in the background."
                     sendKept()
                 }
@@ -66,6 +67,14 @@ class WakeUp(
         val opened = if (key == null) null else PushCrypto.read(key, n, c, now() / 1000)
         val kept = (opened as? PushCrypto.Read.Sms)?.let { pushed.keep(it.jobs) }
         if (kept != null) return kept
+        store.log.add(
+            NOT_SENT,
+            "from a wake-up: " + when (opened) {
+                is PushCrypto.Read.TooLate -> tooLate(opened.exp, now())
+                PushCrypto.Read.WrongKey -> WRONG_KEY
+                else -> NO_KEY
+            },
+        )
         return -1
     }
 }

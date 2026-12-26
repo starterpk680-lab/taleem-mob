@@ -31,8 +31,8 @@ class HeldSms(private val pushed: PushedJobs, private val ledger: DeliveryLedger
 
     /** Call [finished] when the results of these SMS are in the outbox. */
     suspend fun collect(api: GatewayApi, token: String, limit: Int, parts: Int?): JobsResponse = asking.withLock {
-        val r = api.jobs(token, limit, parts)
-        val mine = r.jobs
+        val r = api.jobs(token, limit, parts, ids())
+        val mine = pushed.collected(r.jobs)
         synchronized(busy) { mine.forEach { busy += it.id } }
         r.copy(jobs = mine)
     }

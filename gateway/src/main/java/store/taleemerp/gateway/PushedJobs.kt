@@ -113,7 +113,7 @@ class PushedJobs(context: Context, private val now: () -> Long = System::current
     fun keep(jobs: List<SmsJob>): Int? = synchronized(LOCK) {
         val k = key() ?: return@synchronized null
         val had = all()
-        val known = had.mapTo(HashSet()) { it.id }
+        val known = had.mapTo(HashSet()) { it.id } + remembered().keys
         val fresh = jobs.filterNot { it.id in known }.distinctBy { it.id }
         if (fresh.isNotEmpty()) write(k, had + fresh)
         fresh.size
