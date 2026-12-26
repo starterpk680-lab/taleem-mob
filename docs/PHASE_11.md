@@ -26,7 +26,7 @@ Never run that workflow again once the secrets exist.
 3. Done:
    - the website's Download page shows the new version;
    - the SMS settings pairing steps link to it;
-   - phones see **Update available** (checked when the app opens, at most every 12 hours, or with Profile → Check for updates).
+   - phones see **Update available** (checked when the app opens, at most once an hour, or with Profile → Check for updates; asked again when **Update** or **Try again** is tapped, because the website keeps only the newest file).
 
 Each build gets a higher version (`1.0.<run number>`), so the new APK always installs over the old one and keeps sign-in and data. The `.json` holds the file's SHA-256, and the app refuses a damaged or changed download.
 

@@ -47,7 +47,8 @@ sealed interface UpdateState {
 /**
  * Keeps the app up to date without Play Store:
  * 1. asks the website for the newest version (`/api/v1/app/latest?app=…`);
- * 2. downloads it and checks its SHA-256, so a broken or changed file is never installed;
+ * 2. asks once more when "Update" is tapped, downloads the newest and checks its SHA-256, so a
+ *    broken or changed file is never installed;
  * 3. opens Android's install screen. The new version replaces the old one in place
  *    (same app id and signing key), keeping sign-in and data.
  * Android never allows installing silently from outside Play Store, so the last step is one tap.
@@ -78,14 +79,12 @@ class AppUpdater(
         _state.value = UpdateState.Checking
         _state.value = withContext(Dispatchers.IO) {
             try {
-                http.newCall(Request.Builder().url(baseUrl.trimEnd('/') + "/api/v1/app/latest?app=$app").header("Accept", "application/json").build()).execute().use { res ->
+                latest().use { res ->
                     when {
                         res.code == 404 -> UpdateState.UpToDate
                         !res.isSuccessful -> UpdateState.Failed("Could not check for updates (code ${res.code}).")
                         else -> {
-                            val body = res.body?.string().orEmpty()
-                            val r = ApiClient.json.decodeFromString(Release.serializer(), body)
-                            prefs.edit().putLong("checked", System.currentTimeMillis()).putString("release", body).apply()
+                            val r = read(res.body?.string().orEmpty())
                             if (r.versionCode > currentVersion) UpdateState.Available(r) else UpdateState.UpToDate.also { cleanup() }
                         }
                     }
@@ -96,8 +95,18 @@ class AppUpdater(
         }
     }
 
-    suspend fun download(r: Release) {
-        _state.value = UpdateState.Downloading(r, 0f)
+    /**
+     * [known] can be an hour old, and the website keeps only the newest file: a version uploaded since
+     * then would not match the old checksum and look damaged, also after "Try again". So the website is
+     * asked again first. When it cannot say, [known] is used.
+     */
+    suspend fun download(known: Release) {
+        _state.value = UpdateState.Downloading(known, 0f)
+        val r = withContext(Dispatchers.IO) { newest() } ?: known
+        if (r.versionCode <= currentVersion) {
+            _state.value = UpdateState.UpToDate
+            return
+        }
         _state.value = withContext(Dispatchers.IO) {
             val out = File(dir, "${app}-${r.versionCode}.apk")
             try {
@@ -136,6 +145,16 @@ class AppUpdater(
             }
         }
     }
+
+    private fun newest(): Release? = runCatching {
+        latest().use { res -> if (res.isSuccessful) read(res.body?.string().orEmpty()) else null }
+    }.getOrNull()
+
+    private fun latest() = http.newCall(Request.Builder().url(baseUrl.trimEnd('/') + "/api/v1/app/latest?app=$app").header("Accept", "application/json").build()).execute()
+
+    /** Also remembers it for the next hour. */
+    private fun read(body: String): Release = ApiClient.json.decodeFromString(Release.serializer(), body)
+        .also { prefs.edit().putLong("checked", System.currentTimeMillis()).putString("release", body).apply() }
 
     fun canInstall(): Boolean = Build.VERSION.SDK_INT < 26 || context.packageManager.canRequestPackageInstalls()
 
