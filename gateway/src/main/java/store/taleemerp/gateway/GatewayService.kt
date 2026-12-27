@@ -622,9 +622,14 @@ object GatewayText {
     fun markReported(result: String): String =
         if (result.endsWith(NOT_REPORTED)) result.removeSuffix(NOT_REPORTED) + " and reported them." else result
 
-    /** After a plain wake-up, once the phone reached the school. */
+    /** After a plain wake-up, once the phone reached the school. [waiting]: still on the website, without those being sent now. */
     fun answered(secs: Long, sending: Int, waiting: Int): String =
-        "Answered in $secs s" + if (sending > 0) ", sending $waiting SMS." else ", nothing waiting."
+        "Answered in $secs s, " + when {
+            sending > 0 && waiting > 0 -> "sending $sending SMS, $waiting more waiting."
+            sending > 0 -> "sending $sending SMS."
+            waiting > 0 -> "$waiting SMS waiting."
+            else -> "nothing waiting."
+        }
 
     /** "18 Dec, 10:17 pm · Answered in 3 s, nothing waiting." (null before the first wake-up). */
     fun lastWake(at: Long, result: String, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String? {

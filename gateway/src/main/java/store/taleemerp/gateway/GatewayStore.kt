@@ -122,6 +122,7 @@ class GatewayStore(private val context: Context) {
     /** The website answered: what it said about waking this phone, and that there was contact. */
     fun heard(s: GatewayState, now: Long = System.currentTimeMillis()) {
         letIn()
+        answered(now)
         val gap = now - lastContactAt
         if (lastContactAt == 0L || gap !in 0..10 * MINUTE) log.add("Contact with the school", if (lastContactAt > 0L && gap > 0) "after ${gap / MINUTE} minutes" else "")
         prefs.edit().putBoolean("server_can_wake", s.canWake).putLong("last_contact_at", now)
@@ -261,8 +262,17 @@ class GatewayStore(private val context: Context) {
         get() = prefs.getLong("last_wake_at", 0L)
         set(v) = prefs.edit().putLong("last_wake_at", v).apply()
 
-    /** Seconds until the last wake-up was answered. */
-    fun answeredIn(now: Long): Long = ((now - lastWakeAt) / 1000).coerceAtLeast(0)
+    /** Seconds from the last wake-up to the first contact with the school after it, by the service or the check-in; until [now] when there was none. */
+    fun answeredIn(now: Long): Long {
+        val wake = lastWakeAt
+        val at = if (prefs.getLong("answered_wake", 0L) == wake) prefs.getLong("answered_at", now) else now
+        return ((at - wake) / 1000).coerceAtLeast(0)
+    }
+
+    private fun answered(now: Long) {
+        val wake = lastWakeAt
+        if (wake > 0L && prefs.getLong("answered_wake", 0L) != wake) prefs.edit().putLong("answered_wake", wake).putLong("answered_at", now).apply()
+    }
 
     var lastWakeResult: String
         get() = prefs.getString("last_wake_result", "").orEmpty()
