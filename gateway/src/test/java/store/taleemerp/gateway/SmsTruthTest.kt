@@ -141,6 +141,25 @@ class SmsTruthTest {
         s.shutdown()
     }
 
+    /** 26 Dec: the check-in answered after 51 s; the sending service looked 44 minutes later and said "2638 s". */
+    @Test fun the_first_contact_after_a_wake_up_is_the_answer() {
+        val s = server(*Array(3) { """{"school":"Al-Noor","can_wake":true}""" })
+        store.lastWakeAt = clock
+        clock += 51_000L
+        checkIn(s)
+        clock += 2_587_000L
+        assertEquals(51L, store.answeredIn(clock))
+        checkIn(s)
+        assertEquals("a later contact changes nothing", 51L, store.answeredIn(clock))
+
+        store.lastWakeAt = clock // the next wake-up
+        assertEquals("not answered yet: until now", 3L, store.answeredIn(clock + 3_000L))
+        clock += 7_000L
+        checkIn(s)
+        assertEquals(7L, store.answeredIn(clock + 60_000L))
+        s.shutdown()
+    }
+
     /* ------------------------------------------------------------ C5 */
 
     @Test fun always_on_is_recommended_once_while_charging() {

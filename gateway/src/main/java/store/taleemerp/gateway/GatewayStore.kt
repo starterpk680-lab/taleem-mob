@@ -261,6 +261,9 @@ class GatewayStore(private val context: Context) {
         get() = prefs.getLong("last_wake_at", 0L)
         set(v) = prefs.edit().putLong("last_wake_at", v).apply()
 
+    /** Seconds until the last wake-up was answered. */
+    fun answeredIn(now: Long): Long = ((now - lastWakeAt) / 1000).coerceAtLeast(0)
+
     var lastWakeResult: String
         get() = prefs.getString("last_wake_result", "").orEmpty()
         set(v) = prefs.edit().putString("last_wake_result", v).apply()

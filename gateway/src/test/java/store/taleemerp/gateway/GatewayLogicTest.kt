@@ -40,8 +40,11 @@ class GatewayLogicTest {
     }
 
     @Test fun wake_up_results_read_plainly_and_update_once_reported() {
-        assertEquals("Answered in 3 s, nothing waiting.", GatewayText.answered(3, 0, false))
-        assertEquals("Answered in 1 s, sending 4 SMS.", GatewayText.answered(1, 4, true))
+        assertEquals("Answered in 3 s, nothing waiting.", GatewayText.answered(3, sending = 0, waiting = 0))
+        // The website counts only what still waits after it handed out these.
+        assertEquals("Answered in 1 s, sending 1 SMS.", GatewayText.answered(1, sending = 1, waiting = 0))
+        assertEquals("Answered in 1 s, sending 10 SMS, 4 more waiting.", GatewayText.answered(1, sending = 10, waiting = 4))
+        assertEquals("nothing may go now", "Answered in 1 s, 4 SMS waiting.", GatewayText.answered(1, sending = 0, waiting = 4))
         val pending = GatewayText.pushedResult(2, 2, reported = false)
         assertEquals("Sent 2 of 2 SMS from the wake-up. Results are reported when the internet works.", pending)
         // Once the outbox reaches the website, the same line says so.
