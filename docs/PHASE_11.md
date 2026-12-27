@@ -17,18 +17,24 @@ Every release must be signed with the **same key**. Otherwise phones say "packag
 Never run that workflow again once the secrets exist.
 
 ## Every release
+**Only an app that changed is published** (`.github/scripts/what_to_publish.py`), so nobody is told to update for nothing. An app goes out when its own code or `core` (used by both) is different from the version on the website; tests, docs and build files do not count. Started by hand (Actions → Android build → Run workflow): both go out, e.g. after changing the domain or a Firebase id.
+
+**Words for people:** when they can notice something, write one to three short lines in `app/whats-new.txt` or `gateway/whats-new.txt`. They show under "Update available" and on the Download page. Without new words the phone says "A newer version of the app is ready."
+
+With the four `HOSTINGER_SSH_*` secrets this happens by itself after a merge. By hand:
+
 1. Merge to `main`. The **Android build** run then also makes **website-downloads**, which contains:
    ```
    downloads/taleemerp.apk     downloads/taleemerp.json
    downloads/taleem-sms.apk    downloads/taleem-sms.json
    ```
-2. Upload the four files to **public_html/downloads/** on Hostinger (replace the old ones).
+2. Upload the files of the app that changed (`.apk` and `.json`) to **public_html/downloads/** on Hostinger (replace the old ones).
 3. Done:
    - the website's Download page shows the new version;
    - the SMS settings pairing steps link to it;
    - phones see **Update available** (checked when the app opens, at most once an hour, or with Profile → Check for updates; asked again when **Update** or **Try again** is tapped, because the website keeps only the newest file).
 
-Each build gets a higher version (`1.0.<run number>`), so the new APK always installs over the old one and keeps sign-in and data. The `.json` holds the file's SHA-256, and the app refuses a damaged or changed download.
+Each build gets a higher version (`1.0.<run number>`), so the new APK always installs over the old one and keeps sign-in and data. The two apps can therefore have different versions. The `.json` holds the file's SHA-256, and the app refuses a damaged or changed download.
 
 ## On the phone
 - **First install:**

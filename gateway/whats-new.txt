@@ -1,0 +1,3 @@
+# What is new in TaleemERP SMS: people read this on their phone ("Update available") and on the Download page.
+# Replace the old lines when something they can notice changes. One to three short lines, simple words.
+# Leave it alone when they will not notice anything. Lines with # are not shown.
