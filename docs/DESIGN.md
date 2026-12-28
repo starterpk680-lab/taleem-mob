@@ -122,12 +122,14 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 - **Blur** (`Backdrop`, `frosted`): only the top bar and the tab bar, never in a row. Android 12L and newer with 6 GB memory or more (Android 12.0 does not renew the blur while the page scrolls, and cheaper phones scroll better without); every other phone gets the same bar at 96% solid. No library. A frosted bar that moves in a `graphicsLayer` passes that movement in `moves`: it is then drawn again in its new place. The bar over a dark header gets its colour only when the sheet reaches it.
 - **Vibration** (`rememberHaptics`): a light tick for selectors, tabs, toggles and attendance marks, a firmer one when a payment has arrived. The phone's own setting decides whether it is felt.
 - The pulse of the current lesson is the one movement without an end; it is gone when the lesson is not on the screen.
+- **The lamp** (`LampLight`) comes on when the owner's Home opens, breathes four times and stays on; again when the app comes back to Home.
 
 ## Over the page
 
-- **The internet** (`NetBar`, `NetHealth`): a small capsule drops from the top (gone, slow, back) and makes way after 4 seconds; a thin line stays along the upper edge while there is no internet. "Internet is back" is only said after the website has answered. Slow: a screen has waited 5 seconds.
+- **The internet** (`NetBar`, `NetHealth`): one slim bar at the upper edge, behind the clock and one line lower. Dark while there is no internet (it stays), amber when slow, light green when it is back. "Internet is back" is only said after the website has answered. Slow: a screen has waited 5 seconds.
+- **A saved copy** is not told again on the page while the bar is there (`LocalNoInternet`). "Showing saved information" is only for a school's server that does not answer. When the internet is back, the open page asks again by itself.
 - **A new version** (`UpdatePopup`): a floating card in the brand green; "Later" or a swipe up puts it away until there is a newer version, the next step, or "Check for updates". While it downloads it is a small capsule. With the app closed, `UpdateWorker` looks twice a day and sends one notification for each version.
-- Neither moves the page under it.
+- The update does not move the page under it. The bar does, by its one line, and only when the internet changes: a bar that stays must not cover a name or a button.
 - **Notifications:** the status-bar icon is the TaleemERP mark in a disc. Every channel for messages from the school makes a banner; vivo, Oppo, Xiaomi and similar phones keep banners off until the person switches them on, so the profile says where.
 
 ## Receiving money

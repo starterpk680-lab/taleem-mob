@@ -327,28 +327,36 @@ fun BarButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description
 
 /* ------------------------------------------------------------ Status bar */
 
-private val darkTops = WeakHashMap<Window, Int>()
+/** What lies behind the clock and battery: how many pages with a dark top, and over them a [strip] (true: a dark one). */
+private class Tops(var dark: Int = 0, var strip: Boolean? = null)
+
+private val tops = WeakHashMap<Window, Tops>()
+
+@Composable
+private fun StatusIcons(key: Any?, come: Tops.() -> Unit, go: Tops.() -> Unit) {
+    val window = LocalContext.current.activity()?.window ?: return
+    val view = LocalView.current
+    val darkTheme = LocalTaleemColors.current.dark
+    DisposableEffect(window, darkTheme, key) {
+        val icons = WindowCompat.getInsetsController(window, view)
+        val here = tops.getOrPut(window) { Tops() }
+        val show = { icons.isAppearanceLightStatusBars = !(here.strip ?: (here.dark > 0 || darkTheme)) }
+        here.come()
+        show()
+        onDispose { here.go(); show() }
+    }
+}
 
 /**
  * The clock and battery are white while a page with a dark top is on the screen. Counted, because
  * two such pages are there at once while one slides over the other.
  */
 @Composable
-fun WhiteStatusIcons() {
-    val window = LocalContext.current.activity()?.window ?: return
-    val view = LocalView.current
-    val darkTheme = LocalTaleemColors.current.dark
-    DisposableEffect(window, darkTheme) {
-        val icons = WindowCompat.getInsetsController(window, view)
-        darkTops[window] = (darkTops[window] ?: 0) + 1
-        icons.isAppearanceLightStatusBars = false
-        onDispose {
-            val left = (darkTops[window] ?: 1) - 1
-            darkTops[window] = left
-            if (left == 0) icons.isAppearanceLightStatusBars = !darkTheme
-        }
-    }
-}
+fun WhiteStatusIcons() = StatusIcons(null, { dark++ }, { dark-- })
+
+/** A strip lies behind the clock, over whatever page is there: its colour alone decides. */
+@Composable
+fun StatusIconsOnStrip(white: Boolean) = StatusIcons(white, { strip = white }, { strip = null })
 
 private tailrec fun Context.activity(): Activity? = when (this) {
     is Activity -> this

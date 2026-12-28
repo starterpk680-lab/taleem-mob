@@ -29,6 +29,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Dp
@@ -132,6 +133,20 @@ class ScreenEdgesTest {
         // The capsule floats 12 dp above them; a tab starts 5 dp inside it.
         assertTrue("the tabs float above the phone's buttons", screen.bottom - tab("Home").bottom - bottom in 16.dp..18.dp)
         assertTrue("the title is below the status bar", compose.onNodeWithText("Class 1 A").getUnclippedBoundsInRoot().top >= 30.dp)
+    }
+
+    /** Behind the clock the bar has its colour, and the page below keeps its own room for the clock only once. */
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun without_internet_the_page_is_right_under_the_bar() {
+        show { store.taleemerp.app.net.NetBar(store.taleemerp.app.net.NetState.Offline, Modifier.fillMaxSize()) { Register() } }
+        phoneCovers(top = 30.dp, bottom = 48.dp)
+        compose.onRoot().captureRoboImage("screenshots/E13_no_internet.png")
+        val bar = compose.onNodeWithTag("netbar").getUnclippedBoundsInRoot()
+        assertTrue("clock and one line: ${bar.bottom}", bar.top == 0.dp && bar.bottom in 54.dp..60.dp)
+        val title = compose.onNodeWithText("Class 1 A").getUnclippedBoundsInRoot()
+        assertTrue("the title right under it: ${title.top}", title.top in bar.bottom..bar.bottom + 24.dp)
+        val screen = compose.onRoot().getUnclippedBoundsInRoot()
+        assertTrue("the tabs stay where they are", screen.bottom - tab("Home").bottom - 48.dp in 16.dp..18.dp)
     }
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")

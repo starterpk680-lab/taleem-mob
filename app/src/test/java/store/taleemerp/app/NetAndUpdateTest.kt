@@ -2,18 +2,26 @@ package store.taleemerp.app
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.activity.ComponentActivity
 import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.io.File
 import java.io.IOException
@@ -34,11 +42,16 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import store.taleemerp.app.net.NetBar
 import store.taleemerp.app.net.NetHealth
 import store.taleemerp.app.net.NetState
+import store.taleemerp.app.ui.parent.TitleFrame
+import store.taleemerp.app.ui.parent.part
 import store.taleemerp.app.update.UpdatePopup
+import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.TaleemTheme
 import store.taleemerp.core.designsystem.ThemeMode
+import store.taleemerp.core.designsystem.WhiteStatusIcons
 import store.taleemerp.core.update.Release
 import store.taleemerp.core.update.UpdateState
 
@@ -127,6 +140,75 @@ class NetHealthTest {
         assertEquals(0, asked)
         net.watch(true)
         until(NetState.Offline)
+    }
+}
+
+/** The bar at the top covers nothing, says it once, and is gone when all is well. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [34], qualifiers = "w360dp-h740dp-xhdpi")
+class NetBarTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private var state by mutableStateOf(NetState.Good)
+
+    private fun show(page: @Composable () -> Unit) = compose.setContent { TaleemTheme(ThemeMode.Light) { NetBar(state, Modifier.fillMaxSize(), page) } }
+    private fun next(s: NetState) { state = s; compose.waitForIdle() }
+    private fun shown(text: String) = compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+
+    @Test
+    fun the_page_makes_room_and_the_bar_stays_while_there_is_no_internet() {
+        show { Box(Modifier.fillMaxSize()) { Text("Zubair, Admin") } }
+        val name = { compose.onNodeWithText("Zubair, Admin").getUnclippedBoundsInRoot() }
+        assertEquals(0f, name().top.value, 0.5f)
+        next(NetState.Offline)
+        compose.mainClock.advanceTimeBy(20_000)
+        val bar = compose.onNodeWithTag("netbar").assertIsDisplayed().getUnclippedBoundsInRoot()
+        assertEquals("the name is right under the bar", bar.bottom.value, name().top.value, 1f)
+        assertTrue("one slim line: ${bar.bottom}", bar.bottom - bar.top in 24.dp..32.dp)
+        assertEquals("from side to side", compose.onRoot().getUnclippedBoundsInRoot().right.value, bar.right.value, 0.5f)
+        next(NetState.Back)
+        assertTrue(shown("Internet is back"))
+        assertFalse(shown("No internet"))
+        next(NetState.Good)
+        assertFalse(shown("Internet is back"))
+        assertEquals(0f, name().top.value, 0.5f)
+    }
+
+    @Test
+    fun the_clock_can_be_read_on_every_colour() {
+        val darkIcons = { WindowCompat.getInsetsController(compose.activity.window, compose.activity.window.decorView).isAppearanceLightStatusBars }
+        var darkPage by mutableStateOf(false)
+        show { Box(Modifier.fillMaxSize()) { if (darkPage) WhiteStatusIcons() } }
+        for (page in listOf(false, true)) {
+            darkPage = page
+            next(NetState.Offline)
+            assertFalse("white on the dark bar, page dark: $page", darkIcons())
+            next(NetState.Back)
+            assertTrue("dark on light green, page dark: $page", darkIcons())
+            next(NetState.Good)
+            assertEquals("as the page wants it", !page, darkIcons())
+        }
+    }
+
+    @Test
+    fun a_saved_copy_is_told_once_and_the_page_asks_again_when_the_internet_is_back() {
+        var asked = 0
+        val res = Resource("Fees", error = "No internet connection.", savedAt = 1L, fromCache = true)
+        show { TitleFrame("Fees", res, { asked++ }) { d -> part("a") { Text("The $d page") } } }
+        next(NetState.Offline)
+        compose.mainClock.advanceTimeBy(20_000)
+        assertTrue(shown("The Fees page"))
+        assertFalse("the bar says it already", shown("Showing saved information"))
+        assertEquals(0, asked)
+        next(NetState.Back)
+        assertEquals("the page is asked for again", 1, asked)
+        next(NetState.Good)
+        assertEquals(1, asked)
+        // Still an error although there is internet: the school's server does not answer.
+        compose.mainClock.advanceTimeBy(20_000)
+        compose.waitForIdle()
+        assertTrue(shown("Showing saved information"))
     }
 }
 

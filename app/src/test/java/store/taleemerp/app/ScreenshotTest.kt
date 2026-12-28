@@ -960,7 +960,7 @@ class ScreenshotTest {
     private fun update(name: String, state: store.taleemerp.core.update.UpdateState, dark: Boolean = false, fontScale: Float = 1f) = later(name, dark, 2_500, fontScale) { store.taleemerp.app.update.UpdatePopup(state, {}, {}, {}) }
 
     /** Home with something [over] it, as it is [after] so many milliseconds. */
-    private fun later(name: String, dark: Boolean, after: Long, fontScale: Float = 1f, over: @Composable () -> Unit) {
+    private fun later(name: String, dark: Boolean, after: Long, fontScale: Float = 1f, around: @Composable (@Composable () -> Unit) -> Unit = { it() }, over: @Composable () -> Unit = {}) {
         compose.mainClock.autoAdvance = false
         compose.setContent {
             val d = androidx.compose.ui.platform.LocalDensity.current
@@ -968,7 +968,7 @@ class ScreenshotTest {
                 TaleemTheme(if (dark) ThemeMode.Dark else ThemeMode.Light) {
                     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                         androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-                            adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") }
+                            around { adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") } }
                             over()
                         }
                     }
@@ -994,14 +994,24 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w392dp-h860dp-xhdpi")
     fun update_ready() = update("94_update_ready", store.taleemerp.core.update.UpdateState.Ready(fresh, java.io.File("a.apk")))
 
-    /** Stopped while the capsule is there; later only the line stays. */
-    private fun net(name: String, state: store.taleemerp.app.net.NetState, dark: Boolean = false, after: Long = 1_200) = later(name, dark, after) { store.taleemerp.app.net.NetBar(state) }
+    /** The bar and the page that makes room for it. */
+    private fun net(name: String, state: store.taleemerp.app.net.NetState, dark: Boolean = false, after: Long = 1_200, fontScale: Float = 1f) = later(name, dark, after, fontScale, around = { page -> store.taleemerp.app.net.NetBar(state, Modifier.fillMaxSize(), page) })
 
     @Test @Config(qualifiers = "w392dp-h500dp-xhdpi")
     fun net_offline() = net("95_net_offline", store.taleemerp.app.net.NetState.Offline)
 
     @Test @Config(qualifiers = "w392dp-h500dp-xhdpi")
-    fun net_offline_later() = net("95b_net_offline_later", store.taleemerp.app.net.NetState.Offline, after = 7_000)
+    fun net_offline_coming() = net("95b_net_offline_coming", store.taleemerp.app.net.NetState.Offline, after = 100)
+
+    @Test @Config(qualifiers = "w320dp-h500dp-xhdpi")
+    fun net_offline_large_text() = net("95c_net_offline_text_200", store.taleemerp.app.net.NetState.Offline, fontScale = 2f)
+
+    /** The lamp at the moment it is switched on, and between two breaths. */
+    @Test @Config(qualifiers = "w392dp-h860dp-xhdpi")
+    fun lamp_coming_on() = later("30d_lamp_coming_on", dark = false, after = 60)
+
+    @Test @Config(qualifiers = "w392dp-h860dp-xhdpi")
+    fun lamp_breathing() = later("30e_lamp_breathing", dark = false, after = 2_300)
 
     @Test @Config(qualifiers = "w392dp-h500dp-xhdpi")
     fun net_slow() = net("96_net_slow", store.taleemerp.app.net.NetState.Slow)

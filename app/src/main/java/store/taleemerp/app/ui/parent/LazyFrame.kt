@@ -26,7 +26,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,6 +37,8 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import store.taleemerp.app.net.LocalNoInternet
 import store.taleemerp.app.ui.motion.afterArriving
 import store.taleemerp.core.data.Resource
 import store.taleemerp.core.designsystem.ErrorNote
@@ -65,6 +70,7 @@ private fun <T> LazyListScope.frame(
     empty: (T) -> Boolean,
     emptyContent: @Composable () -> Unit,
     content: LazyListScope.(T) -> Unit,
+    tellSaved: Boolean,
 ) {
     if (header != null) part("frame:header") { header() }
     val error = resource.error
@@ -73,11 +79,35 @@ private fun <T> LazyListScope.frame(
         data == null -> part("frame:loading") { repeat(4) { Skeleton(Modifier.fillMaxWidth().height(if (it == 0) 120.dp else 76.dp)) } }
         else -> {
             // Money is always asked fresh: there is no saved copy to speak of, only what went wrong.
-            if (error != null) part("frame:saved") { if (resource.savedAt != null || resource.fromCache) SavedNote(resource.savedAt) else ErrorNote(error) }
+            if (error != null && resource.savedAt == null && !resource.fromCache) part("frame:saved") { ErrorNote(error) }
+            else if (tellSaved) part("frame:saved") { SavedNote(resource.savedAt) }
             if (empty(data)) part("frame:empty") { emptyContent() } else content(data)
         }
     }
 }
+
+/**
+ * Whether the page itself says that it shows a saved copy. Without internet the bar at the top says so
+ * for the whole app, so only a school's server that does not answer is told here, and not before it is
+ * clear which of the two it is. When the internet is back, the page asks again by itself.
+ */
+@Composable
+private fun tellSaved(resource: Resource<*>, onRefresh: () -> Unit): Boolean {
+    val offline = LocalNoInternet.current
+    val failed = resource.error != null && resource.data != null
+    var due by remember { mutableStateOf(false) }
+    var wasOffline by remember { mutableStateOf(offline) }
+    val again by rememberUpdatedState { if (resource.error != null && !resource.loading) onRefresh() }
+    LaunchedEffect(offline) { if (offline) wasOffline = true else if (wasOffline) { wasOffline = false; again() } }
+    LaunchedEffect(failed, offline) {
+        due = false
+        if (failed && !offline) { delay(SURE); due = true }
+    }
+    return due && failed && !offline
+}
+
+/** Longer than it takes to find out that there is no internet at all. */
+private const val SURE = 4_000L
 
 /** Pull down to refresh, on a page whose top bar lies over the list: the circle comes out from under the bar. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -106,8 +136,9 @@ fun <T> TitleFrame(
     content: LazyListScope.(T) -> Unit,
 ) {
     val data = afterArriving(resource.data)
+    val told = tellSaved(resource, onRefresh)
     RefreshUnderBar(resource, onRefresh) {
-        LargeTitlePage(title, subtitle = subtitle, action = action, state = state) { frame(resource, data, header, empty, emptyContent, content) }
+        LargeTitlePage(title, subtitle = subtitle, action = action, state = state) { frame(resource, data, header, empty, emptyContent, content, told) }
     }
 }
 
@@ -127,8 +158,9 @@ fun <T> HeroFrame(
     content: LazyListScope.(T) -> Unit,
 ) {
     val data = afterArriving(resource.data)
+    val told = tellSaved(resource, onRefresh)
     RefreshUnderBar(resource, onRefresh) {
-        HeroPage(title, action = action, bar = bar, state = state, hero = { hero(data) }) { frame(resource, data, header, empty, emptyContent, content) }
+        HeroPage(title, action = action, bar = bar, state = state, hero = { hero(data) }) { frame(resource, data, header, empty, emptyContent, content, told) }
     }
 }
 
