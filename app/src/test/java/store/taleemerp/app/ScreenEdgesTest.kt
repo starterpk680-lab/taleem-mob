@@ -20,6 +20,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -138,13 +141,17 @@ class ScreenEdgesTest {
     /** Behind the clock the bar has its colour, and the page below keeps its own room for the clock only once. */
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
     fun without_internet_the_page_is_right_under_the_bar() {
-        show { store.taleemerp.app.net.NetBar(store.taleemerp.app.net.NetState.Offline, Modifier.fillMaxSize()) { Register() } }
+        var net by mutableStateOf(store.taleemerp.app.net.NetState.Good)
+        show { store.taleemerp.app.net.NetBar(net, Modifier.fillMaxSize()) { Register() } }
         phoneCovers(top = 30.dp, bottom = 48.dp)
+        val title = { compose.onNodeWithText("Class 1 A").getUnclippedBoundsInRoot().top }
+        val before = title()
+        net = store.taleemerp.app.net.NetState.Offline
+        compose.waitForIdle()
         compose.onRoot().captureRoboImage("screenshots/E13_no_internet.png")
         val bar = compose.onNodeWithTag("netbar").getUnclippedBoundsInRoot()
         assertTrue("clock and one line: ${bar.bottom}", bar.top == 0.dp && bar.bottom in 54.dp..60.dp)
-        val title = compose.onNodeWithText("Class 1 A").getUnclippedBoundsInRoot()
-        assertTrue("the title right under it: ${title.top}", title.top in bar.bottom..bar.bottom + 24.dp)
+        assertEquals("the page is lower by that line only", (bar.bottom - 30.dp).value, (title() - before).value, 1f)
         val screen = compose.onRoot().getUnclippedBoundsInRoot()
         assertTrue("the tabs stay where they are", screen.bottom - tab("Home").bottom - 48.dp in 16.dp..18.dp)
     }
