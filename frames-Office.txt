@@ -1,0 +1,64 @@
+Applications Graphics Acceleration Info:
+Uptime: 251315 Realtime: 251315
+
+** Graphics info for pid 2886 [store.taleemerp.app] **
+
+Stats since: 58210698160ns
+Total frames rendered: 2962
+Janky frames: 2122 (71.64%)
+90th percentile: 125ms
+95th percentile: 129ms
+99th percentile: 133ms
+Number Missed Vsync: 1712
+Number High input latency: 274
+Number Slow UI thread: 1297
+Number Slow bitmap uploads: 198
+Number Slow issue draw commands: 2117
+
+Caches:
+Current memory usage / total memory usage (bytes):
+  TextureCache          1783716 / 75497472
+  LayerCache           10027008 / 50331648 (numLayers = 1)
+    Layer size 1088x2432; isTextureLayer()=0; texid=654 fbo=70; refs=1
+    Layer size 1088x2432; isTextureLayer()=0; texid=670 fbo=71; refs=1
+    Layer size 1088x2304; isTextureLayer()=0; texid=651 fbo=0; refs=1
+  Layers total   31195136 (numLayers = 3)
+  RenderBufferCache           0 /  8388608
+  GradientCache           32768 /  1048576
+  PathCache            13121616 / 33554432
+  TessellationCache      681888 /  1048576
+  TextDropShadowCache         0 /  6291456
+  PatchCache                  0 /   131072
+  FontRenderer 0 A8     3145728 /  3145728
+  FontRenderer 0 RGBA         0 /        0
+  FontRenderer 0 total  3145728 /  3145728
+Other:
+  FboCache                    0 /        0
+Total memory usage:
+  49960852 bytes, 47.65 MB
+
+Profile data in ms:
+
+	store.taleemerp.app/store.taleemerp.app.MainActivity/android.view.ViewRootImpl@6b6f441 (visibility=0)
+Stats since: 58210698160ns
+Total frames rendered: 2964
+Janky frames: 2123 (71.63%)
+90th percentile: 125ms
+95th percentile: 129ms
+99th percentile: 133ms
+Number Missed Vsync: 1713
+Number High input latency: 274
+Number Slow UI thread: 1298
+Number Slow bitmap uploads: 198
+Number Slow issue draw commands: 2118
+
+View hierarchy:
+
+  store.taleemerp.app/store.taleemerp.app.MainActivity/android.view.ViewRootImpl@6b6f441
+  8 views, 9.30 kB of display lists
+
+
+Total ViewRootImpl: 1
+Total Views:        8
+Total DisplayList:  9.30 kB
+
