@@ -1,0 +1,54 @@
+Applications Graphics Acceleration Info:
+Uptime: 310709 Realtime: 310709
+
+** Graphics info for pid 3460 [store.taleemerp.app] **
+
+Stats since: 261242530060ns
+Total frames rendered: 735
+Janky frames: 735 (100.00%)
+50th percentile: 89ms
+90th percentile: 121ms
+95th percentile: 150ms
+99th percentile: 400ms
+Number Missed Vsync: 631
+Number High input latency: 58
+Number Slow UI thread: 431
+Number Slow bitmap uploads: 22
+Number Slow issue draw commands: 734
+HISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=1 19ms=0 20ms=1 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 26ms=2 27ms=0 28ms=0 29ms=2 30ms=1 31ms=0 32ms=0 34ms=2 36ms=0 38ms=0 40ms=2 42ms=2 44ms=6 46ms=9 48ms=19 53ms=17 57ms=12 61ms=26 65ms=14 69ms=26 73ms=37 77ms=56 81ms=47 85ms=64 89ms=64 93ms=56 97ms=53 101ms=38 105ms=36 109ms=26 113ms=15 117ms=17 121ms=13 125ms=5 129ms=12 133ms=7 150ms=24 200ms=6 250ms=5 300ms=3 350ms=0 400ms=3 450ms=0 500ms=0 550ms=2 600ms=1 650ms=1 700ms=1 750ms=0 800ms=1 850ms=0 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0
+
+Caches:
+Current memory usage / total memory usage (bytes):
+  TextureCache           300189 / 75497472
+  Layers total          0 (numLayers = 0)
+  RenderBufferCache     2646016 /  8388608
+  GradientCache           16384 /  1048576
+  PathCache                   0 / 33554432
+  TessellationCache      220872 /  1048576
+  TextDropShadowCache         0 /  6291456
+  PatchCache                  0 /   131072
+  FontRenderer A8        706682 /  2097152
+    A8   texture 0       414711 /  1048576
+    A8   texture 1       291971 /  1048576
+  FontRenderer RGBA           0 /        0
+  FontRenderer total     706682 /  2097152
+Other:
+  FboCache                    0 /        0
+Total memory usage:
+  5280613 bytes, 5.04 MB
+
+
+Pipeline=FrameBuilder
+Profile data in ms:
+
+	store.taleemerp.app/store.taleemerp.app.MainActivity/android.view.ViewRootImpl@19b7940 (visibility=0)
+View hierarchy:
+
+  store.taleemerp.app/store.taleemerp.app.MainActivity/android.view.ViewRootImpl@19b7940
+  8 views, 10.02 kB of display lists
+
+
+Total ViewRootImpl: 1
+Total Views:        8
+Total DisplayList:  10.02 kB
+
