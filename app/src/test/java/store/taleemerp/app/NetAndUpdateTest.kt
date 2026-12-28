@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -141,16 +142,21 @@ class UpdatePopupTest {
     private var wanted = 0
     private var installs = 0
 
-    private fun show() = compose.setContent {
-        TaleemTheme(ThemeMode.Light) { Box(Modifier.fillMaxSize()) { Text("The page"); UpdatePopup(state, { wanted++ }, { installs++ }, {}) } }
+    private fun show() {
+        compose.setContent { TaleemTheme(ThemeMode.Light) { Box(Modifier.fillMaxSize()) { Text("The page"); UpdatePopup(state, { wanted++ }, { installs++ }, {}) } } }
+        settle()
     }
+    /** The card waits a moment before it drops in. */
+    private fun settle() { compose.mainClock.advanceTimeBy(2_000); compose.waitForIdle() }
     private fun shown(text: String) = compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
-    private fun next(s: UpdateState) { state = s; compose.waitForIdle() }
+    private fun next(s: UpdateState) { state = s; compose.waitForIdle(); settle() }
 
     @Test
     fun from_new_to_installed() {
         show()
         assertTrue(shown("Faster."))
+        compose.onNodeWithText("Update now").assertIsDisplayed()
+        compose.onNodeWithText("The page").assertIsDisplayed()
         compose.onNodeWithText("Update now").performClick()
         assertEquals(1, wanted)
         next(UpdateState.Downloading(release, 0.45f))
@@ -167,7 +173,7 @@ class UpdatePopupTest {
     fun later_puts_it_away_until_there_is_something_new_to_say() {
         show()
         compose.onNodeWithText("Later").performClick()
-        compose.waitForIdle()
+        settle()
         assertFalse(shown("Update now"))
         next(UpdateState.Idle)
         next(UpdateState.Available(release)) // the app came back to the front
@@ -175,7 +181,7 @@ class UpdatePopupTest {
         next(UpdateState.Available(release.copy(versionCode = 401)))
         assertTrue("a newer one is", shown("Update now"))
         compose.onNodeWithText("New version is here").performTouchInput { swipeUp(startY = bottom, endY = top - 300f) }
-        compose.waitForIdle()
+        settle()
         assertFalse("pushed away", shown("Update now"))
         next(UpdateState.Checking) // "Check for updates" in the profile
         next(UpdateState.Available(release.copy(versionCode = 401)))

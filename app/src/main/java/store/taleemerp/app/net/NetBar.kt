@@ -3,6 +3,7 @@ package store.taleemerp.app.net
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -49,7 +50,7 @@ internal class NetWords(val text: String, val icon: ImageVector, val back: Color
 
 internal fun wordsFor(state: NetState): NetWords? = when (state) {
     NetState.Good -> null
-    NetState.Offline -> NetWords("No internet. Showing saved pages", TkIcons.CloudOff, Tk.Ink, Color.White, Tk.Attention, Tk.Attention)
+    NetState.Offline -> NetWords("No internet. Showing saved pages", TkIcons.CloudOff, Color(0xFF24344F), Color.White, Tk.Attention, Tk.Attention)
     NetState.Slow -> NetWords("Slow internet. Please wait", TkIcons.Clock, Color(0xFFFFEBC2), Tk.AmberText, Tk.AmberText, Tk.Attention)
     NetState.Back -> NetWords("Internet is back", TkIcons.Tick, Color(0xFFC9F4DF), Tk.GreenText, Tk.GreenText, Color(0xFF5FE0B2))
 }
@@ -99,7 +100,7 @@ fun NetBar(state: NetState, modifier: Modifier = Modifier) {
                     alpha = (there.value * 2f).coerceIn(0f, 1f)
                     transformOrigin = TransformOrigin(0.5f, 0f)
                 }
-                .shadow(10.dp, Capsule, clip = false).background(back, Capsule).heightIn(min = 34.dp).padding(start = 12.dp, end = 16.dp, top = 6.dp, bottom = 6.dp)
+                .shadow(10.dp, Capsule, clip = false).background(back, Capsule).border(1.dp, Color.White.copy(alpha = 0.22f), Capsule).heightIn(min = 34.dp).padding(start = 12.dp, end = 16.dp, top = 6.dp, bottom = 6.dp)
                 .semantics { liveRegion = LiveRegionMode.Polite },
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {

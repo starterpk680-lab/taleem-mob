@@ -901,12 +901,27 @@ class ScreenshotTest {
 
     private val fresh = store.taleemerp.core.update.Release(400, "1.0.400", "https://example.com/a.apk", size = 5_600_000, notes = "Boxes like \"Edit subject\" open fully again.\nThe bottom bar shows the right colours while you scroll.")
 
-    /** The floating card over Home: the page under it stays where it is. */
-    private fun update(name: String, state: store.taleemerp.core.update.UpdateState, dark: Boolean = false, fontScale: Float = 1f) = shot(name, dark, fontScale) {
-        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-            adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") }
-            store.taleemerp.app.update.UpdatePopup(state, {}, {}, {})
+    /** The floating card: the page under it stays where it is. */
+    private fun update(name: String, state: store.taleemerp.core.update.UpdateState, dark: Boolean = false, fontScale: Float = 1f) = later(name, dark, 2_500, fontScale) { store.taleemerp.app.update.UpdatePopup(state, {}, {}, {}) }
+
+    /** Home with something [over] it, as it is [after] so many milliseconds. */
+    private fun later(name: String, dark: Boolean, after: Long, fontScale: Float = 1f, over: @Composable () -> Unit) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, fontScale)) {
+                TaleemTheme(if (dark) ThemeMode.Dark else ThemeMode.Light) {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                            adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") }
+                            over()
+                        }
+                    }
+                }
+            }
         }
+        compose.mainClock.advanceTimeBy(after)
+        compose.onRoot().captureRoboImage("screenshots/$name.png")
     }
 
     @Test @Config(qualifiers = "w392dp-h860dp-xhdpi")
@@ -925,21 +940,7 @@ class ScreenshotTest {
     fun update_ready() = update("94_update_ready", store.taleemerp.core.update.UpdateState.Ready(fresh, java.io.File("a.apk")))
 
     /** Stopped while the capsule is there; later only the line stays. */
-    private fun net(name: String, state: store.taleemerp.app.net.NetState, dark: Boolean = false, after: Long = 1_200) {
-        compose.mainClock.autoAdvance = false
-        compose.setContent {
-            TaleemTheme(if (dark) ThemeMode.Dark else ThemeMode.Light) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-                        adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") }
-                        store.taleemerp.app.net.NetBar(state)
-                    }
-                }
-            }
-        }
-        compose.mainClock.advanceTimeBy(after)
-        compose.onRoot().captureRoboImage("screenshots/$name.png")
-    }
+    private fun net(name: String, state: store.taleemerp.app.net.NetState, dark: Boolean = false, after: Long = 1_200) = later(name, dark, after) { store.taleemerp.app.net.NetBar(state) }
 
     @Test @Config(qualifiers = "w392dp-h500dp-xhdpi")
     fun net_offline() = net("95_net_offline", store.taleemerp.app.net.NetState.Offline)
