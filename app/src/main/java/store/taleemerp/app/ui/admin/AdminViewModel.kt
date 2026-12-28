@@ -8,6 +8,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import store.taleemerp.app.AttachmentOpener
 import store.taleemerp.app.ui.parent.Paging
@@ -37,6 +38,7 @@ class AdminViewModel(
     private val opener: AttachmentOpener?,
     private val saver: store.taleemerp.core.data.OfflineSaver? = null,
     private val files: store.taleemerp.app.TeacherFiles? = null,
+    writer: store.taleemerp.core.data.ApiWriter? = null,
 ) : ViewModel() {
     val dashboard = MutableStateFlow(Resource<AdminDashboard>())
     val staff = MutableStateFlow(Resource<ListOf<StaffRow>>())
@@ -175,11 +177,15 @@ class AdminViewModel(
                 }
                 .onFailure { e ->
                     val v = e as? store.taleemerp.core.network.ApiError.Validation
-                    val dup = v?.fields?.get("duplicate")
+                    val left = v?.fields?.get("left_student")?.toLongOrNull()
+                    val same = v?.fields?.get("duplicate")
+                    val dup = same ?: v?.fields?.get("b_form_no")?.takeIf { left != null }
                     admission.value = admission.value.copy(
                         busy = false,
                         duplicate = dup,
-                        errors = v?.fields.orEmpty() - "duplicate",
+                        leftStudent = left,
+                        mayAdmitAnyway = same != null,
+                        errors = v?.fields.orEmpty() - "duplicate" - "left_student",
                         error = if (dup != null) null else if (v != null) "Please check the marked fields." else e.message,
                     )
                 }
@@ -187,6 +193,16 @@ class AdminViewModel(
     }
 
     fun dismissDuplicate() { admission.value = admission.value.copy(duplicate = null) }
+
+    /** From the alert: the record he already has, with the re-admit box open. */
+    fun openAndReadmit(id: Long) {
+        dismissDuplicate()
+        askedAtAdmission = id
+        openStudent(id)
+        readmit.openWhenLoaded(id)
+    }
+
+    private var askedAtAdmission: Long? = null
 
     fun admitAnother() {
         val keepClass = lastClass
@@ -268,10 +284,28 @@ class AdminViewModel(
     val profileFor = MutableStateFlow<Long?>(null)
     val profile = MutableStateFlow(Resource<StudentProfile>())
 
+    /** Back to school after leaving. */
+    val readmit = ReadmitController(viewModelScope, writer) { id, message ->
+        tell(message)
+        // He was typed in at New admission first: that form is done with.
+        if (askedAtAdmission == id) {
+            admission.value.draft.photo?.let { files?.forget(listOf(it)) }
+            admission.value = AdmissionState(form = admission.value.form)
+        }
+        if (profileFor.value == id) openStudent(id)
+        if (vmStudentsLoaded()) search()
+    }
+
     fun openStudent(id: Long?) {
+        if (id != profileFor.value) readmit.clear()
+        if (id != askedAtAdmission) askedAtAdmission = null
         profileFor.value = id
         if (id == null) { jobs["profile"]?.cancel(); profile.value = Resource(); return }
-        collect("profile", profile, repo.student(id))
+        collect("profile", profile, repo.student(id).onEach { r ->
+            // Whoever is in a class has a roll number; only without one there may be something to do.
+            val p = r.data
+            if (!r.loading && p != null) { if (p.rollNo == null) readmit.load(id) else readmit.clear() }
+        })
     }
 
     /* ------------------------------------------------------------ Notices */

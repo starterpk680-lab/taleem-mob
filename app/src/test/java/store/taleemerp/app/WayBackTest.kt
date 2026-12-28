@@ -111,6 +111,7 @@ class WayBackTest {
         "all tools" to { AllTools(emptyList(), emptyMap(), "Ayesha Khan", "Owner", "Al-Noor") {} },
         "notices" to { AdminNoticesScreen(offline(), null, {}, {}, {}, {}) },
         "a student" to { StudentScreen(offline(), "Al-Noor", {}) },
+        "re-admit" to { store.taleemerp.app.ui.admin.ReadmitForm(store.taleemerp.app.ui.admin.ReadmitState(1, store.taleemerp.app.ui.admin.ReadmitInfo(), draft = store.taleemerp.app.ui.admin.ReadmitDraft(date = "2026-12-28")), "Ali", null, {}, {}, {}) },
         "students" to { StudentsScreen(offline(), "", null, emptyList(), 0, false, {}, {}, {}, {}, {}) },
         "staff" to { StaffScreen(offline()) {} },
         "fees" to { FeesBoardScreen(offline(), "Al-Noor", {}) },

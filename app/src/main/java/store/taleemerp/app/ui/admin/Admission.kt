@@ -123,6 +123,10 @@ data class AdmissionState(
     val error: String? = null,
     /** "Same name and father already admitted": asks before admitting anyway. */
     val duplicate: String? = null,
+    /** That child left the school: his own record can be opened and re-admitted instead. */
+    val leftStudent: Long? = null,
+    /** False when the B-Form number already belongs to somebody: then there is no "another child". */
+    val mayAdmitAnyway: Boolean = true,
     val done: AdmittedStudent? = null,
     val key: String = newKey(),
 ) {
@@ -153,6 +157,7 @@ fun AdmissionScreen(
     onRetry: () -> Unit,
     onOpenProfile: (Long) -> Unit,
     onAnother: () -> Unit,
+    onReadmit: (Long) -> Unit = {},
 ) {
     val form = s.form.data
     // What stands in the way of admitting somebody: the title and what to do about it.
@@ -181,7 +186,11 @@ fun AdmissionScreen(
         }
     }
     s.duplicate?.let { msg ->
-        ConfirmBox("Already admitted?", msg, "Admit anyway", onConfirm = onAdmitAnyway, onDismiss = onDismissDuplicate, danger = false, cancel = "Go back")
+        val left = s.leftStudent
+        if (left != null) ConfirmBox(
+            "This student was here before", msg, "Open and re-admit", onConfirm = { onReadmit(left) }, onDismiss = onDismissDuplicate, danger = false, cancel = "Go back",
+            content = if (s.mayAdmitAnyway) ({ SoftButton(onClick = onAdmitAnyway, modifier = Modifier.fillMaxWidth()) { Text("Another child: admit as new") } }) else null,
+        ) else ConfirmBox("Already admitted?", msg, "Admit anyway", onConfirm = onAdmitAnyway, onDismiss = onDismissDuplicate, danger = false, cancel = "Go back")
     }
 }
 

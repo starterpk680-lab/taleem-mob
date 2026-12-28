@@ -107,11 +107,12 @@ private fun classAndRoll(className: String?, roll: Int?): String? = listOfNotNul
 
 /**
  * One student: the photo on a dark header, this month's attendance, the last result, what is owed and
- * the family. Opens over the list. [onCollect] is there for people who may receive fees.
+ * the family. Opens over the list. [onCollect] is there for people who may receive fees, [wayBack] for a student who left.
  */
 @Composable
-fun StudentScreen(res: Resource<StudentProfile>, schoolName: String?, onRefresh: () -> Unit, onCollect: (() -> Unit)? = null) = HeroFrame(
+fun StudentScreen(res: Resource<StudentProfile>, schoolName: String?, onRefresh: () -> Unit, onCollect: (() -> Unit)? = null, wayBack: (@Composable () -> Unit)? = null) = HeroFrame(
     "Student", res, onRefresh,
+    header = if (wayBack == null) null else ({ wayBack() }),
     hero = { p ->
         Column(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (p == null) { Box(Modifier.size(100.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.1f))); return@Column }

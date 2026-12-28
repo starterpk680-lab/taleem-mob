@@ -68,6 +68,7 @@ object RoleNav {
         Def("Students", "New admission", "students/create", listOf("students.create"), app = "admit", teacherApp = null),
         Def("Students", "Promotion", "students/promotion", listOf("students.promote")),
         Def("Students", "Import students", "students/import", listOf("students.import")),
+        Def("Students", "Parent & student logins", "students/logins", listOf("users.create"), "portal"),
 
         Def("Fees & accounts", "Fees", "fees/collect", listOf("fees.view", "fees.collect", "fees.reports"), "fees", app = "fees", teacherApp = null),
         Def("Fees & accounts", "Collect fee", "fees/collect", listOf("fees.collect"), "fees", app = "collect", teacherApp = null),
@@ -86,6 +87,7 @@ object RoleNav {
         Def("Attendance", "Attendance reports", "attendance/reports", listOf("attendance.reports", "staff_attendance.view"), "attendance"),
 
         Def("Examinations", "Exams & marks", "exams", listOf("exams.view", "marks.enter", "marks.enter_all", "results.calculate"), "exams", app = "exams", teacherApp = "marks", teacherLabel = "Marks"),
+        Def("Examinations", "Question bank", "question-bank", listOf("question_bank.view"), "exams"),
         Def("Examinations", "Question papers", "question-papers", listOf("question_papers.view"), "exams"),
 
         Def("Communication", "Parent chat", "chat", listOf("chat.use", "chat.monitor"), app = "messages", chat = true),
@@ -109,6 +111,7 @@ object RoleNav {
 
         Def("People", "Staff", "staff", listOf("employees.view"), app = "staff", teacherApp = null),
         Def("People", "User accounts", "users", listOf("users.view")),
+        Def("People", "Password requests", "users/password-requests", listOf("users.reset_password", "users.edit")),
         Def("People", "Roles", "roles", listOf("roles.view")),
 
         Def("Institution", "Settings", "settings", listOf("settings.view", "settings.edit")),
@@ -204,6 +207,15 @@ object RoleNav {
         val tabs = preferredTabs.getValue(layout).mapNotNull { k -> all.firstOrNull { it.key == k } }.take(4).sortedBy { tabOrder.indexOf(it.key) }
         val rest = all.filterNot { it in tabs }
         return tabs + rest + NavItem("notifications", "Notifications", 4, "", "Account") + NavItem("profile", "Profile", 1, "", "Account")
+    }
+
+    /**
+     * The website page a notification is about ("/app/al-noor/users/password-requests"), if it is one of this
+     * person's menu items. Only the menu decides what opens: any other address is ignored.
+     */
+    fun webItemFor(url: String?, school: String, items: List<NavItem>): NavItem? {
+        val page = url?.substringAfter("/app/$school/", "")?.substringBefore('?')?.trim('/').orEmpty()
+        return if (page.isEmpty()) null else items.firstOrNull { it.web && it.webPath == page }
     }
 
     private val SHORT = mapOf("messages" to "Chats", "classes" to "Classes", "collect" to "Collect")

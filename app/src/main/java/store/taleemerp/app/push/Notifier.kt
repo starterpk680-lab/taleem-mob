@@ -15,7 +15,7 @@ import store.taleemerp.app.MainActivity
 import store.taleemerp.app.R
 
 /** What a tapped notification should open. */
-data class OpenRequest(val school: String?, val type: String?, val child: Long?, val thread: Long? = null) {
+data class OpenRequest(val school: String?, val type: String?, val child: Long?, val thread: Long? = null, val url: String? = null) {
     /** The app screen for this kind of notification. */
     val screen: String get() = screenFor(type)
 
@@ -39,7 +39,7 @@ data class OpenRequest(val school: String?, val type: String?, val child: Long?,
             if (school == null && type == null) return null
             val child = extras.getString("child")?.toLongOrNull() ?: extras.getLong("child", 0L).takeIf { it > 0 }
             val thread = extras.getString("thread")?.toLongOrNull()
-            return OpenRequest(school?.takeIf { it.matches(Regex("[a-z0-9][a-z0-9-]{1,58}[a-z0-9]")) }, type?.take(30), child, thread)
+            return OpenRequest(school?.takeIf { it.matches(Regex("[a-z0-9][a-z0-9-]{1,58}[a-z0-9]")) }, type?.take(30), child, thread, extras.getString("url")?.take(300))
         }
     }
 }
