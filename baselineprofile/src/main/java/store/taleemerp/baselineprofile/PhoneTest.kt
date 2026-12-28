@@ -80,3 +80,33 @@ class LookTest {
     @Test fun teacher() = use(FakeSchool.Who.Teacher, listOf("Home", "Homework", "Classes", "Attendance"), listOf("Marks"), throughPlus)
     @Test fun parent() = use(FakeSchool.Who.Parent, listOf("Home", "Attendance", "Homework", "Fees"), listOf("Results", "Timetable")) { tab("More") }
 }
+
+@RunWith(AndroidJUnit4::class)
+class BarTest {
+    private val school = FakeSchool()
+    private val walk = Walk()
+
+    @Before fun open() { school.start(); walk.device.executeShellCommand("pm clear $APP") }
+    @After fun close() = school.stop()
+
+    @Test fun bar() {
+        school.who = FakeSchool.Who.Office
+        walk.start()
+        walk.signInIfAsked()
+        with(walk) {
+            see("Admission", null)
+            standStill()
+            picture("1-home")
+            repeat(3) { swipe(from = 0.6, to = 0.5); standStill(); picture("2-home-scrolled-$it") }
+            scrollUpTo("Admission")
+            tap { see("More", null) }
+            see("Search menu", null)
+            standStill()
+            device.pressBack()
+            see("Admission", null)
+            standStill()
+            picture("3-home-after-menu")
+            repeat(4) { swipe(from = 0.6, to = 0.52); standStill(); picture("4-home-after-menu-scrolled-$it") }
+        }
+    }
+}

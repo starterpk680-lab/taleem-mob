@@ -18,7 +18,7 @@ mkdir -p "$ANDROID_AVD_HOME"
 (yes || true) | "$TOOLS/sdkmanager" --install emulator platform-tools "$PACKAGE" > /dev/null || exit 1
 echo no | "$TOOLS/avdmanager" create avd --name phone --package "$PACKAGE" --device pixel_6 --force || exit 1
 INI=$ANDROID_AVD_HOME/phone.avd/config.ini
-printf 'hw.ramSize=3072\nhw.cpu.ncore=3\nhw.keyboard=yes\n' >> "$INI"
+printf 'hw.ramSize=8192\nhw.cpu.ncore=3\nhw.keyboard=yes\n' >> "$INI"
 "$SDK/emulator/emulator" -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > out/emulator.txt 2>&1 &
 
 timeout 180 "$ADB" wait-for-device || { echo "The phone did not start"; tail -20 out/emulator.txt; exit 1; }
@@ -36,6 +36,7 @@ for s in "$@"; do case $s in
 esac; done
 sleep 5
 
+"$ADB" shell head -1 /proc/meminfo | tee out/memory.txt
 "$ADB" install -r "$(find app/build/outputs/apk/benchmark -name '*.apk' | head -1)" || exit 1
 "$ADB" install -r "$(find baselineprofile/build/outputs/apk -name '*.apk' | head -1)" || exit 1
 "$ADB" shell mkdir -p $KEEP
