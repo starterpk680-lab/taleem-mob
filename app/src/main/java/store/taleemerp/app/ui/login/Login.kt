@@ -75,6 +75,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import store.taleemerp.app.ui.motion.AppSheet
+import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.data.SessionRepository
 import store.taleemerp.core.data.SignInOutcome
 import store.taleemerp.core.designsystem.BarButton
@@ -116,9 +117,9 @@ data class LoginState(
  * Sign-in without choosing a school first: the server finds the school from the
  * login (asks "Which school?" only when the same login works in several).
  */
-class LoginViewModel(private val session: SessionRepository, school: School? = null) : ViewModel() {
+class LoginViewModel(private val session: SessionRepository, writer: ApiWriter, school: School? = null) : ViewModel() {
     val state = MutableStateFlow(LoginState(school = school))
-    val forgot = ForgotPassword(viewModelScope, state, session::forgotPassword)
+    val forgot = ForgotPassword(viewModelScope, state, writer::askForPassword)
 
     init {
         // A school link gives only the address: show the school's name and logo.

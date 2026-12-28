@@ -128,6 +128,8 @@ class AppContainer(app: Application) {
     val school = store.taleemerp.core.data.SchoolRepository(portal, store.taleemerp.core.data.ApiWriter(http, BuildConfig.API_BASE_URL))
 
     /** Parent ↔ teacher chat (live; no saved copy). */
+    /** Small things sent before anyone is signed in ("Forgot?"). */
+    val writer = store.taleemerp.core.data.ApiWriter(http, BuildConfig.API_BASE_URL)
     val chat = store.taleemerp.core.data.ChatRepository(store.taleemerp.core.data.ApiWriter(http, BuildConfig.API_BASE_URL))
 
     /** Updates itself from the TaleemERP website (not on Play Store). */

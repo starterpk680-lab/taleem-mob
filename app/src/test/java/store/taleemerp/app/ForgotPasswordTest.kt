@@ -27,10 +27,10 @@ import org.robolectric.annotation.GraphicsMode
 import store.taleemerp.app.ui.login.ForgotPassword
 import store.taleemerp.app.ui.login.LoginContent
 import store.taleemerp.app.ui.login.LoginState
+import store.taleemerp.app.ui.login.askForPassword
+import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.designsystem.TaleemTheme
-import store.taleemerp.core.network.ApiClient
 import store.taleemerp.core.network.ApiError
-import store.taleemerp.core.network.ForgotRequest
 import store.taleemerp.core.network.School
 
 /** "Forgot?" on the sign-in screen sends a request instead of only saying "ask your school". */
@@ -110,7 +110,7 @@ class ForgotRequestTest {
         val server = MockWebServer()
         server.enqueue(MockResponse().setHeader("Content-Type", "application/json").setBody("""{"message":"Done."}"""))
         server.start()
-        val message = runBlocking { ApiClient.api(server.url("/").toString(), OkHttpClient()).forgotPassword(ForgotRequest("0001", "al-noor")).message }
+        val message = runBlocking { ApiWriter(OkHttpClient(), server.url("/").toString()).askForPassword(School(slug = "al-noor", name = "Al-Noor"), "0001").getOrThrow() }
         val request = server.takeRequest()
         server.shutdown()
         assertEquals("Done.", message)

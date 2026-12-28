@@ -7,9 +7,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import store.taleemerp.core.data.ApiWriter
 import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.network.ApiError
+import store.taleemerp.core.network.MessageResponse
 import store.taleemerp.core.network.School
 import store.taleemerp.core.util.LoginInput
 
@@ -56,6 +60,10 @@ class ForgotPassword(
         const val AskOffice = "Please ask your school office. They can set a new password for you in a minute."
     }
 }
+
+/** Sends it to the website, which gives the words to show. */
+suspend fun ApiWriter.askForPassword(school: School?, login: String): Result<String?> =
+    json("POST", "api/v1/auth/forgot", buildJsonObject { put("login", login); if (school != null) put("school", school.slug) }, MessageResponse.serializer()).map { it.message }
 
 @Composable
 fun ForgotBox(f: Forgot, actions: ForgotPassword?) {
