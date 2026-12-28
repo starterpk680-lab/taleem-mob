@@ -204,8 +204,8 @@ fun ShellFrame(
                 FloatingTabBar(
                     tabs, if (plus) tab else tabFor(selected, primaryKeys, moreOpen, openedFromMore, lastTab),
                     onSelect = { key -> if (key == MORE_TAB) moreOpen = true else { moreOpen = false; onSelect(key) } },
-                    backdrop, Modifier.align(Alignment.BottomCenter).graphicsLayer { translationY = away.value * size.height },
-                    plusOpen = plusOpen, onPlus = if (plus) ({ plusOpen = true }) else null,
+                    backdrop, Modifier.align(Alignment.BottomCenter),
+                    plusOpen = plusOpen, onPlus = if (plus) ({ plusOpen = true }) else null, away = { away.value },
                 )
             }
             QuickActionsSheet(actions.takeIf { plusOpen && plus }, onClose = { plusOpen = false }, onTools = { plusOpen = false; moreOpen = true }) { key ->

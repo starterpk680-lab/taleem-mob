@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -82,9 +83,13 @@ fun Modifier.under(backdrop: Backdrop): Modifier {
 /**
  * A frosted bar over [backdrop] in the colour [tint]. [share] is how much of it is there (0 = nothing
  * is drawn, so a bar over a page that has not been scrolled costs nothing).
+ *
+ * What the bar shows depends on where it is, so it must be drawn again whenever it moves. A move by
+ * layout is noticed here; a bar moved in a graphicsLayer must read that movement in [moves], or it
+ * keeps showing the part of the page it was over on its way.
  */
 @Composable
-fun Modifier.frosted(backdrop: Backdrop, tint: Color, shape: Shape, solidity: Float = 0.78f, share: () -> Float = { 1f }): Modifier {
+fun Modifier.frosted(backdrop: Backdrop, tint: Color, shape: Shape, solidity: Float = 0.78f, moves: () -> Unit = {}, share: () -> Float = { 1f }): Modifier {
     val source = backdrop.layer ?: return drawBehind {
         val s = share()
         if (s > 0f) drawOutline(shape.createOutline(size, layoutDirection, this), tint, alpha = SOLID * s)
@@ -92,9 +97,15 @@ fun Modifier.frosted(backdrop: Backdrop, tint: Color, shape: Shape, solidity: Fl
     val blurred = rememberGraphicsLayer()
     val here = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val path = remember { Path() }
-    return onGloballyPositioned { here[0] = it }.drawBehind {
+    val place = remember { mutableStateOf(Offset.Zero) } // over the content; only a reason to draw again
+    return onGloballyPositioned { at ->
+        here[0] = at
+        backdrop.place?.takeIf { it.isAttached }?.let { place.value = it.localPositionOf(at, Offset.Zero) }
+    }.drawBehind {
         val s = share()
         if (s <= 0f) return@drawBehind
+        place.value
+        moves()
         val from = backdrop.place?.takeIf { it.isAttached }
         val at = here[0]?.takeIf { it.isAttached }
         val radius = 20.dp.toPx()

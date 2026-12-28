@@ -60,6 +60,7 @@ A professional app that looks like the website (navy sidebar, TaleemERP green, s
   - certificate errors stop the page;
   - the in-app sign-in is wiped on sign-out and on account switch.
 - If the website session ends, the app gets a fresh one-time link once.
+- The web view fills its place (`MATCH_PARENT`). With "wrap content" Android tells the page that the screen is 0 high, and its boxes open as a thin strip.
 - Downloads (receipts, exports) are saved to the phone's Downloads folder.
 
 - **A notification about a website page opens that page** ("needs a new password" → Password requests). Only a page in the person's own menu can open (`RoleNav.webItemFor`); any other address is ignored and the notifications list is shown.
