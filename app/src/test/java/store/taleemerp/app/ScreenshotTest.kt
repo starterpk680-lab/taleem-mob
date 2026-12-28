@@ -173,7 +173,7 @@ class ScreenshotTest {
     @Composable
     private fun parentFrame(selected: String, body: @Composable () -> Unit) {
         val items = RoleNav.items("parent", false, parent.permissions, parent.school.modules)
-        ShellFrame(items, selected, {}, online = true, schoolName = parent.school.name, schoolLogo = null, badges = mapOf("notifications" to 2), userName = "Raza Ahmed", userRole = "Parent") { _, _ -> signedIn("Parent", "Raza Ahmed", body) }
+        ShellFrame(items, selected, {}, schoolName = parent.school.name, schoolLogo = null, badges = mapOf("notifications" to 2), userName = "Raza Ahmed", userRole = "Parent") { _, _ -> signedIn("Parent", "Raza Ahmed", body) }
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -314,7 +314,7 @@ class ScreenshotTest {
 
     @Composable
     private fun teacherFrame(selected: String, body: @Composable () -> Unit) =
-        ShellFrame(teacherItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Sana Malik", userRole = "Teacher", actions = RoleNav.quickActions("staff", false, teacherPermissions, teacherItems)) { _, _ -> signedIn("Teacher", "Sana Malik", body) }
+        ShellFrame(teacherItems, selected, {}, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Sana Malik", userRole = "Teacher", actions = RoleNav.quickActions("staff", false, teacherPermissions, teacherItems)) { _, _ -> signedIn("Teacher", "Sana Malik", body) }
 
     /** A screen over the tabs. */
     @Composable
@@ -554,7 +554,7 @@ class ScreenshotTest {
 
     @Composable
     private fun adminFrame(selected: String, body: @Composable () -> Unit) =
-        ShellFrame(adminItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", userRole = "Owner", actions = RoleNav.quickActions("staff", true, emptyList(), adminItems)) { _, _ -> signedIn("Owner", "Ayesha Khan", body) }
+        ShellFrame(adminItems, selected, {}, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", userRole = "Owner", actions = RoleNav.quickActions("staff", true, emptyList(), adminItems)) { _, _ -> signedIn("Owner", "Ayesha Khan", body) }
 
     private val dash = store.taleemerp.core.network.AdminDashboard(
         date = today, session = store.taleemerp.core.network.IdName(1, "2026-27"),
@@ -666,7 +666,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
     fun student_home() = shot("36_student_home") {
         val items = RoleNav.items("student", false, listOf("portal.access"), listOf("homework", "exams", "communication"))
-        ShellFrame(items, "home", {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> signedIn("Student", "Ahmed Raza") { ParentHome(Resource(summary), {}, {}, {}, {}) } }
+        ShellFrame(items, "home", {}, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> signedIn("Student", "Ahmed Raza") { ParentHome(Resource(summary), {}, {}, {}, {}) } }
     }
 
     private val waitingItems = listOf(
@@ -679,7 +679,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
     fun outbox_strip() = shot("40_outbox_strip", fontScale = 1.3f) {
         val items = RoleNav.items("teacher", false, listOf("attendance.mark", "diary.view", "homework.view"), listOf("attendance", "homework"))
-        ShellFrame(items, "home", {}, online = false, schoolName = "Al-Noor Public School", schoolLogo = null, top = { store.taleemerp.app.outbox.OutboxStrip(waitingItems, false) {} }) { _, _ -> androidx.compose.material3.Text("Teacher home") }
+        ShellFrame(items, "home", {}, schoolName = "Al-Noor Public School", schoolLogo = null, top = { store.taleemerp.app.outbox.OutboxStrip(waitingItems, false) {} }) { _, _ -> androidx.compose.material3.Text("Teacher home") }
     }
 
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
@@ -898,6 +898,63 @@ class ScreenshotTest {
             ) { store.taleemerp.core.designsystem.SoftButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { androidx.compose.material3.Text("Another child: admit as new") } }
         }
     }
+
+    private val fresh = store.taleemerp.core.update.Release(400, "1.0.400", "https://example.com/a.apk", size = 5_600_000, notes = "Boxes like \"Edit subject\" open fully again.\nThe bottom bar shows the right colours while you scroll.")
+
+    /** The floating card over Home: the page under it stays where it is. */
+    private fun update(name: String, state: store.taleemerp.core.update.UpdateState, dark: Boolean = false, fontScale: Float = 1f) = shot(name, dark, fontScale) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+            adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") }
+            store.taleemerp.app.update.UpdatePopup(state, {}, {}, {})
+        }
+    }
+
+    @Test @Config(qualifiers = "w392dp-h860dp-xhdpi")
+    fun update_new() = update("92_update_new", store.taleemerp.core.update.UpdateState.Available(fresh))
+
+    @Test @Config(qualifiers = "w392dp-h860dp-xhdpi")
+    fun update_new_dark() = update("92b_update_new_dark", store.taleemerp.core.update.UpdateState.Available(fresh), dark = true)
+
+    @Test @Config(qualifiers = "w320dp-h800dp-xhdpi")
+    fun update_new_large_text() = update("92c_update_new_text_200", store.taleemerp.core.update.UpdateState.Available(fresh), fontScale = 2f)
+
+    @Test @Config(qualifiers = "w392dp-h860dp-xhdpi")
+    fun update_downloading() = update("93_update_downloading", store.taleemerp.core.update.UpdateState.Downloading(fresh, 0.45f))
+
+    @Test @Config(qualifiers = "w392dp-h860dp-xhdpi")
+    fun update_ready() = update("94_update_ready", store.taleemerp.core.update.UpdateState.Ready(fresh, java.io.File("a.apk")))
+
+    /** Stopped while the capsule is there; later only the line stays. */
+    private fun net(name: String, state: store.taleemerp.app.net.NetState, dark: Boolean = false, after: Long = 1_200) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            TaleemTheme(if (dark) ThemeMode.Dark else ThemeMode.Light) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                        adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") }
+                        store.taleemerp.app.net.NetBar(state)
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(after)
+        compose.onRoot().captureRoboImage("screenshots/$name.png")
+    }
+
+    @Test @Config(qualifiers = "w392dp-h500dp-xhdpi")
+    fun net_offline() = net("95_net_offline", store.taleemerp.app.net.NetState.Offline)
+
+    @Test @Config(qualifiers = "w392dp-h500dp-xhdpi")
+    fun net_offline_later() = net("95b_net_offline_later", store.taleemerp.app.net.NetState.Offline, after = 7_000)
+
+    @Test @Config(qualifiers = "w392dp-h500dp-xhdpi")
+    fun net_slow() = net("96_net_slow", store.taleemerp.app.net.NetState.Slow)
+
+    @Test @Config(qualifiers = "w392dp-h500dp-xhdpi")
+    fun net_back() = net("97_net_back", store.taleemerp.app.net.NetState.Back)
+
+    @Test @Config(qualifiers = "w392dp-h500dp-xhdpi")
+    fun net_back_dark() = net("97b_net_back_dark", store.taleemerp.app.net.NetState.Back, dark = true)
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
     fun admission_done() = shot("76_admission_done") {

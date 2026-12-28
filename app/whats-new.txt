@@ -1,5 +1,6 @@
 # What is new in TaleemERP: people read this on their phone ("Update available") and on the Download page.
 # Replace the old lines when something they can notice changes. One to three short lines, simple words.
 # Leave it alone when they will not notice anything. Lines with # are not shown.
-Boxes like "Edit subject" open fully again.
-The bottom bar shows the right colours while you scroll.
+New look for updates: they float over the screen.
+A small bar at the top says when the internet is gone, slow, or back.
+Every message from the school can show as a banner.

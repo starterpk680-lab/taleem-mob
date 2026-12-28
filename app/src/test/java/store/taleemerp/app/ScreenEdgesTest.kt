@@ -104,7 +104,7 @@ class ScreenEdgesTest {
 
     @Composable
     private fun Shell(selected: String, body: @Composable () -> Unit) =
-        ShellFrame(items, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> body() }
+        ShellFrame(items, selected, {}, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> body() }
 
     private val roster = RegisterSheet("2026-12-23", section = IdLabel(1, "Class 1 A"), students = (1..5).map { RosterStudent(it.toLong(), "Student $it", it, "Father $it") }, canMark = true)
 
@@ -175,7 +175,7 @@ class ScreenEdgesTest {
     fun a_dark_header_goes_up_behind_the_clock() {
         val dash = AdminDashboard("2026-12-23", stats = AdminStats(412, 6, 24), attendance = AttendanceToday(14, 11, 318, 21, 4, 92.7), fees = FeesSummary(48500.0, 1235000.0, 386750.0, 37))
         show {
-            ShellFrame(items, "home", {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, "Al-Noor Public School", unread = true, role = "Owner") }
+            ShellFrame(items, "home", {}, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, "Al-Noor Public School", unread = true, role = "Owner") }
         }
         phoneCovers(top = 30.dp, bottom = 48.dp)
         compose.onRoot().captureRoboImage("screenshots/E08_owner_home_edges.png")

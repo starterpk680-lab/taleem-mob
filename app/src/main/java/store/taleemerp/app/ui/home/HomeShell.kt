@@ -38,7 +38,6 @@ import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.LargeTitlePage
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.TkIcons
-import store.taleemerp.core.update.showsCard
 
 fun iconFor(key: String): ImageVector = when (key) {
     // Website pages ("web:<path>") get the icon of their area.
@@ -185,6 +184,7 @@ fun HomeShell(
         }
         openRequests?.value = null
         if (r.type == "outbox") { outboxOpen = true; return@LaunchedEffect }
+        if (r.type == "update") return@LaunchedEffect // the floating card is there by itself
         if (r.type == "chat") chatThread = r.thread
         r.child?.let { parentVm.selectChild(it) }
         // No app screen for it, but it is about a website page this person has: that page.
@@ -219,27 +219,18 @@ fun HomeShell(
     }
 
     androidx.compose.runtime.CompositionLocalProvider(LocalOpenedScreens provides rememberOpenedScreens()) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     // A website page slides over the whole app; the app under it stays as it is.
     OpenOver(webPage, onBack = { webPage = null }, Modifier.fillMaxSize(), keepUnder = true, under = {
     ShellFrame(
-        items, selected, choose, online, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread, "messages" to chatUnreadLive),
+        items, selected, choose, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread, "messages" to chatUnreadLive),
         userName = me?.user?.name,
         userRole = me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) },
         actions = actions,
-        topShown = waiting.isNotEmpty() || upd.showsCard || smoothness == SmoothnessMeter.State.On,
+        topShown = waiting.isNotEmpty() || smoothness == SmoothnessMeter.State.On,
         top = {
             SmoothnessStrip(smoothness) { app?.smoothness?.finish() }
             store.taleemerp.app.outbox.OutboxStrip(waiting, online) { outboxOpen = true }
-            if (updater != null) {
-                store.taleemerp.core.update.UpdateCard(
-                    upd,
-                    onDownload = { r -> scope.launch { updater.download(r) } },
-                    onInstall = { (upd as? store.taleemerp.core.update.UpdateState.Ready)?.let { runCatching { context.startActivity(updater.installIntent(it.file)) } } },
-                    onAllow = { runCatching { context.startActivity(updater.permissionIntent()) } },
-                    onDismiss = updater::dismiss,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-            }
         },
     ) { key, wide ->
       androidx.compose.runtime.CompositionLocalProvider(LocalUnreadNotifications provides unread, LocalUserRole provides me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) }, LocalUserName provides me?.user?.name, LocalOpenable provides openable, LocalSchoolNote provides schoolNote(me, homeUi.blocked)) {
@@ -266,6 +257,13 @@ fun HomeShell(
             onBack = { webPage = null },
             onSignInAgain = { openPage(item) },
         )
+    }
+    if (app != null && updater != null) store.taleemerp.app.update.UpdatePopup(
+        upd,
+        onDownload = app::downloadUpdate,
+        onInstall = { (upd as? store.taleemerp.core.update.UpdateState.Ready)?.let { runCatching { context.startActivity(updater.installIntent(it.file)) } } },
+        onAllow = { runCatching { context.startActivity(updater.permissionIntent()) } },
+    )
     }
     }
 }

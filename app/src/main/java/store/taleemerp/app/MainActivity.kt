@@ -26,6 +26,7 @@ import store.taleemerp.app.look.TextSize
 import store.taleemerp.app.look.TextSizeSheet
 import store.taleemerp.app.look.TextSizes
 import store.taleemerp.app.navigation.AppNavHost
+import store.taleemerp.app.net.NetBar
 import store.taleemerp.app.push.OpenRequest
 import store.taleemerp.app.ui.intro.Intro
 import store.taleemerp.app.ui.intro.movesAllowed
@@ -81,6 +82,8 @@ class MainActivity : ComponentActivity() {
                                 if (!intro) AskTextSize()
                             }
                         }
+                        val net by container.net.state.collectAsStateWithLifecycle()
+                        if (!intro) NetBar(net)
                         if (intro && ready != null) Intro { intro = false }
                     }
                 }
@@ -95,6 +98,16 @@ class MainActivity : ComponentActivity() {
         var asking by remember { mutableStateOf(textSizes.mayAsk(phone)) }
         fun choose(size: TextSize) { asking = false; textSizes.choose(size, this) }
         TextSizeSheet(asking, TextSize.Fit, { textSizes.scale(phone, it) }, asking = true, onChoose = { choose(it) }, onClose = { choose(TextSize.Fit) })
+    }
+
+    override fun onStart() {
+        super.onStart()
+        (application as TaleemApp).container.apply { onScreen = true; net.watch(true) }
+    }
+
+    override fun onStop() {
+        (application as TaleemApp).container.apply { onScreen = false; net.watch(false) }
+        super.onStop()
     }
 
     override fun onResume() {

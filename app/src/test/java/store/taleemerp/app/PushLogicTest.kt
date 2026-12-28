@@ -27,8 +27,18 @@ class PushLogicTest {
         assertEquals("diary", Notifier.channelFor("diary"))
         assertEquals("notices", Notifier.channelFor("notice"))
         assertEquals("results", Notifier.channelFor("result"))
-        assertEquals("reminders", Notifier.channelFor("reminder"))
-        assertEquals("general", Notifier.channelFor("institution"))
+        assertEquals("reminder_alerts", Notifier.channelFor("reminder"))
+        assertEquals("school_alerts", Notifier.channelFor("institution"))
+    }
+
+    /** Whatever the school sends shows as a banner over other apps; only "sent when back online" is quiet. */
+    @Test
+    fun everythingFromTheSchoolMakesABanner() {
+        val kinds = listOf("homework", "diary", "notice", "result", "fees", "attendance", "chat", "reminder", "security", "something-new", null)
+        kinds.forEach { assertEquals("$it", true, Notifier.channelFor(it) in Notifier.bannerChannels()) }
+        assertEquals(true, "app_update" in Notifier.bannerChannels())
+        assertEquals("what could make no banner is gone", emptyList<String>(), kinds.map(Notifier::channelFor).filter { it in Notifier.OLD })
+        assertEquals(listOf(true, true, false), listOf("vivo", "Xiaomi", "Google").map(Notifier::hidesBanners))
     }
 
     @Test

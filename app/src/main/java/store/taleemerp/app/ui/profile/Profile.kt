@@ -219,6 +219,12 @@ private fun Notifications(me: Me?, ui: HomeUi, problem: PushProblem?, actions: P
                 },
             ) { Arrow() }
         }
+        if (problem == null && store.taleemerp.app.push.Notifier.hidesBanners(android.os.Build.MANUFACTURER)) row {
+            ListRow(
+                "Banners over other apps", onClick = actions::notificationSettings, picture = { IconTile(TkIcons.Mobile, accent = Accent.Gold) },
+                text = "This phone may keep them off. Tap, then switch on Banner (or Floating) for TaleemERP.",
+            ) { Arrow() }
+        }
         val r = me?.reminders ?: return@Rows
         if (r.evening) row { Reminder("Evening, ${clock(r.eveningTime)}", if (family) "Homework due tomorrow" else "Hand-ins waiting to be checked", me.preferences.remindersEvening) { actions.reminders(evening = it) } }
         if (r.morning && family) row { Reminder("Morning, ${clock(r.morningTime)}", "Homework due today", me.preferences.remindersMorning) { actions.reminders(morning = it) } }
