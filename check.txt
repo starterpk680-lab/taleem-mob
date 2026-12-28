@@ -1,0 +1,10 @@
+Smoothness check
+Pictures in time: 0.9%
+Goal: 95% or more
+It never froze
+Goal: never longer than 0.7 seconds
+Quick answer to 4 of 9 taps
+Goal: within 100 ms. Slowest: 361 ms
+340 pictures in 29 seconds, screen with 60 per second. One picture usually takes 228 ms, a slow one 269 ms, the slowest took 370 ms.
+Send result
+Close

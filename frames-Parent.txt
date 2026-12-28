@@ -1,0 +1,77 @@
+Applications Graphics Acceleration Info:
+Uptime: 440254 Realtime: 440254
+
+** Graphics info for pid 5790 [store.taleemerp.app] **
+
+Stats since: 368817081116ns
+Total frames rendered: 805
+Janky frames: 793 (98.51%)
+Janky frames (legacy): 805 (100.00%)
+50th percentile: 150ms
+90th percentile: 200ms
+95th percentile: 200ms
+99th percentile: 550ms
+Number Missed Vsync: 737
+Number High input latency: 17
+Number Slow UI thread: 514
+Number Slow bitmap uploads: 39
+Number Slow issue draw commands: 793
+Number Frame deadline missed: 793
+Number Frame deadline missed (legacy): 800
+HISTOGRAM: 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=0 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=0 24ms=0 25ms=0 26ms=0 27ms=0 28ms=0 29ms=0 30ms=1 31ms=0 32ms=0 34ms=1 36ms=0 38ms=0 40ms=0 42ms=0 44ms=1 46ms=3 48ms=3 53ms=2 57ms=4 61ms=4 65ms=7 69ms=5 73ms=2 77ms=4 81ms=5 85ms=8 89ms=8 93ms=10 97ms=9 101ms=15 105ms=15 109ms=16 113ms=32 117ms=36 121ms=39 125ms=35 129ms=42 133ms=37 150ms=374 200ms=47 250ms=12 300ms=6 350ms=2 400ms=6 450ms=3 500ms=1 550ms=3 600ms=0 650ms=3 700ms=0 750ms=2 800ms=1 850ms=1 900ms=0 950ms=0 1000ms=0 1050ms=0 1100ms=0 1150ms=0 1200ms=0 1250ms=0 1300ms=0 1350ms=0 1400ms=0 1450ms=0 1500ms=0 1550ms=0 1600ms=0 1650ms=0 1700ms=0 1750ms=0 1800ms=0 1850ms=0 1900ms=0 1950ms=0 2000ms=0 2050ms=0 2100ms=0 2150ms=0 2200ms=0 2250ms=0 2300ms=0 2350ms=0 2400ms=0 2450ms=0 2500ms=0 2550ms=0 2600ms=0 2650ms=0 2700ms=0 2750ms=0 2800ms=0 2850ms=0 2900ms=0 2950ms=0 3000ms=0 3050ms=0 3100ms=0 3150ms=0 3200ms=0 3250ms=0 3300ms=0 3350ms=0 3400ms=0 3450ms=0 3500ms=0 3550ms=0 3600ms=0 3650ms=0 3700ms=0 3750ms=0 3800ms=0 3850ms=0 3900ms=0 3950ms=0 4000ms=0 4050ms=0 4100ms=0 4150ms=0 4200ms=0 4250ms=0 4300ms=0 4350ms=0 4400ms=0 4450ms=0 4500ms=0 4550ms=0 4600ms=0 4650ms=0 4700ms=0 4750ms=0 4800ms=0 4850ms=0 4900ms=0 4950ms=0
+50th gpu percentile: 4950ms
+90th gpu percentile: 4950ms
+95th gpu percentile: 4950ms
+99th gpu percentile: 4950ms
+GPU HISTOGRAM: 1ms=0 2ms=0 3ms=0 4ms=0 5ms=0 6ms=0 7ms=0 8ms=0 9ms=0 10ms=1 11ms=0 12ms=0 13ms=0 14ms=0 15ms=0 16ms=0 17ms=0 18ms=0 19ms=0 20ms=0 21ms=0 22ms=0 23ms=1 24ms=0 25ms=0 4950ms=803
+
+Pipeline=Skia (OpenGL)
+Memory policy:
+  Max surface area: 2592000
+  Max resource usage: 124.42MB (x48)
+  Background retention: 50% (altUiHidden = true)
+  GPU Context timeout: 10
+Contexts: 1 (stopped = 0)
+CPU Caches:
+  Glyph Cache: 1.48 MB (1 entry)
+  Glyph Count: 168 
+Total CPU memory usage:
+  1555307 bytes, 1.48 MB (0.00 bytes is purgeable)
+GPU Caches:
+  Other:
+    Other: 23.59 KB (1 entry)
+    Buffer Object: 2.05 KB (2 entries)
+  Image:
+    Texture: 538.79 KB (55 entries)
+  Scratch:
+    RenderTarget: 20.20 MB (3 entries)
+    Buffer Object: 174.00 KB (5 entries)
+    Texture: 2.09 MB (22 entries)
+Total GPU memory usage:
+  24128908 bytes, 23.01 MB (20.74 MB is purgeable)
+
+GraphicBufferAllocator buffers:
+            Handle |         Size |     W (Stride) x H | Layers |   Format |      Usage | Requestor
+    0x745accbe7050 |      unknown | 1080 (   0) x 2400 |      1 |        1 | 0x     b00 | VRI[MainActivity]#0(BLAST Consumer)0
+    0x745accbe80f0 |      unknown | 1080 (   0) x 2400 |      1 |        1 | 0x     b00 | VRI[MainActivity]#0(BLAST Consumer)0
+    0x745accbeb8f0 |      unknown | 1080 (   0) x 2400 |      1 |        1 | 0x     b00 | VRI[MainActivity]#0(BLAST Consumer)0
+Total allocated by GraphicBufferAllocator (estimate): 0.00 KB
+Imported gralloc buffers:
++ name:VRI[MainActivity]#0(BLAST Consumer)0, id:349, size:10125.31KiB, w/h:1080x2400, usage: 0xb00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x0, compressed: false
++ name:VRI[MainActivity]#0(BLAST Consumer)0, id:348, size:10125.31KiB, w/h:1080x2400, usage: 0xb00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: false
++ name:VRI[MainActivity]#0(BLAST Consumer)0, id:347, size:10125.31KiB, w/h:1080x2400, usage: 0xb00, req fmt:1, fourcc/mod:875708993/0, dataspace: 0x8810000, compressed: false
+Total imported by gralloc: 30375.94KiB
+
+Profile data in ms:
+
+	store.taleemerp.app/store.taleemerp.app.MainActivity/android.view.ViewRootImpl@15af662 (visibility=0)
+View hierarchy:
+
+  store.taleemerp.app/store.taleemerp.app.MainActivity/android.view.ViewRootImpl@15af662
+  7 views, 12.02 kB of render nodes
+
+
+Total ViewRootImpl   : 1
+Total attached Views : 7
+Total RenderNode     : 12.02 kB (used) / 36.09 kB (capacity)
+
