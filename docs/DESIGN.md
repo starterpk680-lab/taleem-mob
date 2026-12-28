@@ -126,7 +126,7 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 ## Over the page
 
 - **The internet** (`NetBar`, `NetHealth`): a small capsule drops from the top (gone, slow, back) and makes way after 4 seconds; a thin line stays along the upper edge while there is no internet. "Internet is back" is only said after the website has answered. Slow: a screen has waited 5 seconds.
-- **A new version** (`UpdatePopup`): a dark floating card; "Later" or a swipe up puts it away until there is a newer version, the next step, or "Check for updates". While it downloads it is a small capsule. With the app closed, `UpdateWorker` looks twice a day and sends one notification for each version.
+- **A new version** (`UpdatePopup`): a floating card in the brand green; "Later" or a swipe up puts it away until there is a newer version, the next step, or "Check for updates". While it downloads it is a small capsule. With the app closed, `UpdateWorker` looks twice a day and sends one notification for each version.
 - Neither moves the page under it.
 - **Notifications:** the status-bar icon is the TaleemERP mark in a disc. Every channel for messages from the school makes a banner; vivo, Oppo, Xiaomi and similar phones keep banners off until the person switches them on, so the profile says where.
 

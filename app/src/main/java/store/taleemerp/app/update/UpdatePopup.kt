@@ -42,7 +42,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -57,7 +60,6 @@ import kotlinx.coroutines.launch
 import store.taleemerp.core.designsystem.Motion
 import store.taleemerp.core.designsystem.Tk
 import store.taleemerp.core.designsystem.TkIcons
-import store.taleemerp.core.designsystem.heroGradient
 import store.taleemerp.core.update.Release
 import store.taleemerp.core.update.UpdateState
 import store.taleemerp.core.update.showsCard
@@ -116,7 +118,21 @@ fun UpdatePopup(state: UpdateState, onDownload: (Release) -> Unit, onInstall: ()
     }
 }
 
-/** The card: dark like the headers, so it stands out on light and on dark pages. */
+/**
+ * The brand green: it stands out on light pages and on the dark headers. White text can be read on both
+ * ends (4.5:1). The two soft rings are only there to look at.
+ */
+private fun Modifier.brand() = drawWithCache {
+    val green = Brush.linearGradient(listOf(Color(0xFF07604A), Color(0xFF0C8264)), Offset.Zero, Offset(size.width, size.height))
+    val r = size.width * 0.34f
+    onDrawBehind {
+        drawRect(green)
+        drawCircle(Color.White.copy(alpha = 0.07f), r, Offset(size.width * 0.96f, 0f))
+        drawCircle(Color.White.copy(alpha = 0.06f), r * 0.62f, Offset(size.width * 0.96f, 0f))
+    }
+}
+
+/** The card. */
 @Composable
 internal fun UpdateBanner(state: UpdateState, onDownload: (Release) -> Unit, onInstall: () -> Unit, onAllow: () -> Unit, onLater: () -> Unit) {
     val shape = RoundedCornerShape(28.dp)
@@ -140,20 +156,20 @@ internal fun UpdateBanner(state: UpdateState, onDownload: (Release) -> Unit, onI
         else -> listOfNotNull(release.versionName.takeIf { it.isNotBlank() }?.let { "Version $it" }, sizeOf(release.size)).joinToString(" · ")
     }
     Column(
-        Modifier.widthIn(max = 460.dp).fillMaxWidth().shadow(22.dp, shape, clip = false, ambientColor = Tk.HeroStart, spotColor = Tk.HeroStart).clip(shape).heroGradient()
-            .border(1.dp, Color.White.copy(alpha = 0.14f), shape).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        Modifier.widthIn(max = 460.dp).fillMaxWidth().shadow(22.dp, shape, clip = false, ambientColor = Tk.HeroStart, spotColor = Tk.HeroStart).clip(shape).brand()
+            .border(1.dp, Color.White.copy(alpha = 0.24f), shape).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val drop = remember(state::class) { Animatable(0f) }
             LaunchedEffect(drop) { delay(450); drop.animateTo(1f, Motion.bouncy()) }
-            Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Tk.HeroGreen), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(46.dp).clip(RoundedCornerShape(15.dp)).background(Tk.Cream), contentAlignment = Alignment.Center) {
                 val icon = when (state) { is UpdateState.Failed -> TkIcons.Alert; is UpdateState.NeedsPermission -> TkIcons.Key; is UpdateState.Ready -> TkIcons.Tick; else -> TkIcons.Download }
-                Icon(icon, null, Modifier.size(24.dp).graphicsLayer { translationY = -26.dp.toPx() * (1f - drop.value); alpha = drop.value.coerceIn(0f, 1f) }, tint = Tk.HeroStart)
+                Icon(icon, null, Modifier.size(24.dp).graphicsLayer { translationY = -26.dp.toPx() * (1f - drop.value); alpha = drop.value.coerceIn(0f, 1f) }, tint = Tk.GreenText)
             }
             Column(Modifier.weight(1f)) {
                 Text(title, color = Color.White, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold))
-                if (under.isNotBlank()) Text(under, color = Tk.HeroMuted, style = MaterialTheme.typography.bodySmall)
+                if (under.isNotBlank()) Text(under, color = Color(0xFFD5EFE5), style = MaterialTheme.typography.bodySmall)
             }
         }
         when (state) {
@@ -161,7 +177,7 @@ internal fun UpdateBanner(state: UpdateState, onDownload: (Release) -> Unit, onI
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     lines.forEach { l ->
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Icon(TkIcons.Tick, null, Modifier.padding(top = 2.dp).size(16.dp), tint = Tk.HeroGreen)
+                            Icon(TkIcons.Tick, null, Modifier.padding(top = 2.dp).size(16.dp), tint = Tk.Cream)
                             Text(l, color = Color.White, style = MaterialTheme.typography.bodyMedium)
                         }
                     }
@@ -197,11 +213,11 @@ private fun Says(text: String) = Text(text, color = Color.White, style = Materia
 internal fun Progress(share: Float) {
     val filled by animateFloatAsState(share, Motion.tab(), label = "downloaded")
     Row(
-        Modifier.shadow(14.dp, CircleShape, clip = false).clip(CircleShape).background(Tk.HeroStart).border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape).heightIn(min = 44.dp).padding(start = 12.dp, end = 18.dp),
+        Modifier.shadow(14.dp, CircleShape, clip = false).clip(CircleShape).brand().border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape).heightIn(min = 44.dp).padding(start = 12.dp, end = 18.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            CircularProgressIndicator({ filled }, Modifier.size(24.dp), color = Tk.HeroGreen, strokeWidth = 3.dp, trackColor = Color.White.copy(alpha = 0.18f))
+            CircularProgressIndicator({ filled }, Modifier.size(24.dp), color = Tk.Cream, strokeWidth = 3.dp, trackColor = Color.White.copy(alpha = 0.18f))
         }
         Text("Downloading update, ${(share * 100).toInt()}%", color = Color.White, style = MaterialTheme.typography.labelLarge)
     }
