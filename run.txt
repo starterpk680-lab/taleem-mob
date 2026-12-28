@@ -1,0 +1,529 @@
+
+store.taleemerp.baselineprofile.SmoothnessBenchmark:INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_openStudent_installed__iter000_2026-12-28-12-52-15.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_openStudent_installed__iter000_2026-12-28-12-52-15.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_openStudent_installed__iter001_2026-12-28-12-52-45.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_openStudent_installed__iter001_2026-12-28-12-52-45.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_openStudent_installed__iter002_2026-12-28-12-53-14.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_openStudent_installed__iter002_2026-12-28-12-53-14.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_openStudent_installed__iter003_2026-12-28-12-53-43.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_openStudent_installed__iter003_2026-12-28-12-53-43.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_openStudent_installed__iter004_2026-12-28-12-54-12.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_openStudent_installed__iter004_2026-12-28-12-54-12.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_openStudent_installed__iter005_2026-12-28-12-54-41.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_openStudent_installed__iter005_2026-12-28-12-54-41.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_median=56.0
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_min=54.0
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_stddev=4.589843860815602
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p50=112.5438285
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p90=203.5536585
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p95=292.85693875
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p99=434.4717980000007
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p50=145.6551435
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p90=297.5040405
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p95=363.37712625
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p99=534.0519562
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p50=1.458396
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p90=13.962367
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p95=30.5778521499999
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p99=43.103257840000026
+INSTRUMENTATION_STATUS: android.studio.display.benchmark=Delay to await runtime image flush
+WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_openStudent[installed]
+  frameCount           [min  54.0](file://SmoothnessBenchmark_openStudent_installed__iter001_2026-12-28-12-52-45.perfetto-trace),   [median  56.0](file://SmoothnessBenchmark_openStudent_installed__iter003_2026-12-28-12-53-43.perfetto-trace),   [max  65.0](file://SmoothnessBenchmark_openStudent_installed__iter004_2026-12-28-12-54-12.perfetto-trace)
+  frameDurationCpuMs   P50  112.5,   P90  203.6,   P95  292.9,   P99  434.5
+  frameOverrunMs       P50  145.7,   P90  297.5,   P95  363.4,   P99  534.1
+  ownWorkMs            P50    1.5,   P90   14.0,   P95   30.6,   P99   43.1
+    Traces: Iteration [0](file://SmoothnessBenchmark_openStudent_installed__iter000_2026-12-28-12-52-15.perfetto-trace) [1](file://SmoothnessBenchmark_openStudent_installed__iter001_2026-12-28-12-52-45.perfetto-trace) [2](file://SmoothnessBenchmark_openStudent_installed__iter002_2026-12-28-12-53-14.perfetto-trace) [3](file://SmoothnessBenchmark_openStudent_installed__iter003_2026-12-28-12-53-43.perfetto-trace) [4](file://SmoothnessBenchmark_openStudent_installed__iter004_2026-12-28-12-54-12.perfetto-trace) [5](file://SmoothnessBenchmark_openStudent_installed__iter005_2026-12-28-12-54-41.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark=Delay to await runtime image flush
+WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_openStudent[installed]
+  frameCount           [min  54.0](file://SmoothnessBenchmark_openStudent_installed__iter001_2026-12-28-12-52-45.perfetto-trace),   [median  56.0](file://SmoothnessBenchmark_openStudent_installed__iter003_2026-12-28-12-53-43.perfetto-trace),   [max  65.0](file://SmoothnessBenchmark_openStudent_installed__iter004_2026-12-28-12-54-12.perfetto-trace)
+  frameDurationCpuMs   P50  112.5,   P90  203.6,   P95  292.9,   P99  434.5
+  frameOverrunMs       P50  145.7,   P90  297.5,   P95  363.4,   P99  534.1
+  ownWorkMs            P50    1.5,   P90   14.0,   P95   30.6,   P99   43.1
+    Traces: Iteration [0](file://SmoothnessBenchmark_openStudent_installed__iter000_2026-12-28-12-52-15.perfetto-trace) [1](file://SmoothnessBenchmark_openStudent_installed__iter001_2026-12-28-12-52-45.perfetto-trace) [2](file://SmoothnessBenchmark_openStudent_installed__iter002_2026-12-28-12-53-14.perfetto-trace) [3](file://SmoothnessBenchmark_openStudent_installed__iter003_2026-12-28-12-53-43.perfetto-trace) [4](file://SmoothnessBenchmark_openStudent_installed__iter004_2026-12-28-12-54-12.perfetto-trace) [5](file://SmoothnessBenchmark_openStudent_installed__iter005_2026-12-28-12-54-41.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark=Delay to await runtime image flush
+WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_openStudent[installed]
+  frameCount           [min  54.0](file://SmoothnessBenchmark_openStudent_installed__iter001_2026-12-28-12-52-45.perfetto-trace),   [median  56.0](file://SmoothnessBenchmark_openStudent_installed__iter003_2026-12-28-12-53-43.perfetto-trace),   [max  65.0](file://SmoothnessBenchmark_openStudent_installed__iter004_2026-12-28-12-54-12.perfetto-trace)
+  frameDurationCpuMs   P50  112.5,   P90  203.6,   P95  292.9,   P99  434.5
+  frameOverrunMs       P50  145.7,   P90  297.5,   P95  363.4,   P99  534.1
+  ownWorkMs            P50    1.5,   P90   14.0,   P95   30.6,   P99   43.1
+    Traces: Iteration [0](file://SmoothnessBenchmark_openStudent_installed__iter000_2026-12-28-12-52-15.perfetto-trace) [1](file://SmoothnessBenchmark_openStudent_installed__iter001_2026-12-28-12-52-45.perfetto-trace) [2](file://SmoothnessBenchmark_openStudent_installed__iter002_2026-12-28-12-53-14.perfetto-trace) [3](file://SmoothnessBenchmark_openStudent_installed__iter003_2026-12-28-12-53-43.perfetto-trace) [4](file://SmoothnessBenchmark_openStudent_installed__iter004_2026-12-28-12-54-12.perfetto-trace) [5](file://SmoothnessBenchmark_openStudent_installed__iter005_2026-12-28-12-54-41.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS_CODE: 2
+.INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_scrollStudents_installed__iter000_2026-12-28-12-55-18.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_scrollStudents_installed__iter000_2026-12-28-12-55-18.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_scrollStudents_installed__iter001_2026-12-28-12-55-54.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_scrollStudents_installed__iter001_2026-12-28-12-55-54.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_scrollStudents_installed__iter002_2026-12-28-12-56-30.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_scrollStudents_installed__iter002_2026-12-28-12-56-30.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_scrollStudents_installed__iter003_2026-12-28-12-57-04.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_scrollStudents_installed__iter003_2026-12-28-12-57-04.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_scrollStudents_installed__iter004_2026-12-28-12-57-41.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_scrollStudents_installed__iter004_2026-12-28-12-57-41.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_scrollStudents_installed__iter005_2026-12-28-12-58-16.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_scrollStudents_installed__iter005_2026-12-28-12-58-16.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_median=214.0
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_min=209.0
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_stddev=7.0710678118654755
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p50=76.6048435
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p90=93.09158049999999
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p95=96.8069935
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p99=104.27527694999999
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p50=79.0485575
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p90=111.19297499999999
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p95=115.8779855
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p99=129.5469741
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p50=3.4387495
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p90=12.401126800000005
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p95=14.936786249999997
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p99=18.392813650000004
+INSTRUMENTATION_STATUS: android.studio.display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_scrollStudents[installed]
+  frameCount           [min 209.0](file://SmoothnessBenchmark_scrollStudents_installed__iter003_2026-12-28-12-57-04.perfetto-trace),   [median 214.0](file://SmoothnessBenchmark_scrollStudents_installed__iter003_2026-12-28-12-57-04.perfetto-trace),   [max 226.0](file://SmoothnessBenchmark_scrollStudents_installed__iter004_2026-12-28-12-57-41.perfetto-trace)
+  frameDurationCpuMs   P50   76.6,   P90   93.1,   P95   96.8,   P99  104.3
+  frameOverrunMs       P50   79.0,   P90  111.2,   P95  115.9,   P99  129.5
+  ownWorkMs            P50    3.4,   P90   12.4,   P95   14.9,   P99   18.4
+    Traces: Iteration [0](file://SmoothnessBenchmark_scrollStudents_installed__iter000_2026-12-28-12-55-18.perfetto-trace) [1](file://SmoothnessBenchmark_scrollStudents_installed__iter001_2026-12-28-12-55-54.perfetto-trace) [2](file://SmoothnessBenchmark_scrollStudents_installed__iter002_2026-12-28-12-56-30.perfetto-trace) [3](file://SmoothnessBenchmark_scrollStudents_installed__iter003_2026-12-28-12-57-04.perfetto-trace) [4](file://SmoothnessBenchmark_scrollStudents_installed__iter004_2026-12-28-12-57-41.perfetto-trace) [5](file://SmoothnessBenchmark_scrollStudents_installed__iter005_2026-12-28-12-58-16.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_scrollStudents[installed]
+  frameCount           [min 209.0](file://SmoothnessBenchmark_scrollStudents_installed__iter003_2026-12-28-12-57-04.perfetto-trace),   [median 214.0](file://SmoothnessBenchmark_scrollStudents_installed__iter003_2026-12-28-12-57-04.perfetto-trace),   [max 226.0](file://SmoothnessBenchmark_scrollStudents_installed__iter004_2026-12-28-12-57-41.perfetto-trace)
+  frameDurationCpuMs   P50   76.6,   P90   93.1,   P95   96.8,   P99  104.3
+  frameOverrunMs       P50   79.0,   P90  111.2,   P95  115.9,   P99  129.5
+  ownWorkMs            P50    3.4,   P90   12.4,   P95   14.9,   P99   18.4
+    Traces: Iteration [0](file://SmoothnessBenchmark_scrollStudents_installed__iter000_2026-12-28-12-55-18.perfetto-trace) [1](file://SmoothnessBenchmark_scrollStudents_installed__iter001_2026-12-28-12-55-54.perfetto-trace) [2](file://SmoothnessBenchmark_scrollStudents_installed__iter002_2026-12-28-12-56-30.perfetto-trace) [3](file://SmoothnessBenchmark_scrollStudents_installed__iter003_2026-12-28-12-57-04.perfetto-trace) [4](file://SmoothnessBenchmark_scrollStudents_installed__iter004_2026-12-28-12-57-41.perfetto-trace) [5](file://SmoothnessBenchmark_scrollStudents_installed__iter005_2026-12-28-12-58-16.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_scrollStudents[installed]
+  frameCount           [min 209.0](file://SmoothnessBenchmark_scrollStudents_installed__iter003_2026-12-28-12-57-04.perfetto-trace),   [median 214.0](file://SmoothnessBenchmark_scrollStudents_installed__iter003_2026-12-28-12-57-04.perfetto-trace),   [max 226.0](file://SmoothnessBenchmark_scrollStudents_installed__iter004_2026-12-28-12-57-41.perfetto-trace)
+  frameDurationCpuMs   P50   76.6,   P90   93.1,   P95   96.8,   P99  104.3
+  frameOverrunMs       P50   79.0,   P90  111.2,   P95  115.9,   P99  129.5
+  ownWorkMs            P50    3.4,   P90   12.4,   P95   14.9,   P99   18.4
+    Traces: Iteration [0](file://SmoothnessBenchmark_scrollStudents_installed__iter000_2026-12-28-12-55-18.perfetto-trace) [1](file://SmoothnessBenchmark_scrollStudents_installed__iter001_2026-12-28-12-55-54.perfetto-trace) [2](file://SmoothnessBenchmark_scrollStudents_installed__iter002_2026-12-28-12-56-30.perfetto-trace) [3](file://SmoothnessBenchmark_scrollStudents_installed__iter003_2026-12-28-12-57-04.perfetto-trace) [4](file://SmoothnessBenchmark_scrollStudents_installed__iter004_2026-12-28-12-57-41.perfetto-trace) [5](file://SmoothnessBenchmark_scrollStudents_installed__iter005_2026-12-28-12-58-16.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS_CODE: 2
+.INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_tabs_installed__iter000_2026-12-28-12-58-42.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_tabs_installed__iter000_2026-12-28-12-58-42.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_tabs_installed__iter001_2026-12-28-12-59-09.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_tabs_installed__iter001_2026-12-28-12-59-09.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_tabs_installed__iter002_2026-12-28-12-59-34.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_tabs_installed__iter002_2026-12-28-12-59-34.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_tabs_installed__iter003_2026-12-28-12-59-59.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_tabs_installed__iter003_2026-12-28-12-59-59.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_tabs_installed__iter004_2026-12-28-13-00-25.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_tabs_installed__iter004_2026-12-28-13-00-25.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_tabs_installed__iter005_2026-12-28-13-00-51.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_tabs_installed__iter005_2026-12-28-13-00-51.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_median=102.0
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_min=99.0
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_stddev=1.9407902170679514
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p50=111.262108
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p90=186.64341620000013
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p95=238.1851952
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p99=387.19344923999995
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p50=148.092184
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p90=245.03625840000007
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p95=328.4285576
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p99=472.0687144799999
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p50=1.151156
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p90=14.169899400000078
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p95=35.4738518
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p99=71.48615719999998
+INSTRUMENTATION_STATUS: android.studio.display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_tabs[installed]
+  frameCount           [min  99.0](file://SmoothnessBenchmark_tabs_installed__iter005_2026-12-28-13-00-51.perfetto-trace),   [median 102.0](file://SmoothnessBenchmark_tabs_installed__iter003_2026-12-28-12-59-59.perfetto-trace),   [max 105.0](file://SmoothnessBenchmark_tabs_installed__iter003_2026-12-28-12-59-59.perfetto-trace)
+  frameDurationCpuMs   P50  111.3,   P90  186.6,   P95  238.2,   P99  387.2
+  frameOverrunMs       P50  148.1,   P90  245.0,   P95  328.4,   P99  472.1
+  ownWorkMs            P50    1.2,   P90   14.2,   P95   35.5,   P99   71.5
+    Traces: Iteration [0](file://SmoothnessBenchmark_tabs_installed__iter000_2026-12-28-12-58-42.perfetto-trace) [1](file://SmoothnessBenchmark_tabs_installed__iter001_2026-12-28-12-59-09.perfetto-trace) [2](file://SmoothnessBenchmark_tabs_installed__iter002_2026-12-28-12-59-34.perfetto-trace) [3](file://SmoothnessBenchmark_tabs_installed__iter003_2026-12-28-12-59-59.perfetto-trace) [4](file://SmoothnessBenchmark_tabs_installed__iter004_2026-12-28-13-00-25.perfetto-trace) [5](file://SmoothnessBenchmark_tabs_installed__iter005_2026-12-28-13-00-51.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_tabs[installed]
+  frameCount           [min  99.0](file://SmoothnessBenchmark_tabs_installed__iter005_2026-12-28-13-00-51.perfetto-trace),   [median 102.0](file://SmoothnessBenchmark_tabs_installed__iter003_2026-12-28-12-59-59.perfetto-trace),   [max 105.0](file://SmoothnessBenchmark_tabs_installed__iter003_2026-12-28-12-59-59.perfetto-trace)
+  frameDurationCpuMs   P50  111.3,   P90  186.6,   P95  238.2,   P99  387.2
+  frameOverrunMs       P50  148.1,   P90  245.0,   P95  328.4,   P99  472.1
+  ownWorkMs            P50    1.2,   P90   14.2,   P95   35.5,   P99   71.5
+    Traces: Iteration [0](file://SmoothnessBenchmark_tabs_installed__iter000_2026-12-28-12-58-42.perfetto-trace) [1](file://SmoothnessBenchmark_tabs_installed__iter001_2026-12-28-12-59-09.perfetto-trace) [2](file://SmoothnessBenchmark_tabs_installed__iter002_2026-12-28-12-59-34.perfetto-trace) [3](file://SmoothnessBenchmark_tabs_installed__iter003_2026-12-28-12-59-59.perfetto-trace) [4](file://SmoothnessBenchmark_tabs_installed__iter004_2026-12-28-13-00-25.perfetto-trace) [5](file://SmoothnessBenchmark_tabs_installed__iter005_2026-12-28-13-00-51.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_tabs[installed]
+  frameCount           [min  99.0](file://SmoothnessBenchmark_tabs_installed__iter005_2026-12-28-13-00-51.perfetto-trace),   [median 102.0](file://SmoothnessBenchmark_tabs_installed__iter003_2026-12-28-12-59-59.perfetto-trace),   [max 105.0](file://SmoothnessBenchmark_tabs_installed__iter003_2026-12-28-12-59-59.perfetto-trace)
+  frameDurationCpuMs   P50  111.3,   P90  186.6,   P95  238.2,   P99  387.2
+  frameOverrunMs       P50  148.1,   P90  245.0,   P95  328.4,   P99  472.1
+  ownWorkMs            P50    1.2,   P90   14.2,   P95   35.5,   P99   71.5
+    Traces: Iteration [0](file://SmoothnessBenchmark_tabs_installed__iter000_2026-12-28-12-58-42.perfetto-trace) [1](file://SmoothnessBenchmark_tabs_installed__iter001_2026-12-28-12-59-09.perfetto-trace) [2](file://SmoothnessBenchmark_tabs_installed__iter002_2026-12-28-12-59-34.perfetto-trace) [3](file://SmoothnessBenchmark_tabs_installed__iter003_2026-12-28-12-59-59.perfetto-trace) [4](file://SmoothnessBenchmark_tabs_installed__iter004_2026-12-28-13-00-25.perfetto-trace) [5](file://SmoothnessBenchmark_tabs_installed__iter005_2026-12-28-13-00-51.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS_CODE: 2
+.INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_installed__iter000_2026-12-28-13-01-13.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_installed__iter000_2026-12-28-13-01-13.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_installed__iter001_2026-12-28-13-01-18.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_installed__iter001_2026-12-28-13-01-18.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_installed__iter002_2026-12-28-13-01-23.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_installed__iter002_2026-12-28-13-01-23.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_installed__iter003_2026-12-28-13-01-28.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_installed__iter003_2026-12-28-13-01-28.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_installed__iter004_2026-12-28-13-01-34.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_installed__iter004_2026-12-28-13-01-34.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_installed__iter005_2026-12-28-13-01-38.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_installed__iter005_2026-12-28-13-01-38.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_installed__iter006_2026-12-28-13-01-43.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_installed__iter006_2026-12-28-13-01-43.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_installed__iter007_2026-12-28-13-01-48.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_installed__iter007_2026-12-28-13-01-48.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: EMULATOR_time_to_initial_display_millis_median=1186.7584875
+INSTRUMENTATION_STATUS: EMULATOR_time_to_initial_display_millis_min=1066.226695
+INSTRUMENTATION_STATUS: EMULATOR_time_to_initial_display_millis_stddev=72.0253507265446
+INSTRUMENTATION_STATUS: android.studio.display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_start[installed]
+  timeToInitialDisplayMs   [min 1,066.2](file://SmoothnessBenchmark_start_installed__iter007_2026-12-28-13-01-48.perfetto-trace),   [median 1,186.8](file://SmoothnessBenchmark_start_installed__iter004_2026-12-28-13-01-34.perfetto-trace),   [max 1,265.1](file://SmoothnessBenchmark_start_installed__iter001_2026-12-28-13-01-18.perfetto-trace)
+    Traces: Iteration [0](file://SmoothnessBenchmark_start_installed__iter000_2026-12-28-13-01-13.perfetto-trace) [1](file://SmoothnessBenchmark_start_installed__iter001_2026-12-28-13-01-18.perfetto-trace) [2](file://SmoothnessBenchmark_start_installed__iter002_2026-12-28-13-01-23.perfetto-trace) [3](file://SmoothnessBenchmark_start_installed__iter003_2026-12-28-13-01-28.perfetto-trace) [4](file://SmoothnessBenchmark_start_installed__iter004_2026-12-28-13-01-34.perfetto-trace) [5](file://SmoothnessBenchmark_start_installed__iter005_2026-12-28-13-01-38.perfetto-trace) [6](file://SmoothnessBenchmark_start_installed__iter006_2026-12-28-13-01-43.perfetto-trace) [7](file://SmoothnessBenchmark_start_installed__iter007_2026-12-28-13-01-48.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_start[installed]
+  timeToInitialDisplayMs   [min 1,066.2](file://SmoothnessBenchmark_start_installed__iter007_2026-12-28-13-01-48.perfetto-trace),   [median 1,186.8](file://SmoothnessBenchmark_start_installed__iter004_2026-12-28-13-01-34.perfetto-trace),   [max 1,265.1](file://SmoothnessBenchmark_start_installed__iter001_2026-12-28-13-01-18.perfetto-trace)
+    Traces: Iteration [0](file://SmoothnessBenchmark_start_installed__iter000_2026-12-28-13-01-13.perfetto-trace) [1](file://SmoothnessBenchmark_start_installed__iter001_2026-12-28-13-01-18.perfetto-trace) [2](file://SmoothnessBenchmark_start_installed__iter002_2026-12-28-13-01-23.perfetto-trace) [3](file://SmoothnessBenchmark_start_installed__iter003_2026-12-28-13-01-28.perfetto-trace) [4](file://SmoothnessBenchmark_start_installed__iter004_2026-12-28-13-01-34.perfetto-trace) [5](file://SmoothnessBenchmark_start_installed__iter005_2026-12-28-13-01-38.perfetto-trace) [6](file://SmoothnessBenchmark_start_installed__iter006_2026-12-28-13-01-43.perfetto-trace) [7](file://SmoothnessBenchmark_start_installed__iter007_2026-12-28-13-01-48.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_start[installed]
+  timeToInitialDisplayMs   [min 1,066.2](file://SmoothnessBenchmark_start_installed__iter007_2026-12-28-13-01-48.perfetto-trace),   [median 1,186.8](file://SmoothnessBenchmark_start_installed__iter004_2026-12-28-13-01-34.perfetto-trace),   [max 1,265.1](file://SmoothnessBenchmark_start_installed__iter001_2026-12-28-13-01-18.perfetto-trace)
+    Traces: Iteration [0](file://SmoothnessBenchmark_start_installed__iter000_2026-12-28-13-01-13.perfetto-trace) [1](file://SmoothnessBenchmark_start_installed__iter001_2026-12-28-13-01-18.perfetto-trace) [2](file://SmoothnessBenchmark_start_installed__iter002_2026-12-28-13-01-23.perfetto-trace) [3](file://SmoothnessBenchmark_start_installed__iter003_2026-12-28-13-01-28.perfetto-trace) [4](file://SmoothnessBenchmark_start_installed__iter004_2026-12-28-13-01-34.perfetto-trace) [5](file://SmoothnessBenchmark_start_installed__iter005_2026-12-28-13-01-38.perfetto-trace) [6](file://SmoothnessBenchmark_start_installed__iter006_2026-12-28-13-01-43.perfetto-trace) [7](file://SmoothnessBenchmark_start_installed__iter007_2026-12-28-13-01-48.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS_CODE: 2
+.INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_openStudent_prepared__iter000_2026-12-28-13-02-18.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_openStudent_prepared__iter000_2026-12-28-13-02-18.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_openStudent_prepared__iter001_2026-12-28-13-02-48.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_openStudent_prepared__iter001_2026-12-28-13-02-48.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_openStudent_prepared__iter002_2026-12-28-13-03-16.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_openStudent_prepared__iter002_2026-12-28-13-03-16.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_openStudent_prepared__iter003_2026-12-28-13-03-44.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_openStudent_prepared__iter003_2026-12-28-13-03-44.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_openStudent_prepared__iter004_2026-12-28-13-04-12.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_openStudent_prepared__iter004_2026-12-28-13-04-12.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_openStudent_prepared__iter005_2026-12-28-13-04-41.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_openStudent_prepared__iter005_2026-12-28-13-04-41.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_median=52.5
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_min=51.0
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_stddev=0.816496580927726
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p50=117.607958
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p90=195.22225329999998
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p95=218.57649049999998
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p99=390.48958523
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p50=149.714807
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p90=275.2657096
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p95=368.38123124999976
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p99=470.59324612
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p50=0.6319885000000001
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p90=6.543545600000002
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p95=14.1387432
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p99=19.74569957000002
+INSTRUMENTATION_STATUS: android.studio.display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_openStudent[prepared]
+  frameCount           [min  51.0](file://SmoothnessBenchmark_openStudent_prepared__iter005_2026-12-28-13-04-41.perfetto-trace),   [median  52.5](file://SmoothnessBenchmark_openStudent_prepared__iter003_2026-12-28-13-03-44.perfetto-trace),   [max  53.0](file://SmoothnessBenchmark_openStudent_prepared__iter000_2026-12-28-13-02-18.perfetto-trace)
+  frameDurationCpuMs   P50  117.6,   P90  195.2,   P95  218.6,   P99  390.5
+  frameOverrunMs       P50  149.7,   P90  275.3,   P95  368.4,   P99  470.6
+  ownWorkMs            P50    0.6,   P90    6.5,   P95   14.1,   P99   19.7
+    Traces: Iteration [0](file://SmoothnessBenchmark_openStudent_prepared__iter000_2026-12-28-13-02-18.perfetto-trace) [1](file://SmoothnessBenchmark_openStudent_prepared__iter001_2026-12-28-13-02-48.perfetto-trace) [2](file://SmoothnessBenchmark_openStudent_prepared__iter002_2026-12-28-13-03-16.perfetto-trace) [3](file://SmoothnessBenchmark_openStudent_prepared__iter003_2026-12-28-13-03-44.perfetto-trace) [4](file://SmoothnessBenchmark_openStudent_prepared__iter004_2026-12-28-13-04-12.perfetto-trace) [5](file://SmoothnessBenchmark_openStudent_prepared__iter005_2026-12-28-13-04-41.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_openStudent[prepared]
+  frameCount           [min  51.0](file://SmoothnessBenchmark_openStudent_prepared__iter005_2026-12-28-13-04-41.perfetto-trace),   [median  52.5](file://SmoothnessBenchmark_openStudent_prepared__iter003_2026-12-28-13-03-44.perfetto-trace),   [max  53.0](file://SmoothnessBenchmark_openStudent_prepared__iter000_2026-12-28-13-02-18.perfetto-trace)
+  frameDurationCpuMs   P50  117.6,   P90  195.2,   P95  218.6,   P99  390.5
+  frameOverrunMs       P50  149.7,   P90  275.3,   P95  368.4,   P99  470.6
+  ownWorkMs            P50    0.6,   P90    6.5,   P95   14.1,   P99   19.7
+    Traces: Iteration [0](file://SmoothnessBenchmark_openStudent_prepared__iter000_2026-12-28-13-02-18.perfetto-trace) [1](file://SmoothnessBenchmark_openStudent_prepared__iter001_2026-12-28-13-02-48.perfetto-trace) [2](file://SmoothnessBenchmark_openStudent_prepared__iter002_2026-12-28-13-03-16.perfetto-trace) [3](file://SmoothnessBenchmark_openStudent_prepared__iter003_2026-12-28-13-03-44.perfetto-trace) [4](file://SmoothnessBenchmark_openStudent_prepared__iter004_2026-12-28-13-04-12.perfetto-trace) [5](file://SmoothnessBenchmark_openStudent_prepared__iter005_2026-12-28-13-04-41.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_openStudent[prepared]
+  frameCount           [min  51.0](file://SmoothnessBenchmark_openStudent_prepared__iter005_2026-12-28-13-04-41.perfetto-trace),   [median  52.5](file://SmoothnessBenchmark_openStudent_prepared__iter003_2026-12-28-13-03-44.perfetto-trace),   [max  53.0](file://SmoothnessBenchmark_openStudent_prepared__iter000_2026-12-28-13-02-18.perfetto-trace)
+  frameDurationCpuMs   P50  117.6,   P90  195.2,   P95  218.6,   P99  390.5
+  frameOverrunMs       P50  149.7,   P90  275.3,   P95  368.4,   P99  470.6
+  ownWorkMs            P50    0.6,   P90    6.5,   P95   14.1,   P99   19.7
+    Traces: Iteration [0](file://SmoothnessBenchmark_openStudent_prepared__iter000_2026-12-28-13-02-18.perfetto-trace) [1](file://SmoothnessBenchmark_openStudent_prepared__iter001_2026-12-28-13-02-48.perfetto-trace) [2](file://SmoothnessBenchmark_openStudent_prepared__iter002_2026-12-28-13-03-16.perfetto-trace) [3](file://SmoothnessBenchmark_openStudent_prepared__iter003_2026-12-28-13-03-44.perfetto-trace) [4](file://SmoothnessBenchmark_openStudent_prepared__iter004_2026-12-28-13-04-12.perfetto-trace) [5](file://SmoothnessBenchmark_openStudent_prepared__iter005_2026-12-28-13-04-41.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS_CODE: 2
+.INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_scrollStudents_prepared__iter000_2026-12-28-13-05-18.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_scrollStudents_prepared__iter000_2026-12-28-13-05-18.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_scrollStudents_prepared__iter001_2026-12-28-13-05-53.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_scrollStudents_prepared__iter001_2026-12-28-13-05-53.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_scrollStudents_prepared__iter002_2026-12-28-13-06-28.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_scrollStudents_prepared__iter002_2026-12-28-13-06-28.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_scrollStudents_prepared__iter003_2026-12-28-13-07-04.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_scrollStudents_prepared__iter003_2026-12-28-13-07-04.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_scrollStudents_prepared__iter004_2026-12-28-13-07-39.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_scrollStudents_prepared__iter004_2026-12-28-13-07-39.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_scrollStudents_prepared__iter005_2026-12-28-13-08-14.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_scrollStudents_prepared__iter005_2026-12-28-13-08-14.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_median=213.0
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_min=197.0
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_stddev=11.414902540100814
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p50=74.364049
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p90=90.51061580000001
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p95=94.12919929999998
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p99=101.7371478
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p50=73.387629
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p90=107.85195560000003
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p95=113.38942799999998
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p99=123.91337431999999
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p50=1.2785069999999998
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p90=5.249704300000002
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p95=6.6200282999999995
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p99=10.706374779999997
+INSTRUMENTATION_STATUS: android.studio.display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_scrollStudents[prepared]
+  frameCount           [min 197.0](file://SmoothnessBenchmark_scrollStudents_prepared__iter002_2026-12-28-13-06-28.perfetto-trace),   [median 213.0](file://SmoothnessBenchmark_scrollStudents_prepared__iter003_2026-12-28-13-07-04.perfetto-trace),   [max 225.0](file://SmoothnessBenchmark_scrollStudents_prepared__iter001_2026-12-28-13-05-53.perfetto-trace)
+  frameDurationCpuMs   P50   74.4,   P90   90.5,   P95   94.1,   P99  101.7
+  frameOverrunMs       P50   73.4,   P90  107.9,   P95  113.4,   P99  123.9
+  ownWorkMs            P50    1.3,   P90    5.2,   P95    6.6,   P99   10.7
+    Traces: Iteration [0](file://SmoothnessBenchmark_scrollStudents_prepared__iter000_2026-12-28-13-05-18.perfetto-trace) [1](file://SmoothnessBenchmark_scrollStudents_prepared__iter001_2026-12-28-13-05-53.perfetto-trace) [2](file://SmoothnessBenchmark_scrollStudents_prepared__iter002_2026-12-28-13-06-28.perfetto-trace) [3](file://SmoothnessBenchmark_scrollStudents_prepared__iter003_2026-12-28-13-07-04.perfetto-trace) [4](file://SmoothnessBenchmark_scrollStudents_prepared__iter004_2026-12-28-13-07-39.perfetto-trace) [5](file://SmoothnessBenchmark_scrollStudents_prepared__iter005_2026-12-28-13-08-14.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_scrollStudents[prepared]
+  frameCount           [min 197.0](file://SmoothnessBenchmark_scrollStudents_prepared__iter002_2026-12-28-13-06-28.perfetto-trace),   [median 213.0](file://SmoothnessBenchmark_scrollStudents_prepared__iter003_2026-12-28-13-07-04.perfetto-trace),   [max 225.0](file://SmoothnessBenchmark_scrollStudents_prepared__iter001_2026-12-28-13-05-53.perfetto-trace)
+  frameDurationCpuMs   P50   74.4,   P90   90.5,   P95   94.1,   P99  101.7
+  frameOverrunMs       P50   73.4,   P90  107.9,   P95  113.4,   P99  123.9
+  ownWorkMs            P50    1.3,   P90    5.2,   P95    6.6,   P99   10.7
+    Traces: Iteration [0](file://SmoothnessBenchmark_scrollStudents_prepared__iter000_2026-12-28-13-05-18.perfetto-trace) [1](file://SmoothnessBenchmark_scrollStudents_prepared__iter001_2026-12-28-13-05-53.perfetto-trace) [2](file://SmoothnessBenchmark_scrollStudents_prepared__iter002_2026-12-28-13-06-28.perfetto-trace) [3](file://SmoothnessBenchmark_scrollStudents_prepared__iter003_2026-12-28-13-07-04.perfetto-trace) [4](file://SmoothnessBenchmark_scrollStudents_prepared__iter004_2026-12-28-13-07-39.perfetto-trace) [5](file://SmoothnessBenchmark_scrollStudents_prepared__iter005_2026-12-28-13-08-14.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_scrollStudents[prepared]
+  frameCount           [min 197.0](file://SmoothnessBenchmark_scrollStudents_prepared__iter002_2026-12-28-13-06-28.perfetto-trace),   [median 213.0](file://SmoothnessBenchmark_scrollStudents_prepared__iter003_2026-12-28-13-07-04.perfetto-trace),   [max 225.0](file://SmoothnessBenchmark_scrollStudents_prepared__iter001_2026-12-28-13-05-53.perfetto-trace)
+  frameDurationCpuMs   P50   74.4,   P90   90.5,   P95   94.1,   P99  101.7
+  frameOverrunMs       P50   73.4,   P90  107.9,   P95  113.4,   P99  123.9
+  ownWorkMs            P50    1.3,   P90    5.2,   P95    6.6,   P99   10.7
+    Traces: Iteration [0](file://SmoothnessBenchmark_scrollStudents_prepared__iter000_2026-12-28-13-05-18.perfetto-trace) [1](file://SmoothnessBenchmark_scrollStudents_prepared__iter001_2026-12-28-13-05-53.perfetto-trace) [2](file://SmoothnessBenchmark_scrollStudents_prepared__iter002_2026-12-28-13-06-28.perfetto-trace) [3](file://SmoothnessBenchmark_scrollStudents_prepared__iter003_2026-12-28-13-07-04.perfetto-trace) [4](file://SmoothnessBenchmark_scrollStudents_prepared__iter004_2026-12-28-13-07-39.perfetto-trace) [5](file://SmoothnessBenchmark_scrollStudents_prepared__iter005_2026-12-28-13-08-14.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS_CODE: 2
+.INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_tabs_prepared__iter000_2026-12-28-13-08-41.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_tabs_prepared__iter000_2026-12-28-13-08-41.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_tabs_prepared__iter001_2026-12-28-13-09-06.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_tabs_prepared__iter001_2026-12-28-13-09-06.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_tabs_prepared__iter002_2026-12-28-13-09-32.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_tabs_prepared__iter002_2026-12-28-13-09-32.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_tabs_prepared__iter003_2026-12-28-13-09-57.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_tabs_prepared__iter003_2026-12-28-13-09-57.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_tabs_prepared__iter004_2026-12-28-13-10-21.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_tabs_prepared__iter004_2026-12-28-13-10-21.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_tabs_prepared__iter005_2026-12-28-13-10-47.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_tabs_prepared__iter005_2026-12-28-13-10-47.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_median=103.5
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_min=98.0
+INSTRUMENTATION_STATUS: EMULATOR_frame_count_stddev=3.204163957519444
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p50=109.196889
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p90=190.63018680000005
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p95=229.07585794999977
+INSTRUMENTATION_STATUS: EMULATOR_frame_duration_cpu_millis_p99=395.7382160799999
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p50=141.9046285
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p90=241.69682610000004
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p95=363.13441759999995
+INSTRUMENTATION_STATUS: EMULATOR_frame_overrun_millis_p99=459.08518927999967
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p50=0.463926
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p90=5.457027800000002
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p95=12.047550199999998
+INSTRUMENTATION_STATUS: EMULATOR_own_work_millis_p99=23.338397200000202
+INSTRUMENTATION_STATUS: android.studio.display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_tabs[prepared]
+  frameCount           [min  98.0](file://SmoothnessBenchmark_tabs_prepared__iter005_2026-12-28-13-10-47.perfetto-trace),   [median 103.5](file://SmoothnessBenchmark_tabs_prepared__iter003_2026-12-28-13-09-57.perfetto-trace),   [max 107.0](file://SmoothnessBenchmark_tabs_prepared__iter004_2026-12-28-13-10-21.perfetto-trace)
+  frameDurationCpuMs   P50  109.2,   P90  190.6,   P95  229.1,   P99  395.7
+  frameOverrunMs       P50  141.9,   P90  241.7,   P95  363.1,   P99  459.1
+  ownWorkMs            P50    0.5,   P90    5.5,   P95   12.0,   P99   23.3
+    Traces: Iteration [0](file://SmoothnessBenchmark_tabs_prepared__iter000_2026-12-28-13-08-41.perfetto-trace) [1](file://SmoothnessBenchmark_tabs_prepared__iter001_2026-12-28-13-09-06.perfetto-trace) [2](file://SmoothnessBenchmark_tabs_prepared__iter002_2026-12-28-13-09-32.perfetto-trace) [3](file://SmoothnessBenchmark_tabs_prepared__iter003_2026-12-28-13-09-57.perfetto-trace) [4](file://SmoothnessBenchmark_tabs_prepared__iter004_2026-12-28-13-10-21.perfetto-trace) [5](file://SmoothnessBenchmark_tabs_prepared__iter005_2026-12-28-13-10-47.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_tabs[prepared]
+  frameCount           [min  98.0](file://SmoothnessBenchmark_tabs_prepared__iter005_2026-12-28-13-10-47.perfetto-trace),   [median 103.5](file://SmoothnessBenchmark_tabs_prepared__iter003_2026-12-28-13-09-57.perfetto-trace),   [max 107.0](file://SmoothnessBenchmark_tabs_prepared__iter004_2026-12-28-13-10-21.perfetto-trace)
+  frameDurationCpuMs   P50  109.2,   P90  190.6,   P95  229.1,   P99  395.7
+  frameOverrunMs       P50  141.9,   P90  241.7,   P95  363.1,   P99  459.1
+  ownWorkMs            P50    0.5,   P90    5.5,   P95   12.0,   P99   23.3
+    Traces: Iteration [0](file://SmoothnessBenchmark_tabs_prepared__iter000_2026-12-28-13-08-41.perfetto-trace) [1](file://SmoothnessBenchmark_tabs_prepared__iter001_2026-12-28-13-09-06.perfetto-trace) [2](file://SmoothnessBenchmark_tabs_prepared__iter002_2026-12-28-13-09-32.perfetto-trace) [3](file://SmoothnessBenchmark_tabs_prepared__iter003_2026-12-28-13-09-57.perfetto-trace) [4](file://SmoothnessBenchmark_tabs_prepared__iter004_2026-12-28-13-10-21.perfetto-trace) [5](file://SmoothnessBenchmark_tabs_prepared__iter005_2026-12-28-13-10-47.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_tabs[prepared]
+  frameCount           [min  98.0](file://SmoothnessBenchmark_tabs_prepared__iter005_2026-12-28-13-10-47.perfetto-trace),   [median 103.5](file://SmoothnessBenchmark_tabs_prepared__iter003_2026-12-28-13-09-57.perfetto-trace),   [max 107.0](file://SmoothnessBenchmark_tabs_prepared__iter004_2026-12-28-13-10-21.perfetto-trace)
+  frameDurationCpuMs   P50  109.2,   P90  190.6,   P95  229.1,   P99  395.7
+  frameOverrunMs       P50  141.9,   P90  241.7,   P95  363.1,   P99  459.1
+  ownWorkMs            P50    0.5,   P90    5.5,   P95   12.0,   P99   23.3
+    Traces: Iteration [0](file://SmoothnessBenchmark_tabs_prepared__iter000_2026-12-28-13-08-41.perfetto-trace) [1](file://SmoothnessBenchmark_tabs_prepared__iter001_2026-12-28-13-09-06.perfetto-trace) [2](file://SmoothnessBenchmark_tabs_prepared__iter002_2026-12-28-13-09-32.perfetto-trace) [3](file://SmoothnessBenchmark_tabs_prepared__iter003_2026-12-28-13-09-57.perfetto-trace) [4](file://SmoothnessBenchmark_tabs_prepared__iter004_2026-12-28-13-10-21.perfetto-trace) [5](file://SmoothnessBenchmark_tabs_prepared__iter005_2026-12-28-13-10-47.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS_CODE: 2
+.INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_prepared__iter000_2026-12-28-13-11-08.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_prepared__iter000_2026-12-28-13-11-08.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_prepared__iter001_2026-12-28-13-11-13.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_prepared__iter001_2026-12-28-13-11-13.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_prepared__iter002_2026-12-28-13-11-17.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_prepared__iter002_2026-12-28-13-11-17.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_prepared__iter003_2026-12-28-13-11-22.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_prepared__iter003_2026-12-28-13-11-22.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_prepared__iter004_2026-12-28-13-11-26.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_prepared__iter004_2026-12-28-13-11-26.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_prepared__iter005_2026-12-28-13-11-31.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_prepared__iter005_2026-12-28-13-11-31.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_prepared__iter006_2026-12-28-13-11-35.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_prepared__iter006_2026-12-28-13-11-35.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: additionalTestOutputFile_SmoothnessBenchmark_start_prepared__iter007_2026-12-28-13-11-40.perfetto-trace=/sdcard/Android/media/store.taleemerp.baselineprofile/results/SmoothnessBenchmark_start_prepared__iter007_2026-12-28-13-11-40.perfetto-trace
+INSTRUMENTATION_STATUS_CODE: 2
+INSTRUMENTATION_STATUS: EMULATOR_time_to_initial_display_millis_median=1135.2591355
+INSTRUMENTATION_STATUS: EMULATOR_time_to_initial_display_millis_min=1041.497554
+INSTRUMENTATION_STATUS: EMULATOR_time_to_initial_display_millis_stddev=60.1898904562453
+INSTRUMENTATION_STATUS: android.studio.display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_start[prepared]
+  timeToInitialDisplayMs   [min 1,041.5](file://SmoothnessBenchmark_start_prepared__iter006_2026-12-28-13-11-35.perfetto-trace),   [median 1,135.3](file://SmoothnessBenchmark_start_prepared__iter004_2026-12-28-13-11-26.perfetto-trace),   [max 1,210.9](file://SmoothnessBenchmark_start_prepared__iter002_2026-12-28-13-11-17.perfetto-trace)
+    Traces: Iteration [0](file://SmoothnessBenchmark_start_prepared__iter000_2026-12-28-13-11-08.perfetto-trace) [1](file://SmoothnessBenchmark_start_prepared__iter001_2026-12-28-13-11-13.perfetto-trace) [2](file://SmoothnessBenchmark_start_prepared__iter002_2026-12-28-13-11-17.perfetto-trace) [3](file://SmoothnessBenchmark_start_prepared__iter003_2026-12-28-13-11-22.perfetto-trace) [4](file://SmoothnessBenchmark_start_prepared__iter004_2026-12-28-13-11-26.perfetto-trace) [5](file://SmoothnessBenchmark_start_prepared__iter005_2026-12-28-13-11-31.perfetto-trace) [6](file://SmoothnessBenchmark_start_prepared__iter006_2026-12-28-13-11-35.perfetto-trace) [7](file://SmoothnessBenchmark_start_prepared__iter007_2026-12-28-13-11-40.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_start[prepared]
+  timeToInitialDisplayMs   [min 1,041.5](file://SmoothnessBenchmark_start_prepared__iter006_2026-12-28-13-11-35.perfetto-trace),   [median 1,135.3](file://SmoothnessBenchmark_start_prepared__iter004_2026-12-28-13-11-26.perfetto-trace),   [max 1,210.9](file://SmoothnessBenchmark_start_prepared__iter002_2026-12-28-13-11-17.perfetto-trace)
+    Traces: Iteration [0](file://SmoothnessBenchmark_start_prepared__iter000_2026-12-28-13-11-08.perfetto-trace) [1](file://SmoothnessBenchmark_start_prepared__iter001_2026-12-28-13-11-13.perfetto-trace) [2](file://SmoothnessBenchmark_start_prepared__iter002_2026-12-28-13-11-17.perfetto-trace) [3](file://SmoothnessBenchmark_start_prepared__iter003_2026-12-28-13-11-22.perfetto-trace) [4](file://SmoothnessBenchmark_start_prepared__iter004_2026-12-28-13-11-26.perfetto-trace) [5](file://SmoothnessBenchmark_start_prepared__iter005_2026-12-28-13-11-31.perfetto-trace) [6](file://SmoothnessBenchmark_start_prepared__iter006_2026-12-28-13-11-35.perfetto-trace) [7](file://SmoothnessBenchmark_start_prepared__iter007_2026-12-28-13-11-40.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v2display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark=WARNING: Running on Emulator
+    Benchmark is running on an emulator, which is not representative of
+    real user devices. Use a physical device to benchmark. Emulator
+    benchmark improvements might not carry over to a real user's
+    experience (or even regress real device performance).
+
+SmoothnessBenchmark_start[prepared]
+  timeToInitialDisplayMs   [min 1,041.5](file://SmoothnessBenchmark_start_prepared__iter006_2026-12-28-13-11-35.perfetto-trace),   [median 1,135.3](file://SmoothnessBenchmark_start_prepared__iter004_2026-12-28-13-11-26.perfetto-trace),   [max 1,210.9](file://SmoothnessBenchmark_start_prepared__iter002_2026-12-28-13-11-17.perfetto-trace)
+    Traces: Iteration [0](file://SmoothnessBenchmark_start_prepared__iter000_2026-12-28-13-11-08.perfetto-trace) [1](file://SmoothnessBenchmark_start_prepared__iter001_2026-12-28-13-11-13.perfetto-trace) [2](file://SmoothnessBenchmark_start_prepared__iter002_2026-12-28-13-11-17.perfetto-trace) [3](file://SmoothnessBenchmark_start_prepared__iter003_2026-12-28-13-11-22.perfetto-trace) [4](file://SmoothnessBenchmark_start_prepared__iter004_2026-12-28-13-11-26.perfetto-trace) [5](file://SmoothnessBenchmark_start_prepared__iter005_2026-12-28-13-11-31.perfetto-trace) [6](file://SmoothnessBenchmark_start_prepared__iter006_2026-12-28-13-11-35.perfetto-trace) [7](file://SmoothnessBenchmark_start_prepared__iter007_2026-12-28-13-11-40.perfetto-trace)
+
+INSTRUMENTATION_STATUS: android.studio.v3display.benchmark.outputDirPath=/sdcard/Android/media/store.taleemerp.baselineprofile/results
+INSTRUMENTATION_STATUS_CODE: 2
+.
+
+Time: 1,197.919
+
+OK (8 tests)
+
+
