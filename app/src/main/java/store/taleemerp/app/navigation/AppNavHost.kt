@@ -65,7 +65,7 @@ fun AppNavHost(container: AppContainer, startSignedIn: Boolean, deepLinkSlug: St
         composable<LoginRoute> { entry ->
             val r = entry.toRoute<LoginRoute>()
             val school = r.slug?.let { School(slug = it, name = r.name, logoUrl = r.logoUrl) }
-            val vm = viewModel { LoginViewModel(container.session, school) }
+            val vm = viewModel { LoginViewModel(container.session, container.writer, school) }
             // Adding another school: back to the app without signing in.
             val back = remember(entry) { if (nav.previousBackStackEntry != null) ({ nav.popBackStack(); Unit }) else null }
             LoginScreen(vm, back) { mustChange ->
