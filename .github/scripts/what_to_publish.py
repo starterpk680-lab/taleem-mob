@@ -21,7 +21,7 @@ BOTH_USE = ["core", "gradle", "build.gradle.kts", "settings.gradle.kts", "gradle
 # Parts of core that only the main app draws with: the SMS app has no tab bar and none of these pages.
 # test_what_to_publish.py fails when the SMS app starts to use one of them.
 DESIGN = "core/src/main/java/store/taleemerp/core/designsystem"
-NOT_USED = {"taleem-sms": [f"{DESIGN}/{f}.kt" for f in ("Blur", "FloatingTabBar", "Pages", "Paid")]}
+NOT_USED = {"taleem-sms": [f"{DESIGN}/{f}.kt" for f in ("Blur", "FloatingTabBar", "Lamp", "Pages", "Paid")]}
 NOT_IN_THE_APP = ["src/test", "src/androidTest", "src/debug", "whats-new.txt"]
 
 # Version 1.0.281, the last one published before the .json had a "commit".

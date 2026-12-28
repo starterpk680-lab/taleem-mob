@@ -27,6 +27,7 @@ import store.taleemerp.app.look.TextSizeSheet
 import store.taleemerp.app.look.TextSizes
 import store.taleemerp.app.navigation.AppNavHost
 import store.taleemerp.app.net.NetBar
+import store.taleemerp.app.net.NetState
 import store.taleemerp.app.push.OpenRequest
 import store.taleemerp.app.ui.intro.Intro
 import store.taleemerp.app.ui.intro.movesAllowed
@@ -76,14 +77,15 @@ class MainActivity : ComponentActivity() {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     MessageHost(above = { text, capsule -> MessageWindow(text, capsule) }) {
                         var intro by remember { mutableStateOf(playsIntro) }
+                        val net by container.net.state.collectAsStateWithLifecycle()
                         PageBehindSheets {
-                            ready?.let { start ->
-                                AppNavHost(container = container, startSignedIn = start, deepLinkSlug = link, onDeepLinkHandled = { deepLinkSlug.value = null })
-                                if (!intro) AskTextSize()
+                            NetBar(if (intro) NetState.Good else net, Modifier.fillMaxSize()) {
+                                ready?.let { start ->
+                                    AppNavHost(container = container, startSignedIn = start, deepLinkSlug = link, onDeepLinkHandled = { deepLinkSlug.value = null })
+                                    if (!intro) AskTextSize()
+                                }
                             }
                         }
-                        val net by container.net.state.collectAsStateWithLifecycle()
-                        if (!intro) NetBar(net)
                         if (intro && ready != null) Intro { intro = false }
                     }
                 }
