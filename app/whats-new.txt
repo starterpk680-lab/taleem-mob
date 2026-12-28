@@ -1,5 +1,5 @@
 # What is new in TaleemERP: people read this on their phone ("Update available") and on the Download page.
 # Replace the old lines when something they can notice changes. One to three short lines, simple words.
 # Leave it alone when they will not notice anything. Lines with # are not shown.
-A student came back? Open the student and tap "Re-admit".
-New in the menu: Password requests, Parent & student logins, Question bank.
+Boxes like "Edit subject" open fully again.
+The bottom bar shows the right colours while you scroll.

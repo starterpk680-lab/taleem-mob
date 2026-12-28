@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -197,10 +198,13 @@ fun HeroPage(
     val page = MaterialTheme.colorScheme.background
     val c = LocalTaleemColors.current
     val backdrop = rememberBackdrop()
-    val covered by remember(state) {
+    // The bar gets its colour when the sheet reaches it. Before that nothing lies under it but the header
+    // itself, and a coloured bar would stand out against the rest of the header.
+    val reach = with(LocalDensity.current) { (topBarRoom() + SheetEdge).toPx() }
+    val covered by remember(state, reach) {
         derivedStateOf {
             val first = state.layoutInfo.visibleItemsInfo.firstOrNull()
-            state.firstVisibleItemIndex > 0 || (first != null && state.firstVisibleItemScrollOffset > first.size * 0.5f)
+            state.firstVisibleItemIndex > 0 || (first != null && first.size - state.firstVisibleItemScrollOffset <= reach)
         }
     }
     if (LocalUnderStatusBar.current) WhiteStatusIcons()

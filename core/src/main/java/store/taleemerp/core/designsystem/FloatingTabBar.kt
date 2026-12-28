@@ -64,6 +64,7 @@ val FloatingBarSpace = 66.dp + 12.dp
  * The tab bar as a capsule that floats over the page, 16 dp from the sides and above the phone's own
  * buttons; what is under it shows through, blurred ([backdrop], see [frosted]). The highlight slides to
  * the chosen tab. [onPlus] adds the round green + beside it, which turns into a cross while [plusOpen].
+ * [away]: 0 = in its place, 1 = gone below the edge of the screen.
  */
 @Composable
 fun FloatingTabBar(
@@ -74,26 +75,27 @@ fun FloatingTabBar(
     modifier: Modifier = Modifier,
     plusOpen: Boolean = false,
     onPlus: (() -> Unit)? = null,
+    away: () -> Float = { 0f },
 ) {
     Row(
-        modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+        modifier.graphicsLayer { translationY = away() * size.height }.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
             .padding(start = Dimens.Side, end = Dimens.Side, bottom = 12.dp).widthIn(max = 460.dp).fillMaxWidth().height(66.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Capsule(tabs, selected, onSelect, backdrop, Modifier.weight(1f))
+        Capsule(tabs, selected, onSelect, backdrop, away, Modifier.weight(1f))
         if (onPlus != null) PlusButton(plusOpen, onPlus)
     }
 }
 
 @Composable
-private fun Capsule(tabs: List<BarTab>, selected: String, onSelect: (String) -> Unit, backdrop: Backdrop, modifier: Modifier) {
+private fun Capsule(tabs: List<BarTab>, selected: String, onSelect: (String) -> Unit, backdrop: Backdrop, away: () -> Float, modifier: Modifier) {
     val c = LocalTaleemColors.current
     val shape = RoundedCornerShape(33.dp)
     val shade = if (c.dark) Color.Black else Tk.Ink.copy(alpha = 0.6f)
     BoxWithConstraints(
         modifier.fillMaxHeight()
             .shadow(14.dp, shape, clip = false, ambientColor = shade, spotColor = shade)
-            .frosted(backdrop, MaterialTheme.colorScheme.surface, shape, solidity = 0.70f)
+            .frosted(backdrop, MaterialTheme.colorScheme.surface, shape, solidity = 0.70f, moves = { away() })
             .border(0.8.dp, Color.White.copy(alpha = if (c.dark) 0.13f else 0.55f), shape)
             .clip(shape).padding(5.dp),
     ) {

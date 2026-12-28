@@ -119,7 +119,7 @@ Built once in `core/.../designsystem`, drawn in the screenshots `P01…P23` (lig
 | Choose one from a long list | `Picker` | Looks like a `TextInput`, opens a menu. |
 
 - Every page has a large title, a dark header or a `PageBar` and draws behind the phone's clock itself.
-- **Blur** (`Backdrop`, `frosted`): only the top bar and the tab bar, never in a row. Android 12L and newer with 6 GB memory or more (Android 12.0 does not renew the blur while the page scrolls, and cheaper phones scroll better without); every other phone gets the same bar at 96% solid. No library.
+- **Blur** (`Backdrop`, `frosted`): only the top bar and the tab bar, never in a row. Android 12L and newer with 6 GB memory or more (Android 12.0 does not renew the blur while the page scrolls, and cheaper phones scroll better without); every other phone gets the same bar at 96% solid. No library. A frosted bar that moves in a `graphicsLayer` passes that movement in `moves`: it is then drawn again in its new place. The bar over a dark header gets its colour only when the sheet reaches it.
 - **Vibration** (`rememberHaptics`): a light tick for selectors, tabs, toggles and attendance marks, a firmer one when a payment has arrived. The phone's own setting decides whether it is felt.
 - The pulse of the current lesson is the one movement without an end; it is gone when the lesson is not on the screen.
 

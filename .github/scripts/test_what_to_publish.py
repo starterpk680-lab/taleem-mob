@@ -1,6 +1,7 @@
 """python3 .github/scripts/test_what_to_publish.py"""
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -67,6 +68,31 @@ class WhatToPublish(unittest.TestCase):
     def test_a_part_that_both_use_updates_both(self):
         self.commit({"core/src/main/C.kt": "c2"})
         self.assertEqual({"taleemerp", "taleem-sms"}, set(self.publish()))
+
+    def test_a_part_of_core_that_only_the_main_app_draws_with(self):
+        self.commit({w.NOT_USED["taleem-sms"][0]: "x"})
+        self.assertEqual({"taleemerp"}, set(self.publish()))
+
+    def test_the_sms_app_really_does_not_use_those_parts(self):
+        root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+        unused = [os.path.normpath(os.path.join(root, f)) for f in w.NOT_USED["taleem-sms"]]
+        code = {}
+        for part in ("gateway/src/main", "core/src/main"):
+            for d, _, files in os.walk(os.path.join(root, part)):
+                for f in files:
+                    p = os.path.normpath(os.path.join(d, f))
+                    if f.endswith(".kt"):
+                        with open(p) as h:
+                            code[p] = re.sub(r"/\*.*?\*/|//[^\n]*", "", h.read(), flags=re.S)
+        names = []
+        for p in unused:
+            for receiver, name in re.findall(r"^(?:@\w+ )?(?:data class|class|fun|val|const val) (?:<[^>]*> )?(\w+\.)?(\w+)", code[p], flags=re.M):
+                names.append(rf"\.{name}\(" if receiver else rf"\b{name}\b")
+        self.assertGreater(len(names), 15)
+        for p, text in code.items():
+            if p not in unused:
+                for n in names:
+                    self.assertIsNone(re.search(n, text), f"{p} uses {n}: take that file out of NOT_USED")
 
     def test_tests_docs_and_the_build_robot_update_nothing(self):
         self.commit({"app/src/test/T.kt": "t", "gateway/src/test/T.kt": "t", "core/src/test/T.kt": "t", "app/src/debug/D.kt": "d", "docs/X.md": "x", ".github/workflows/a.yml": "y", "baselineprofile/src/main/B.kt": "b"})

@@ -18,15 +18,19 @@ import sys
 
 APPS = {"taleemerp": {"dir": "app"}, "taleem-sms": {"dir": "gateway"}}
 BOTH_USE = ["core", "gradle", "build.gradle.kts", "settings.gradle.kts", "gradle.properties"]
+# Parts of core that only the main app draws with: the SMS app has no tab bar and none of these pages.
+# test_what_to_publish.py fails when the SMS app starts to use one of them.
+DESIGN = "core/src/main/java/store/taleemerp/core/designsystem"
+NOT_USED = {"taleem-sms": [f"{DESIGN}/{f}.kt" for f in ("Blur", "FloatingTabBar", "Pages", "Paid")]}
 NOT_IN_THE_APP = ["src/test", "src/androidTest", "src/debug", "whats-new.txt"]
 
 # Version 1.0.281, the last one published before the .json had a "commit".
 LAST_WITHOUT_COMMIT = "3e141d1dbd888fceaa9a3e36f901c22dc537954e"
 
 
-def differs(repo, since, paths):
+def differs(repo, since, paths, unused=()):
     """True also when it cannot be told: an update too many is better than a missing one."""
-    skip = [f":(exclude){d}/{n}" for d in ("app", "gateway", "core") for n in NOT_IN_THE_APP]
+    skip = [f":(exclude){d}/{n}" for d in ("app", "gateway", "core") for n in NOT_IN_THE_APP] + [f":(exclude){f}" for f in unused]
     r = subprocess.run(["git", "diff", "--quiet", since, "HEAD", "--", *paths, *skip], cwd=repo, stderr=subprocess.DEVNULL)
     return r.returncode != 0
 
@@ -50,7 +54,7 @@ def choose(new, live, everything=False, repo="."):
     for app, about in APPS.items():
         now = read(os.path.join(live, app + ".json"))
         since = now.get("commit") or (LAST_WITHOUT_COMMIT if now else None)
-        if not everything and since and not differs(repo, since, [about["dir"], *BOTH_USE]):
+        if not everything and since and not differs(repo, since, [about["dir"], *BOTH_USE], NOT_USED.get(app, ())):
             for end in (".apk", ".json"):
                 os.remove(os.path.join(new, app + end))
             print(f"{app}: nothing changed since version {now.get('version_name', now.get('version_code'))}, stays as it is")
