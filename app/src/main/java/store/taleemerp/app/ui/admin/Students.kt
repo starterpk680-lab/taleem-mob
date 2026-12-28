@@ -110,7 +110,7 @@ private fun classAndRoll(className: String?, roll: Int?): String? = listOfNotNul
  * the family. Opens over the list. [onCollect] is there for people who may receive fees, [wayBack] for a student who left.
  */
 @Composable
-fun StudentScreen(res: Resource<StudentProfile>, schoolName: String?, onRefresh: () -> Unit, onCollect: (() -> Unit)? = null, wayBack: (@Composable () -> Unit)? = null) = HeroFrame(
+fun StudentScreen(res: Resource<StudentProfile>, schoolName: String?, onRefresh: () -> Unit, wayBack: (@Composable () -> Unit)? = null, onCollect: (() -> Unit)? = null) = HeroFrame(
     "Student", res, onRefresh,
     header = if (wayBack == null) null else ({ wayBack() }),
     hero = { p ->

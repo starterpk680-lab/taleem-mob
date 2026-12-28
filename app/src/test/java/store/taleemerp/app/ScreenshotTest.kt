@@ -869,7 +869,7 @@ class ScreenshotTest {
     )
 
     @Composable
-    private fun LeftPicture() = adminFrame("students") { Pushed { store.taleemerp.app.ui.admin.StudentScreen(Resource(wentAway), "Al-Noor Public School", {}, {}, wayBack = { store.taleemerp.app.ui.admin.ReadmitCard(backSoon, {}, {}) }) } }
+    private fun LeftPicture() = adminFrame("students") { Pushed { store.taleemerp.app.ui.admin.StudentScreen(Resource(wentAway), "Al-Noor Public School", {}, onCollect = {}, wayBack = { store.taleemerp.app.ui.admin.ReadmitCard(backSoon, {}, {}) }) } }
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
     fun student_who_left() = shot("89_student_left") { LeftPicture() }

@@ -68,7 +68,7 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
                 val here = back.takeIf { it.student == id }
                 val card = here?.takeIf { it.info != null || it.loadError != null }
                 OpenOver(here?.takeIf { it.open }, onBack = vm.readmit::close, Modifier.fillMaxSize(), name = "readmit", under = {
-                    StudentScreen(student, schoolName, { vm.openStudent(id) }, collect?.let { c -> { c(id) } }, wayBack = if (card == null) null else ({ ReadmitCard(card, vm.readmit::open) { vm.readmit.load(id) } }))
+                    StudentScreen(student, schoolName, { vm.openStudent(id) }, onCollect = collect?.let { c -> { c(id) } }, wayBack = if (card == null) null else ({ ReadmitCard(card, vm.readmit::open) { vm.readmit.load(id) } }))
                 }) { ReadmitForm(it, student.data?.name ?: "Student", student.data?.admissionNo, vm.readmit) }
             }
         }
