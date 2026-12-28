@@ -816,6 +816,12 @@ class ScreenshotTest {
         LoginContent(LoginState(login = "03001112233"), schools.first(), {}, {}, {}, {})
     }
 
+    /** "Forgot?": the question, without the window around it. */
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun forgot_password() = shot("77_forgot_password") {
+        store.taleemerp.core.designsystem.ConfirmContent("Ask for a new password?", "For 03001112233. If your account has an email, a link comes there. If not, your school gives you a new password.", "Ask", {}, {}, danger = false)
+    }
+
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
     fun teacher_register_dark() = shot("73_register_dark", dark = true) {
         teacherFrame("attendance") { Pushed { store.taleemerp.app.ui.teacher.RegisterScreen(Resource(roster), someMarks, "", store.taleemerp.app.ui.teacher.SaveState(), null, true, {}, {}, { _, _ -> }, {}, {}, {}) } }

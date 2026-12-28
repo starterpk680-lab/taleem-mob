@@ -79,7 +79,6 @@ import store.taleemerp.core.data.SessionRepository
 import store.taleemerp.core.data.SignInOutcome
 import store.taleemerp.core.designsystem.BarButton
 import store.taleemerp.core.designsystem.Button
-import store.taleemerp.core.designsystem.ConfirmBox
 import store.taleemerp.core.designsystem.Dimens
 import store.taleemerp.core.designsystem.ErrorNote
 import store.taleemerp.core.designsystem.LocalTaleemColors
@@ -110,6 +109,7 @@ data class LoginState(
     val school: School? = null,
     /** The login and password work in several schools: pick one. */
     val choices: List<SchoolChoice> = emptyList(),
+    val forgot: Forgot? = null,
 )
 
 /**
@@ -118,6 +118,7 @@ data class LoginState(
  */
 class LoginViewModel(private val session: SessionRepository, school: School? = null) : ViewModel() {
     val state = MutableStateFlow(LoginState(school = school))
+    val forgot = ForgotPassword(viewModelScope, state, session::forgotPassword)
 
     init {
         // A school link gives only the address: show the school's name and logo.
@@ -172,7 +173,7 @@ class LoginViewModel(private val session: SessionRepository, school: School? = n
 @Composable
 fun LoginScreen(vm: LoginViewModel, onBack: (() -> Unit)? = null, onSignedIn: (Boolean) -> Unit) {
     val s by vm.state.collectAsStateWithLifecycle()
-    LoginContent(s, s.school, vm::onLogin, vm::onPassword, { vm.submit(onSignedIn) }, vm::anySchool, onChoose = { vm.choose(it, onSignedIn) }, onDismissChoices = vm::dismissChoices, onBack = onBack)
+    LoginContent(s, s.school, vm::onLogin, vm::onPassword, { vm.submit(onSignedIn) }, vm::anySchool, onChoose = { vm.choose(it, onSignedIn) }, onDismissChoices = vm::dismissChoices, onBack = onBack, forgot = vm.forgot)
 }
 
 private val SheetOver = 28.dp
@@ -200,9 +201,9 @@ fun LoginContent(
     onChoose: (SchoolChoice) -> Unit = {},
     onDismissChoices: () -> Unit = {},
     onBack: (() -> Unit)? = null,
+    forgot: ForgotPassword? = null,
 ) {
     var show by remember { mutableStateOf(false) }
-    var forgot by remember { mutableStateOf(false) }
     var tab by rememberSaveable { mutableIntStateOf(if (s.login.isBlank() || LoginInput.kind(s.login) == LoginInput.Kind.Phone) 0 else 1) }
     val passwordFocus = remember { FocusRequester() }
     val focus = LocalFocusManager.current
@@ -252,7 +253,7 @@ fun LoginContent(
                                 "Forgot?",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = LocalTaleemColors.current.link,
-                                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { forgot = true }.padding(horizontal = 4.dp, vertical = 4.dp),
+                                modifier = Modifier.clip(RoundedCornerShape(6.dp)).clickable { focus.clearFocus(); forgot?.open() }.padding(horizontal = 4.dp, vertical = 4.dp),
                             )
                         },
                         error = s.passwordError,
@@ -297,9 +298,7 @@ fun LoginContent(
         }
     }
     ChooseSchoolSheet(s.choices.takeIf { it.isNotEmpty() }, onChoose, onDismissChoices)
-    if (forgot) {
-        ConfirmBox("Forgot your password?", "Ask your school office to reset it. They can set a new password for you from the TaleemERP website in a minute.", "OK", onConfirm = { forgot = false }, onDismiss = { forgot = false }, danger = false, cancel = null)
-    }
+    s.forgot?.let { ForgotBox(it, forgot) }
 }
 
 /** The dark header goes up behind the clock; the sheet with the fields lies over its end. */

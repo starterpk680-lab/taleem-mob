@@ -22,6 +22,9 @@ data class DataList<T>(val data: List<T>)
 data class DataItem<T>(val data: T)
 
 @Serializable
+data class ForgotRequest(val login: String, val school: String?)
+
+@Serializable
 data class LoginRequest(
     /** Null: the server finds the school from the login (asks to choose if there are several). */
     val school: String?,

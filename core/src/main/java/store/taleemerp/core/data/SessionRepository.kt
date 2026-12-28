@@ -9,6 +9,7 @@ import store.taleemerp.core.network.WebLinkRequest
 import store.taleemerp.core.network.ApiClient
 import store.taleemerp.core.network.ApiError
 import store.taleemerp.core.network.Device
+import store.taleemerp.core.network.ForgotRequest
 import store.taleemerp.core.network.LoginRequest
 import store.taleemerp.core.network.Me
 import store.taleemerp.core.network.PasswordRequest
@@ -62,6 +63,9 @@ class SessionRepository(
     suspend fun searchSchools(q: String): Result<List<School>> = apiCall { api.searchSchools(q).data }
 
     suspend fun school(slug: String): Result<School> = apiCall { api.school(slug).data }
+
+    /** "Forgot?": a link by email, or the school is told. Gives the server's words, the same for every login. */
+    suspend fun forgotPassword(school: School?, login: String): Result<String?> = apiCall { api.forgotPassword(ForgotRequest(login.trim(), school?.slug)).message }
 
     /**
      * Signs in. With [school] null the server finds the school from the login; when the
