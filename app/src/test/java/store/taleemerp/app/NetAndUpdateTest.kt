@@ -25,7 +25,6 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.SocketPolicy
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -47,9 +46,10 @@ class NetHealthTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     @Volatile private var internet = true
     @Volatile private var asked = 0
+    @Volatile private var broken = false
     private val net = NetHealth(scope, NetHealth.Times(settle = 60, soon = 60, again = 60, slow = 150, quick = 100, calm = 300, back = 200)) { asked++; internet }
     private val server = MockWebServer()
-    private val http = OkHttpClient.Builder().addInterceptor(net.interceptor()).retryOnConnectionFailure(false).readTimeout(3, TimeUnit.SECONDS).build()
+    private val http = OkHttpClient.Builder().addInterceptor(net.interceptor()).addInterceptor { if (broken) throw IOException("gone"); it.proceed(it.request()) }.retryOnConnectionFailure(false).readTimeout(3, TimeUnit.SECONDS).build()
 
     @After fun close() { scope.cancel(); runCatching { server.shutdown() } }
 
@@ -90,15 +90,15 @@ class NetHealthTest {
     @Test
     fun a_wifi_without_internet_is_noticed_and_one_broken_request_is_not_enough() {
         net.watch(true)
-        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
+        broken = true
         assertTrue(ask().exceptionOrNull() is IOException)
         Thread.sleep(100)
         assertEquals("the website answered", NetState.Good, net.state.value)
         internet = false
-        server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.DISCONNECT_AT_START))
         ask()
         until(NetState.Offline)
         // The next page that comes through says it as well.
+        broken = false
         server.enqueue(MockResponse().setBody("{}"))
         ask()
         until(NetState.Back)

@@ -78,8 +78,8 @@ class NetHealth(private val scope: CoroutineScope, private val times: Times = Ti
             var tries = 0
             while (isActive) {
                 if (hasNetwork() && probe()) { good(); return@launch }
+                lost(coroutineContext[Job])
                 if (!isActive) return@launch
-                lost()
                 // Without a network there is nothing to ask: phone() starts this again.
                 if (!hasNetwork()) return@launch
                 delay(if (++tries <= 3) times.soon else times.again)
@@ -89,7 +89,8 @@ class NetHealth(private val scope: CoroutineScope, private val times: Times = Ti
 
     @Synchronized private fun hasNetwork() = connected
 
-    @Synchronized private fun lost() { calming?.cancel(); _state.value = NetState.Offline }
+    /** Not when a page came through while [by] was still asking: that is newer. */
+    @Synchronized private fun lost(by: Job?) { if (by?.isActive == false) return; calming?.cancel(); _state.value = NetState.Offline }
 
     @Synchronized
     private fun good() {
