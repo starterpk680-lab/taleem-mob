@@ -89,7 +89,13 @@ class BarAndWebPageTest {
         selected = "collect"
         val away = picture("P24b_bar_away")
         assertTrue("the bar has gone", different(first, away) > 5_000)
+        // A phone draws the bar on its way too; a test only does when it is stopped there.
+        compose.mainClock.autoAdvance = false
         selected = "home"
+        repeat(6) { compose.mainClock.advanceTimeByFrame(); compose.waitForIdle() }
+        val coming = picture("P24d_bar_coming")
+        assertTrue("the bar is on its way", different(first, coming) > 1_000 && different(away, coming) > 1_000)
+        compose.mainClock.autoAdvance = true
         assertEquals("pixels that differ", 0, different(first, picture("P24c_bar_back")))
     }
 
