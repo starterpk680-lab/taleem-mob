@@ -36,7 +36,7 @@ import store.taleemerp.core.network.School
 /** "Forgot?" on the sign-in screen sends a request instead of only saying "ask your school". */
 @RunWith(AndroidJUnit4::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w360dp-h740dp-xhdpi")
+@Config(sdk = [34], qualifiers = "w360dp-h740dp-xhdpi")
 class ForgotPasswordTest {
     @get:Rule
     val compose = createComposeRule()
