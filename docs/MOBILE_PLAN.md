@@ -63,7 +63,15 @@ A professional app that looks like the website (navy sidebar, TaleemERP green, s
 - The web view fills its place (`MATCH_PARENT`). With "wrap content" Android tells the page that the screen is 0 high, and its boxes open as a thin strip.
 - Downloads (receipts, exports) are saved to the phone's Downloads folder.
 
-- **A notification about a website page opens that page** ("needs a new password" → Password requests). Only a page in the person's own menu can open (`RoleNav.webItemFor`); any other address is ignored and the notifications list is shown.
+- **A notification about a website page opens that page** ("needs a new password" → Password requests). Only a page in the person's own menu can open (`RoleNav.itemFor`); any other address is ignored and the notifications list is shown.
+
+## Office pages in the app (Dec 2026)
+
+- These opened on the website before and are app screens now (`ui/office`): subjects, timetable (class or teacher, to look at), invoices, generate monthly fees, SMS to many, password requests. The owner's homework and diary use the teachers' screens.
+- The website's own controllers answer (`/api/v1/admin/…`), so rules, checks and messages are the same. What a screen leaves out is one button away on the website: changing the timetable, one-time fees, WhatsApp.
+- **Money and SMS are asked twice:** a question with the numbers first, then it is done. The same `Idempotency-Key` goes with a second try, so nothing happens twice.
+- **A new password** is in memory until its box is closed: not in the saved copies, not in a log, and without an `Idempotency-Key`, because the school would have to keep the answer.
+- A notification opens the menu item it is about, app screen or website page (`RoleNav.itemFor`).
 
 ## A student comes back (Re-admit)
 
