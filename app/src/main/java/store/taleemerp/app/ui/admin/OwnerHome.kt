@@ -110,7 +110,10 @@ private fun LampCard(a: AttendanceToday?, canTake: Boolean, onTake: () -> Unit) 
             verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
         ) {
             // The headline of the design, one size smaller.
-            CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * 0.84f)) { HeroHeadline("Light a lamp of learning, ", "it lights others", ".") }
+            CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * 0.84f)) {
+                // The golden words stay together on a line, unless large letters leave no room for that.
+                HeroHeadline("Light a lamp of learning, ", if (large) "it lights others" else "it\u00A0lights\u00A0others", ".")
+            }
             if (a != null && a.sections > 0) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(if (a.taken >= a.sections) "All ${a.sections} registers are taken" else "${a.taken} of ${a.sections} registers taken", style = MaterialTheme.typography.bodySmall, color = Tk.HeroMuted)
