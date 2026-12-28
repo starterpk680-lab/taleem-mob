@@ -1,6 +1,7 @@
 package store.taleemerp.app
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
@@ -15,12 +16,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
 import kotlin.math.abs
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -53,7 +53,12 @@ class BarAndWebPageTest {
     @Before fun hardware() { before = System.getProperty(mode); System.setProperty(mode, "hardware") }
     @After fun back() { if (before == null) System.clearProperty(mode) else System.setProperty(mode, before!!) }
 
-    private fun picture(): Bitmap { compose.waitForIdle(); return compose.onRoot().captureToImage().asAndroidBitmap().copy(Bitmap.Config.ARGB_8888, false) }
+    private fun picture(name: String): Bitmap {
+        compose.waitForIdle()
+        val file = "screenshots/$name.png"
+        compose.onRoot().captureRoboImage(file)
+        return BitmapFactory.decodeFile(file)
+    }
 
     private fun different(a: Bitmap, b: Bitmap): Int {
         var n = 0
@@ -80,12 +85,12 @@ class BarAndWebPageTest {
                 }
             }
         }
-        val first = picture()
+        val first = picture("P24_bar_first")
         selected = "collect"
-        val away = picture()
+        val away = picture("P24b_bar_away")
         assertTrue("the bar has gone", different(first, away) > 5_000)
         selected = "home"
-        assertEquals("pixels that differ", 0, different(first, picture()))
+        assertEquals("pixels that differ", 0, different(first, picture("P24c_bar_back")))
     }
 
     /**
