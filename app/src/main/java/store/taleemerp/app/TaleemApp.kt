@@ -38,6 +38,8 @@ class TaleemApp : Application(), ImageLoaderFactory {
         container = AppContainer(this)
         container.push.start()
         container.startOutbox()
+        container.startNet()
+        if (container.updater != null) container.scope.launch { store.taleemerp.app.update.UpdateWorker.schedule(this@TaleemApp) }
     }
 
     /** Images (school logos, student photos) share the API client, so the sign-in token is sent and the cache is reused. */
@@ -50,6 +52,7 @@ class TaleemApp : Application(), ImageLoaderFactory {
 }
 
 class AppContainer(app: Application) {
+    private val context: android.content.Context = app
     val scope = CoroutineScope(SupervisorJob())
 
     /** The opening picture was there already since the app was started. */
@@ -74,13 +77,19 @@ class AppContainer(app: Application) {
     /** The website's address; follows the site if it moves to a new domain (see ServerAddress). */
     val server = store.taleemerp.core.network.ServerAddress.get(app, BuildConfig.API_BASE_URL).also { Site.address = it }
 
+    /** Can the internet really be reached? For the bar at the top. */
+    val net = store.taleemerp.app.net.NetHealth(scope, probe = store.taleemerp.app.net.NetHealth.asks { server.current })
+
+    /** The app is on the screen: what is new is said there, not as a notification. */
+    @Volatile var onScreen = false
+
     val http: OkHttpClient = ApiClient.okHttp(
         cacheDir = app.cacheDir,
         userAgent = "TaleemERP-Android/${BuildConfig.VERSION_NAME} (${device.model}; ${device.osVersion})",
         token = { if (::sessionRef.isInitialized) sessionRef.currentToken else null },
         branchId = { if (::sessionRef.isInitialized) sessionRef.currentBranch else null },
         onUnauthorized = { _signedOut.tryEmit(Unit) },
-        extra = listOf(server.interceptor()),
+        extra = listOf(server.interceptor(), net.interceptor()),
     )
 
     val api = ApiClient.api(BuildConfig.API_BASE_URL, http)
@@ -153,6 +162,17 @@ class AppContainer(app: Application) {
         BuildConfig.API_BASE_URL,
         tokenFor = { key -> accounts.all().firstOrNull { it.key == key }?.let { accounts.tokenOf(it) } },
     )
+
+    fun startNet() { scope.launch { network.online.collect { net.phone(it) } } }
+
+    /** Goes on when the screen that asked for it is gone; ready while the app is in the background: a notification. */
+    fun downloadUpdate(r: store.taleemerp.core.update.Release) {
+        val u = updater ?: return
+        scope.launch {
+            u.download(r)
+            if (!onScreen && u.state.value is store.taleemerp.core.update.UpdateState.Ready) store.taleemerp.app.push.Notifier.update(context, "The update is ready", "Tap to install it.")
+        }
+    }
 
     /** Loads what is waiting and, if anything is, asks Android to send it when there is a connection. */
     fun startOutbox() {

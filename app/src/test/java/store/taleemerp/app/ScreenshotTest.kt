@@ -173,7 +173,7 @@ class ScreenshotTest {
     @Composable
     private fun parentFrame(selected: String, body: @Composable () -> Unit) {
         val items = RoleNav.items("parent", false, parent.permissions, parent.school.modules)
-        ShellFrame(items, selected, {}, online = true, schoolName = parent.school.name, schoolLogo = null, badges = mapOf("notifications" to 2), userName = "Raza Ahmed", userRole = "Parent") { _, _ -> signedIn("Parent", "Raza Ahmed", body) }
+        ShellFrame(items, selected, {}, schoolName = parent.school.name, schoolLogo = null, badges = mapOf("notifications" to 2), userName = "Raza Ahmed", userRole = "Parent") { _, _ -> signedIn("Parent", "Raza Ahmed", body) }
     }
 
     @Test @Config(qualifiers = "w411dp-h891dp-xxhdpi")
@@ -314,7 +314,7 @@ class ScreenshotTest {
 
     @Composable
     private fun teacherFrame(selected: String, body: @Composable () -> Unit) =
-        ShellFrame(teacherItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Sana Malik", userRole = "Teacher", actions = RoleNav.quickActions("staff", false, teacherPermissions, teacherItems)) { _, _ -> signedIn("Teacher", "Sana Malik", body) }
+        ShellFrame(teacherItems, selected, {}, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Sana Malik", userRole = "Teacher", actions = RoleNav.quickActions("staff", false, teacherPermissions, teacherItems)) { _, _ -> signedIn("Teacher", "Sana Malik", body) }
 
     /** A screen over the tabs. */
     @Composable
@@ -554,7 +554,7 @@ class ScreenshotTest {
 
     @Composable
     private fun adminFrame(selected: String, body: @Composable () -> Unit) =
-        ShellFrame(adminItems, selected, {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", userRole = "Owner", actions = RoleNav.quickActions("staff", true, emptyList(), adminItems)) { _, _ -> signedIn("Owner", "Ayesha Khan", body) }
+        ShellFrame(adminItems, selected, {}, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", userRole = "Owner", actions = RoleNav.quickActions("staff", true, emptyList(), adminItems)) { _, _ -> signedIn("Owner", "Ayesha Khan", body) }
 
     private val dash = store.taleemerp.core.network.AdminDashboard(
         date = today, session = store.taleemerp.core.network.IdName(1, "2026-27"),
@@ -666,7 +666,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
     fun student_home() = shot("36_student_home") {
         val items = RoleNav.items("student", false, listOf("portal.access"), listOf("homework", "exams", "communication"))
-        ShellFrame(items, "home", {}, online = true, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> signedIn("Student", "Ahmed Raza") { ParentHome(Resource(summary), {}, {}, {}, {}) } }
+        ShellFrame(items, "home", {}, schoolName = "Al-Noor Public School", schoolLogo = null) { _, _ -> signedIn("Student", "Ahmed Raza") { ParentHome(Resource(summary), {}, {}, {}, {}) } }
     }
 
     private val waitingItems = listOf(
@@ -679,7 +679,7 @@ class ScreenshotTest {
     @Test @Config(qualifiers = "w320dp-h640dp-mdpi")
     fun outbox_strip() = shot("40_outbox_strip", fontScale = 1.3f) {
         val items = RoleNav.items("teacher", false, listOf("attendance.mark", "diary.view", "homework.view"), listOf("attendance", "homework"))
-        ShellFrame(items, "home", {}, online = false, schoolName = "Al-Noor Public School", schoolLogo = null, top = { store.taleemerp.app.outbox.OutboxStrip(waitingItems, false) {} }) { _, _ -> androidx.compose.material3.Text("Teacher home") }
+        ShellFrame(items, "home", {}, schoolName = "Al-Noor Public School", schoolLogo = null, top = { store.taleemerp.app.outbox.OutboxStrip(waitingItems, false) {} }) { _, _ -> androidx.compose.material3.Text("Teacher home") }
     }
 
     @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
@@ -898,6 +898,119 @@ class ScreenshotTest {
             ) { store.taleemerp.core.designsystem.SoftButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { androidx.compose.material3.Text("Another child: admit as new") } }
         }
     }
+
+    /* ------------------------------------------------------------ Office pages */
+
+    private val classes3 = listOf(store.taleemerp.core.network.ClassOption(1, "Class 1"), store.taleemerp.core.network.ClassOption(2, "Class 2"), store.taleemerp.core.network.ClassOption(3, "Class 3"))
+    private val subjectsPage = store.taleemerp.app.ui.office.SubjectsPage(
+        listOf(store.taleemerp.app.ui.office.Subject(1, "Biology", "BIO", classes = 1), store.taleemerp.app.ui.office.Subject(2, "English", "ENG", classes = 5), store.taleemerp.app.ui.office.Subject(3, "Islamiyat", "ISL", classes = 2), store.taleemerp.app.ui.office.Subject(4, "Computer Science", "CS", "both", true)),
+        mapOf("theory" to "Theory", "practical" to "Practical", "both" to "Theory & practical"), store.taleemerp.app.ui.office.MayEdit(true, true, true),
+    )
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun office_subjects() = shot("98_subjects") { Pushed { store.taleemerp.app.ui.office.SubjectsScreen(Resource(subjectsPage), {}, {}, {}) } }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun office_subject_form() = shot("98b_subject_form") { Pushed { store.taleemerp.app.ui.office.SubjectFormPage(store.taleemerp.app.ui.office.SubjectForm(2, "English", "ENG", errors = mapOf("code" to "The code has already been taken.")), subjectsPage, {}, {}, {}) } }
+
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi")
+    fun office_timetable() = shot("99_office_timetable") {
+        val bell = listOf("08:00" to "08:40", "08:40" to "09:20", "09:20" to "09:40", "09:40" to "10:20").mapIndexed { i, (a, b) -> store.taleemerp.app.ui.office.BellPeriod(i + 1L, "${i + 1}", a, b, i == 2) }
+        val cells = listOf(store.taleemerp.app.ui.office.TimetableCell(1, 2, 1, "English", "Sana Malik", "4", "Class 1 A"), store.taleemerp.app.ui.office.TimetableCell(2, 2, 2, "Mathematics", "Imran Qureshi", null, "Class 1 A"), store.taleemerp.app.ui.office.TimetableCell(3, 2, 4, "Urdu", "Hina Shah", null, "Class 1 A"))
+        val days = kotlinx.serialization.json.buildJsonObject { (1..6).forEach { put("$it", kotlinx.serialization.json.JsonPrimitive("d")) } }
+        Pushed { store.taleemerp.app.ui.office.OfficeTimetableScreen(Resource(store.taleemerp.app.ui.office.TimetablePage(listOf(store.taleemerp.core.network.IdLabel(1, "Class 1 – A")), emptyList(), store.taleemerp.app.ui.office.TimetableFilters(1), bell, days, cells)), {}, {}, {}, {}, today = 2, now = 530) }
+    }
+
+    private val owed = store.taleemerp.app.ui.office.InvoiceRow(1, "INV-000231", "Monthly fee · December 2026", "2026-12-10", 3500.0, 500.0, 3000.0, "partial", true, store.taleemerp.app.ui.office.InvoiceStudent(1, "Ahmed Raza", "ANS-00012"), "Class 3 A")
+    private val invoicesPage = store.taleemerp.app.ui.office.InvoicesPage(store.taleemerp.core.network.WebPage(total = 3), store.taleemerp.app.ui.office.InvoiceSums(37, 402000.0, 15250.0, 386750.0), classes3)
+    private val invoiceRows = listOf(owed, store.taleemerp.app.ui.office.InvoiceRow(2, "INV-000232", "Monthly fee · December 2026", "2026-12-28", 5000.0, 0.0, 5000.0, student = store.taleemerp.app.ui.office.InvoiceStudent(2, "Sara Ali"), className = "Class 1 B"), store.taleemerp.app.ui.office.InvoiceRow(3, "INV-000190", "Exam fee", "2026-11-10", 800.0, 0.0, 800.0, overdue = true, student = store.taleemerp.app.ui.office.InvoiceStudent(3, "Bilal Hussain"), className = "Class 5 A"))
+
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi")
+    fun office_invoices() = shot("100_invoices") { Pushed { store.taleemerp.app.ui.office.InvoicesScreen(store.taleemerp.app.ui.office.InvoicesState(page = invoicesPage, rows = invoiceRows), {}, {}, {}, {}, {}) } }
+
+    @Test @Config(qualifiers = "w360dp-h900dp-xhdpi")
+    fun office_invoice_dark() = shot("100b_invoice_dark", dark = true) {
+        Pushed { store.taleemerp.app.ui.office.InvoiceScreen(owed, Resource(store.taleemerp.app.ui.office.InvoicePage(store.taleemerp.app.ui.office.InvoiceFacts(1, items = listOf(store.taleemerp.app.ui.office.InvoiceItem("Tuition fee", 3000.0), store.taleemerp.app.ui.office.InvoiceItem("Transport", 500.0))), listOf(store.taleemerp.app.ui.office.InvoicePayment("RCP-002201", "2026-12-12", 500.0)))), {}, {}) }
+    }
+
+    private val feesPage = store.taleemerp.app.ui.office.GeneratePage(store.taleemerp.core.network.IdName(1, "2026-27"), classes3, periodsDone = kotlinx.serialization.json.buildJsonObject { put("2026-12", kotlinx.serialization.json.JsonPrimitive(120)) })
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun office_generate() = shot("101_generate_fees") { Pushed { store.taleemerp.app.ui.office.GenerateFeesScreen(store.taleemerp.app.ui.office.GenerateState(feesPage, period = "2027-01", dueDate = "2027-01-10"), {}, {}, {}, {}, {}) } }
+
+    @Test @Config(qualifiers = "w360dp-h840dp-xhdpi")
+    fun office_generate_done() = shot("101b_generate_fees_done") { Pushed { store.taleemerp.app.ui.office.GenerateFeesScreen(store.taleemerp.app.ui.office.GenerateState(feesPage, period = "2026-12", dueDate = "2026-12-31", run = store.taleemerp.app.ui.office.FeeRun(1, status = "done", total = 124, processed = 124, created = 4, skipped = 120)), {}, {}, {}, {}, {}) } }
+
+    private val smsPage = store.taleemerp.app.ui.office.ComposePage(classes3, listOf(store.taleemerp.app.ui.office.SmsTemplate(1, "School closed", "School is closed tomorrow.")), store.taleemerp.app.ui.office.SmsGateway("School phone"), true)
+
+    @Test @Config(qualifiers = "w360dp-h840dp-xhdpi")
+    fun office_sms() = shot("102_send_sms") { Pushed { store.taleemerp.app.ui.office.SendSmsScreen(store.taleemerp.app.ui.office.SmsState(smsPage, classes = setOf(2L), body = "School is closed tomorrow. {school_name}"), {}, {}, {}, {}, {}, {}, {}) } }
+
+    @Test @Config(qualifiers = "w360dp-h740dp-xhdpi")
+    fun office_sms_not_set_up() = shot("102b_send_sms_not_set_up") { Pushed { store.taleemerp.app.ui.office.SendSmsScreen(store.taleemerp.app.ui.office.SmsState(store.taleemerp.app.ui.office.ComposePage(classes3)), {}, {}, {}, {}, {}, {}, {}) } }
+
+    @Test @Config(qualifiers = "w360dp-h840dp-xhdpi")
+    fun office_passwords() = shot("103_password_requests") {
+        Pushed { store.taleemerp.app.ui.office.PasswordRequestsScreen(store.taleemerp.app.ui.office.PasswordsState(listOf(store.taleemerp.app.ui.office.PasswordRequest(1, "Sana Malik", "Teacher", phone = "0301-2223334"), store.taleemerp.app.ui.office.PasswordRequest(2, "Tariq Mehmood", "Parent", "Hamza Tariq (Class 1 B)", phone = "0300-1112201", locked = true))), {}, {}, {}, {}) }
+    }
+
+    private val fresh = store.taleemerp.core.update.Release(400, "1.0.400", "https://example.com/a.apk", size = 5_600_000, notes = "Boxes like \"Edit subject\" open fully again.\nThe bottom bar shows the right colours while you scroll.")
+
+    /** The floating card: the page under it stays where it is. */
+    private fun update(name: String, state: store.taleemerp.core.update.UpdateState, dark: Boolean = false, fontScale: Float = 1f) = later(name, dark, 2_500, fontScale) { store.taleemerp.app.update.UpdatePopup(state, {}, {}, {}) }
+
+    /** Home with something [over] it, as it is [after] so many milliseconds. */
+    private fun later(name: String, dark: Boolean, after: Long, fontScale: Float = 1f, over: @Composable () -> Unit) {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, fontScale)) {
+                TaleemTheme(if (dark) ThemeMode.Dark else ThemeMode.Light) {
+                    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+                            adminFrame("home") { store.taleemerp.app.ui.admin.AdminHomeScreen(Resource(dash), "Ayesha Khan", null, {}, {}, schoolName = "Al-Noor Public School") }
+                            over()
+                        }
+                    }
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(after)
+        compose.onRoot().captureRoboImage("screenshots/$name.png")
+    }
+
+    @Test @Config(qualifiers = "w392dp-h860dp-xhdpi")
+    fun update_new() = update("92_update_new", store.taleemerp.core.update.UpdateState.Available(fresh))
+
+    @Test @Config(qualifiers = "w392dp-h860dp-xhdpi")
+    fun update_new_dark() = update("92b_update_new_dark", store.taleemerp.core.update.UpdateState.Available(fresh), dark = true)
+
+    @Test @Config(qualifiers = "w320dp-h800dp-xhdpi")
+    fun update_new_large_text() = update("92c_update_new_text_200", store.taleemerp.core.update.UpdateState.Available(fresh), fontScale = 2f)
+
+    @Test @Config(qualifiers = "w392dp-h860dp-xhdpi")
+    fun update_downloading() = update("93_update_downloading", store.taleemerp.core.update.UpdateState.Downloading(fresh, 0.45f))
+
+    @Test @Config(qualifiers = "w392dp-h860dp-xhdpi")
+    fun update_ready() = update("94_update_ready", store.taleemerp.core.update.UpdateState.Ready(fresh, java.io.File("a.apk")))
+
+    /** Stopped while the capsule is there; later only the line stays. */
+    private fun net(name: String, state: store.taleemerp.app.net.NetState, dark: Boolean = false, after: Long = 1_200) = later(name, dark, after) { store.taleemerp.app.net.NetBar(state) }
+
+    @Test @Config(qualifiers = "w392dp-h500dp-xhdpi")
+    fun net_offline() = net("95_net_offline", store.taleemerp.app.net.NetState.Offline)
+
+    @Test @Config(qualifiers = "w392dp-h500dp-xhdpi")
+    fun net_offline_later() = net("95b_net_offline_later", store.taleemerp.app.net.NetState.Offline, after = 7_000)
+
+    @Test @Config(qualifiers = "w392dp-h500dp-xhdpi")
+    fun net_slow() = net("96_net_slow", store.taleemerp.app.net.NetState.Slow)
+
+    @Test @Config(qualifiers = "w392dp-h500dp-xhdpi")
+    fun net_back() = net("97_net_back", store.taleemerp.app.net.NetState.Back)
+
+    @Test @Config(qualifiers = "w392dp-h500dp-xhdpi")
+    fun net_back_dark() = net("97b_net_back_dark", store.taleemerp.app.net.NetState.Back, dark = true)
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
     fun admission_done() = shot("76_admission_done") {

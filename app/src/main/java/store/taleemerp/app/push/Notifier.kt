@@ -60,15 +60,25 @@ object Notifier {
         Channel("fees", "Fees", "Fee vouchers and payments", NotificationManager.IMPORTANCE_HIGH),
         Channel("attendance", "Attendance", "Absent or late marks", NotificationManager.IMPORTANCE_HIGH),
         Channel("chat", "Messages", "Messages from teachers or parents", NotificationManager.IMPORTANCE_HIGH),
-        Channel("reminders", "Reminders", "Evening and morning homework reminders", NotificationManager.IMPORTANCE_DEFAULT),
+        Channel("reminder_alerts", "Reminders", "Evening and morning homework reminders", NotificationManager.IMPORTANCE_HIGH),
         Channel("outbox", "Sent when back online", "Saves made without internet that were sent later", NotificationManager.IMPORTANCE_LOW),
-        Channel("general", "Other", "Everything else from the school", NotificationManager.IMPORTANCE_DEFAULT),
+        Channel("school_alerts", "Other", "Everything else from the school", NotificationManager.IMPORTANCE_HIGH),
+        Channel("app_update", "App updates", "A new version of TaleemERP", NotificationManager.IMPORTANCE_HIGH),
     )
+
+    /**
+     * These two made no banner over other apps, and an app cannot raise a channel later. So they were
+     * replaced; what the server still sends to them arrives in "school_alerts" (the default in the manifest).
+     */
+    internal val OLD = listOf("general", "reminders")
+
+    internal fun bannerChannels() = channels.filter { it.importance == NotificationManager.IMPORTANCE_HIGH }.map { it.id }
 
     fun createChannels(context: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = context.getSystemService(NotificationManager::class.java) ?: return
-        nm.createNotificationChannels(channels.map { c -> NotificationChannel(c.id, c.name, c.importance).apply { description = c.about } })
+        nm.createNotificationChannels(channels.map { c -> NotificationChannel(c.id, c.name, c.importance).apply { description = c.about; lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE } })
+        OLD.forEach { nm.deleteNotificationChannel(it) }
     }
 
     fun channelFor(type: String?): String = when (type) {
@@ -78,9 +88,9 @@ object Notifier {
         "result" -> "results"
         "fees" -> "fees"
         "attendance" -> "attendance"
-        "reminder" -> "reminders"
+        "reminder" -> "reminder_alerts"
         "chat" -> "chat"
-        else -> "general"
+        else -> "school_alerts"
     }
 
     /** Quiet note that work saved offline has now been sent (or could not be). */
@@ -103,6 +113,34 @@ object Notifier {
         }
     }
 
+    /** A new version, or one that is ready to install. The app is opened; its floating card does the rest. */
+    fun update(context: Context, title: String, body: String) {
+        if (!allowed(context)) return
+        val intent = Intent(context, MainActivity::class.java).apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP; putExtra("type", "update") }
+        val tap = PendingIntent.getActivity(context, 7301, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val n = NotificationCompat.Builder(context, "app_update")
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(ContextCompat.getColor(context, R.color.brand_primary))
+            .setContentTitle(title)
+            .setContentText(body.lineSequence().first())
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setAutoCancel(true)
+            .setContentIntent(tap)
+            .build()
+        try {
+            NotificationManagerCompat.from(context).notify("update", 1, n)
+        } catch (_: SecurityException) {
+        }
+    }
+
+    /**
+     * Phones of these makers keep banners over other apps switched off until the person switches them on;
+     * an app can neither do that nor see it. So the profile says where.
+     */
+    fun hidesBanners(maker: String): Boolean = maker.lowercase() in setOf("vivo", "iqoo", "oppo", "realme", "oneplus", "xiaomi", "redmi", "poco", "huawei", "honor", "infinix", "tecno", "itel")
+
     fun allowed(context: Context): Boolean = NotificationManagerCompat.from(context).areNotificationsEnabled() &&
         (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
 
@@ -122,6 +160,8 @@ object Notifier {
             .setAutoCancel(true)
             .setContentIntent(tap)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL) // before Android 8 only a notification with sound makes a banner
+            .setCategory(if (data["type"] == "chat") NotificationCompat.CATEGORY_MESSAGE else NotificationCompat.CATEGORY_STATUS)
             .setGroup(data["school"] ?: "taleem")
             .build()
         try {

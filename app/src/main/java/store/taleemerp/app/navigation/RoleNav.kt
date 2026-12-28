@@ -59,10 +59,10 @@ object RoleNav {
 
         Def("Academics", "Sessions", "academics/sessions", listOf("sessions.view")),
         Def("Academics", "Classes & sections", "academics/classes", listOf("classes.view"), app = "academics"),
-        Def("Academics", "Subjects", "academics/subjects", listOf("subjects.view")),
+        Def("Academics", "Subjects", "academics/subjects", listOf("subjects.view"), app = "subjects"),
         Def("Academics", "Class subjects", "academics/class-subjects", listOf("subjects.view")),
         Def("Academics", "Periods", "academics/periods", listOf("timetable.view")),
-        Def("Academics", "Timetable", "academics/timetable", listOf("timetable.view"), app = null, teacherApp = "classes", teacherLabel = "My classes"),
+        Def("Academics", "Timetable", "academics/timetable", listOf("timetable.view"), app = "timetable", teacherApp = "classes", teacherLabel = "My classes"),
 
         Def("Students", "Students", "students", listOf("students.view"), app = "students"),
         Def("Students", "New admission", "students/create", listOf("students.create"), app = "admit", teacherApp = null),
@@ -72,8 +72,8 @@ object RoleNav {
 
         Def("Fees & accounts", "Fees", "fees/collect", listOf("fees.view", "fees.collect", "fees.reports"), "fees", app = "fees", teacherApp = null),
         Def("Fees & accounts", "Collect fee", "fees/collect", listOf("fees.collect"), "fees", app = "collect", teacherApp = null),
-        Def("Fees & accounts", "Invoices", "fees/invoices", listOf("fees.view"), "fees"),
-        Def("Fees & accounts", "Generate fees", "fees/generate", listOf("fees.generate"), "fees"),
+        Def("Fees & accounts", "Invoices", "fees/invoices", listOf("fees.view"), "fees", app = "invoices"),
+        Def("Fees & accounts", "Generate fees", "fees/generate", listOf("fees.generate"), "fees", app = "generate-fees"),
         Def("Fees & accounts", "Receipts", "fees/payments", listOf("fees.view", "fees.collect"), "fees", app = "receipts", teacherApp = null),
         Def("Fees & accounts", "Fee structure", "fees/structure", listOf("fees.view", "fees.structure.edit"), "fees"),
         Def("Fees & accounts", "Expenses", "accounts/expenses", listOf("expenses.view"), "fees", app = "expenses", teacherApp = null),
@@ -92,13 +92,13 @@ object RoleNav {
 
         Def("Communication", "Parent chat", "chat", listOf("chat.use", "chat.monitor"), app = "messages", chat = true),
         Def("Communication", "Notices", "notices", listOf("notices.view", "notices.create", "notices.edit"), "communication", app = "notices"),
-        Def("Communication", "Send messages", "communication/compose", listOf("messages.bulk"), "communication"),
+        Def("Communication", "Send SMS", "communication/compose", listOf("messages.bulk"), "communication", app = "send-sms"),
         Def("Communication", "Outbox", "communication/outbox", listOf("messages.send", "messages.bulk"), "communication"),
         Def("Communication", "Message templates", "communication/templates", listOf("templates.edit"), "communication"),
         Def("Communication", "SMS settings", "communication/sms-settings", listOf("providers.edit"), "communication"),
 
-        Def("School life", "Diary", "diary", listOf("diary.view", "diary.create"), app = null, teacherApp = "diary"),
-        Def("School life", "Homework", "homework", listOf("homework.view", "homework.create"), "homework", app = null, teacherApp = "homework"),
+        Def("School life", "Diary", "diary", listOf("diary.view", "diary.create"), app = "diary"),
+        Def("School life", "Homework", "homework", listOf("homework.view", "homework.create"), "homework", app = "homework"),
         Def("School life", "Calendar", "calendar", listOf("events.view", "events.create"), "events", app = "calendar"),
         Def("School life", "Library", "library", listOf("library.view", "library.issue"), "library", app = "library"),
         Def("School life", "Certificates", "certificates", listOf("certificates.view", "certificates.create"), "certificates", app = "certificates"),
@@ -111,7 +111,7 @@ object RoleNav {
 
         Def("People", "Staff", "staff", listOf("employees.view"), app = "staff", teacherApp = null),
         Def("People", "User accounts", "users", listOf("users.view")),
-        Def("People", "Password requests", "users/password-requests", listOf("users.reset_password", "users.edit")),
+        Def("People", "Password requests", "users/password-requests", listOf("users.reset_password", "users.edit"), app = "password-requests"),
         Def("People", "Roles", "roles", listOf("roles.view")),
 
         Def("Institution", "Settings", "settings", listOf("settings.view", "settings.edit")),
@@ -210,12 +210,12 @@ object RoleNav {
     }
 
     /**
-     * The website page a notification is about ("/app/al-noor/users/password-requests"), if it is one of this
-     * person's menu items. Only the menu decides what opens: any other address is ignored.
+     * What a notification is about ("/app/al-noor/users/password-requests"), if it is one of this person's
+     * menu items: an app screen or a website page. Only the menu decides what opens: any other address is ignored.
      */
-    fun webItemFor(url: String?, school: String, items: List<NavItem>): NavItem? {
+    fun itemFor(url: String?, school: String, items: List<NavItem>): NavItem? {
         val page = url?.substringAfter("/app/$school/", "")?.substringBefore('?')?.trim('/').orEmpty()
-        return if (page.isEmpty()) null else items.firstOrNull { it.web && it.webPath == page }
+        return if (page.isEmpty()) null else items.firstOrNull { it.webPath == page }
     }
 
     private val SHORT = mapOf("messages" to "Chats", "classes" to "Classes", "collect" to "Collect")
@@ -230,7 +230,7 @@ object RoleNav {
     val appScreens: Map<Layout, Set<String>> = mapOf(
         Layout.Parent to setOf("home", "diary", "homework", "attendance", "results", "fees", "timetable", "notices", "messages", "calendar", "library", "notifications", "profile"),
         Layout.Student to setOf("home", "diary", "homework", "timetable", "attendance", "results", "notices", "calendar", "library", "notifications", "profile"),
-        Layout.Teacher to setOf("home", "classes", "attendance", "diary", "homework", "students", "notices", "marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports", "messages", "notifications", "profile"),
-        Layout.Admin to setOf("home", "students", "admit", "collect", "receipts", "expenses", "staff-attendance", "staff", "attendance", "fees", "notices", "marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports", "messages", "notifications", "profile"),
+        Layout.Teacher to setOf("subjects", "invoices", "generate-fees", "send-sms", "password-requests", "home", "classes", "attendance", "diary", "homework", "students", "notices", "marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports", "messages", "notifications", "profile"),
+        Layout.Admin to setOf("subjects", "timetable", "invoices", "generate-fees", "send-sms", "password-requests", "homework", "diary", "home", "students", "admit", "collect", "receipts", "expenses", "staff-attendance", "staff", "attendance", "fees", "notices", "marks", "leave", "calendar", "library", "certificates", "inventory", "academics", "exams", "reports", "messages", "notifications", "profile"),
     )
 }

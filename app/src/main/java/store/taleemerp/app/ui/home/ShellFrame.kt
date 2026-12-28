@@ -1,10 +1,7 @@
 package store.taleemerp.app.ui.home
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +29,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
@@ -92,7 +88,6 @@ fun ShellFrame(
     items: List<NavItem>,
     selected: String,
     onSelect: (String) -> Unit,
-    online: Boolean,
     schoolName: String?,
     schoolLogo: String?,
     badges: Map<String, Int> = emptyMap(),
@@ -153,12 +148,11 @@ fun ShellFrame(
         }
         // Every page has a large title or a dark header and draws behind the phone's status bar itself.
         val screen: @Composable (String) -> Unit = { key -> FirstOpening(key) { content(key, wide) } }
-        val strips = !online || topShown
+        val strips = topShown
 
         val body: @Composable (Modifier) -> Unit = { mod ->
             Column(mod) {
                 Column(if (strips) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)) else Modifier) {
-                    AnimatedVisibility(!online, enter = fadeIn(Motion.quick()), exit = fadeOut(Motion.quick())) { OfflineStrip() }
                     top()
                 }
                 // What stands above the page has left the room for the clock already.
@@ -214,14 +208,6 @@ fun ShellFrame(
                 onSelect(key)
             }
         }
-    }
-}
-
-@Composable
-private fun OfflineStrip() = Surface(color = MaterialTheme.colorScheme.surfaceVariant) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(TkIcons.CloudOff, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text("Offline — showing saved information", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

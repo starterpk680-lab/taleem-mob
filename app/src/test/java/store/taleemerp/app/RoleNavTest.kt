@@ -158,28 +158,28 @@ class RoleNavTest {
         }
     }
 
-    /** Password requests, parent & student logins and the question bank: website pages, each for who may use them. */
+    /** The newer office pages: each for who may use it, in the app or on the website. */
     @Test
-    fun the_newer_website_pages_follow_the_role() {
-        val pages = listOf("web:students/logins", "web:question-bank", "web:users/password-requests")
-        fun has(owner: Boolean, perms: List<String>, modules: List<String> = allModules) = RoleNav.items("staff", owner, perms, modules).filter { it.web }.map { it.key }.filter { it in pages }
+    fun the_office_pages_follow_the_role() {
+        val pages = listOf("subjects", "timetable", "web:students/logins", "invoices", "generate-fees", "web:question-bank", "send-sms", "diary", "homework", "password-requests")
+        fun has(owner: Boolean, perms: List<String>, modules: List<String> = allModules) = RoleNav.items("staff", owner, perms, modules).map { it.key }.filter { it in pages }
         assertEquals("owner", pages, has(true, emptyList()))
-        assertEquals("principal", pages, has(false, listOf("students.create", "users.view", "users.create", "users.reset_password", "question_bank.view")))
-        assertEquals("teacher", listOf("web:question-bank"), has(false, listOf("attendance.mark", "marks.enter", "question_bank.view")))
-        assertEquals("a teacher without the question bank", emptyList<String>(), has(false, listOf("attendance.mark", "marks.enter")))
-        assertEquals("not in the plan", listOf("web:users/password-requests"), has(true, emptyList(), listOf("fees")))
+        assertEquals("accountant", listOf("invoices", "generate-fees"), has(false, listOf("fees.view", "fees.generate", "fees.collect")))
+        assertEquals("principal", listOf("web:students/logins", "web:question-bank", "send-sms", "password-requests"), has(false, listOf("students.create", "users.view", "users.create", "users.reset_password", "question_bank.view", "messages.bulk")))
+        assertEquals("teacher", setOf("web:question-bank", "homework", "diary"), has(false, listOf("attendance.mark", "marks.enter", "question_bank.view", "homework.create", "diary.create", "timetable.view")).toSet())
+        assertEquals("not in the plan", listOf("subjects", "timetable", "diary", "password-requests"), has(true, emptyList(), emptyList()))
     }
 
-    /** Only the person's own menu decides which website page a notification may open. */
+    /** Only the person's own menu decides what a notification may open. */
     @Test
-    fun a_notification_opens_the_website_page_it_is_about() {
+    fun a_notification_opens_what_it_is_about() {
         val owner = RoleNav.items("staff", true, emptyList(), allModules)
-        fun page(url: String?, items: List<store.taleemerp.app.navigation.NavItem> = owner) = RoleNav.webItemFor(url, "al-noor", items)?.label
-        assertEquals("Password requests", page("/app/al-noor/users/password-requests"))
-        assertEquals("Password requests", page("https://taleemerp.net/app/al-noor/users/password-requests?from=push"))
+        fun page(url: String?, items: List<store.taleemerp.app.navigation.NavItem> = owner) = RoleNav.itemFor(url, "al-noor", items)?.key
+        assertEquals("password-requests", page("/app/al-noor/users/password-requests"))
+        assertEquals("password-requests", page("https://taleemerp.net/app/al-noor/users/password-requests?from=push"))
+        assertEquals("web:billing", page("/app/al-noor/billing"))
         assertEquals("another school", null, page("/app/iqra/users/password-requests"))
         assertEquals("not a menu item", null, page("/app/al-noor/users/5/edit"))
-        assertEquals("has its own app screen", null, page("/app/al-noor/students"))
         assertEquals("another website", null, page("https://example.com/users/password-requests"))
         assertEquals(listOf<String?>(null, null, null), listOf(page(null), page(""), page("/app/al-noor/")))
         assertEquals("a teacher does not have it", null, page("/app/al-noor/users/password-requests", RoleNav.items("staff", false, listOf("attendance.mark"), allModules)))

@@ -78,7 +78,7 @@ class BarAndWebPageTest {
         compose.setContent {
             CompositionLocalProvider(LocalBlur provides true) {
                 TaleemTheme(ThemeMode.Light) {
-                    ShellFrame(items, selected, { selected = it }, online = true, schoolName = "Al-Noor", schoolLogo = null, actions = RoleNav.quickActions("staff", true, emptyList(), items)) { _, _ ->
+                    ShellFrame(items, selected, { selected = it }, schoolName = "Al-Noor", schoolLogo = null, actions = RoleNav.quickActions("staff", true, emptyList(), items)) { _, _ ->
                         // Stripes: a wrong place shows at once.
                         Column(Modifier.fillMaxSize()) { repeat(15) { i -> Box(Modifier.weight(1f).fillMaxWidth().background(listOf(Color.Red, Color.Blue, Color.Yellow)[i % 3])) } }
                     }

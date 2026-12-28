@@ -38,7 +38,6 @@ import store.taleemerp.core.designsystem.EmptyState
 import store.taleemerp.core.designsystem.LargeTitlePage
 import store.taleemerp.core.designsystem.PrimaryButton
 import store.taleemerp.core.designsystem.TkIcons
-import store.taleemerp.core.update.showsCard
 
 fun iconFor(key: String): ImageVector = when (key) {
     // Website pages ("web:<path>") get the icon of their area.
@@ -48,8 +47,11 @@ fun iconFor(key: String): ImageVector = when (key) {
     "receipts" -> TkIcons.Document
     "expenses" -> TkIcons.Cash
     "web:students/create", "web:students/promotion", "web:students/import" -> TkIcons.Students
-    "web:students/logins", "web:users/password-requests" -> TkIcons.Key
-    "web:academics/sessions", "web:academics/subjects", "web:academics/class-subjects" -> TkIcons.Book
+    "web:students/logins", "password-requests" -> TkIcons.Key
+    "invoices" -> TkIcons.Document
+    "generate-fees" -> TkIcons.Cash
+    "send-sms" -> TkIcons.Letters
+    "subjects", "web:academics/sessions", "web:academics/subjects", "web:academics/class-subjects" -> TkIcons.Book
     "web:academics/periods", "web:academics/timetable" -> TkIcons.Calendar
     "web:attendance/periods", "web:attendance/staff", "web:attendance/reports" -> TkIcons.Attendance
     "web:question-papers" -> TkIcons.Document
@@ -120,6 +122,7 @@ fun HomeShell(
     outboxSent: kotlinx.coroutines.flow.SharedFlow<Int>? = null,
     chatVm: store.taleemerp.app.ui.chat.ChatViewModel? = null,
     schoolVm: store.taleemerp.app.ui.school.SchoolViewModel? = null,
+    officeVm: store.taleemerp.app.ui.office.OfficeViewModel? = null,
 ) {
     val me by vm.me.collectAsStateWithLifecycle()
     val homeUi by vm.ui.collectAsStateWithLifecycle()
@@ -185,12 +188,13 @@ fun HomeShell(
         }
         openRequests?.value = null
         if (r.type == "outbox") { outboxOpen = true; return@LaunchedEffect }
+        if (r.type == "update") return@LaunchedEffect // the floating card is there by itself
         if (r.type == "chat") chatThread = r.thread
         r.child?.let { parentVm.selectChild(it) }
-        // No app screen for it, but it is about a website page this person has: that page.
-        val page = if (r.screen == "notifications") RoleNav.webItemFor(r.url, m.school.slug, items) else null
-        selected = r.screen.takeIf { k -> items.any { it.key == k } } ?: "notifications".takeIf { k -> items.any { it.key == k } } ?: "home"
-        page?.let(openPage)
+        // Of no kind the app knows, but about something in this person's menu: that screen or website page.
+        val about = if (r.screen == "notifications") RoleNav.itemFor(r.url, m.school.slug, items) else null
+        selected = about?.takeIf { !it.web }?.key ?: r.screen.takeIf { k -> items.any { it.key == k } } ?: "notifications".takeIf { k -> items.any { it.key == k } } ?: "home"
+        about?.takeIf { it.web }?.let(openPage)
         notifVm?.load()
     }
 
@@ -219,27 +223,18 @@ fun HomeShell(
     }
 
     androidx.compose.runtime.CompositionLocalProvider(LocalOpenedScreens provides rememberOpenedScreens()) {
+    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
     // A website page slides over the whole app; the app under it stays as it is.
     OpenOver(webPage, onBack = { webPage = null }, Modifier.fillMaxSize(), keepUnder = true, under = {
     ShellFrame(
-        items, selected, choose, online, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread, "messages" to chatUnreadLive),
+        items, selected, choose, me?.school?.name, me?.school?.logoUrl, badges = mapOf("notifications" to unread, "messages" to chatUnreadLive),
         userName = me?.user?.name,
         userRole = me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) },
         actions = actions,
-        topShown = waiting.isNotEmpty() || upd.showsCard || smoothness == SmoothnessMeter.State.On,
+        topShown = waiting.isNotEmpty() || smoothness == SmoothnessMeter.State.On,
         top = {
             SmoothnessStrip(smoothness) { app?.smoothness?.finish() }
             store.taleemerp.app.outbox.OutboxStrip(waiting, online) { outboxOpen = true }
-            if (updater != null) {
-                store.taleemerp.core.update.UpdateCard(
-                    upd,
-                    onDownload = { r -> scope.launch { updater.download(r) } },
-                    onInstall = { (upd as? store.taleemerp.core.update.UpdateState.Ready)?.let { runCatching { context.startActivity(updater.installIntent(it.file)) } } },
-                    onAllow = { runCatching { context.startActivity(updater.permissionIntent()) } },
-                    onDismiss = updater::dismiss,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                )
-            }
         },
     ) { key, wide ->
       androidx.compose.runtime.CompositionLocalProvider(LocalUnreadNotifications provides unread, LocalUserRole provides me?.let { roleLabel(it.user.userType, it.user.isOwner, it.permissions) }, LocalUserName provides me?.user?.name, LocalOpenable provides openable, LocalSchoolNote provides schoolNote(me, homeUi.blocked)) {
@@ -255,6 +250,10 @@ fun HomeShell(
             ScreenHost.Parent -> store.taleemerp.app.ui.parent.ParentTab(parentVm, key, choose)
             ScreenHost.Admin -> adminTab()
             ScreenHost.Teacher -> teacherVm?.let { store.taleemerp.app.ui.teacher.TeacherTab(it, key, me?.user?.name, choose) }
+            ScreenHost.Office -> officeVm?.let { o ->
+                val collect: ((Long) -> Unit)? = if (adminVm != null && items.any { i -> i.key == "collect" }) ({ id -> adminVm.money.openCollect(id); choose("collect") }) else null
+                store.taleemerp.app.ui.office.OfficeTab(o, key, onWebsite = { path, title -> openPage(NavItem("web:$path", title, 1, path, web = true)) }, onCollect = collect)
+            }
             ScreenHost.Profile -> ProfileScreen(vm, onAddSchool, onChangePassword, onSwitched, onSignedOut)
             ScreenHost.Website -> OnWebsite(item) { openPage(item) }
         }
@@ -267,17 +266,27 @@ fun HomeShell(
             onSignInAgain = { openPage(item) },
         )
     }
+    if (app != null && updater != null) store.taleemerp.app.update.UpdatePopup(
+        upd,
+        onDownload = app::downloadUpdate,
+        onInstall = { (upd as? store.taleemerp.core.update.UpdateState.Ready)?.let { runCatching { context.startActivity(updater.installIntent(it.file)) } } },
+        onAllow = { runCatching { context.startActivity(updater.permissionIntent()) } },
+    )
+    }
     }
 }
 
 /** Which part of the app draws a menu item's screen. */
-enum class ScreenHost { School, TeacherClasses, Chat, Notifications, Parent, Admin, Teacher, Profile, Website }
+enum class ScreenHost { Office, School, TeacherClasses, Chat, Notifications, Parent, Admin, Teacher, Profile, Website }
 
 /** The one place that decides where each menu item goes (checked by RoleNavTest for every role). */
 fun hostFor(key: String, layout: store.taleemerp.app.navigation.Layout): ScreenHost {
     val family = layout == store.taleemerp.app.navigation.Layout.Parent || layout == store.taleemerp.app.navigation.Layout.Student
     return when {
         key in store.taleemerp.app.ui.school.SCHOOL_KEYS -> ScreenHost.School
+        !family && key in store.taleemerp.app.ui.office.OFFICE_KEYS -> ScreenHost.Office
+        // The owner sees the homework and the diary of all classes, on the screens teachers use.
+        layout == store.taleemerp.app.navigation.Layout.Admin && key in setOf("homework", "diary") -> ScreenHost.Teacher
         key == "classes" -> ScreenHost.TeacherClasses
         key == "messages" -> ScreenHost.Chat
         key == "notifications" -> ScreenHost.Notifications

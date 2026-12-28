@@ -183,7 +183,7 @@ class MotionTest {
     private var selected by mutableStateOf("home")
 
     private fun shell() = show {
-        ShellFrame(items, selected, { selected = it }, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan") { key, _ -> Text("Page $key") }
+        ShellFrame(items, selected, { selected = it }, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan") { key, _ -> Text("Page $key") }
     }
 
     /** Back while a sheet is open goes to the sheet's own window. */
@@ -230,7 +230,7 @@ class MotionTest {
     @Test
     fun the_plus_opens_things_to_do_and_all_tools() {
         show {
-            ShellFrame(items.map { it.copy(group = "School") }, selected, { selected = it }, online = true, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", actions = listOf(QuickAction("receipts", "See receipts"))) { key, _ -> PageBar("Page $key") }
+            ShellFrame(items.map { it.copy(group = "School") }, selected, { selected = it }, schoolName = "Al-Noor Public School", schoolLogo = null, userName = "Ayesha Khan", actions = listOf(QuickAction("receipts", "See receipts"))) { key, _ -> PageBar("Page $key") }
         }
         assertEquals(0, shown("More"))
         assertEquals("a tab has no way back", 0, compose.onAllNodesWithContentDescription("Back").fetchSemanticsNodes().size)

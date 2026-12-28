@@ -84,7 +84,7 @@ fun menuGroups(items: List<NavItem>, query: String = ""): List<Pair<String, List
 
 /** The filled part of a tool's icon, so neighbours can be told apart at a glance. */
 private fun accentFor(key: String): Accent = when (key) {
-    "attendance", "expenses", "receipts", "exams", "marks", "timetable", "classes", "calendar", "staff", "staff-attendance", "notices" -> Accent.Gold
+    "attendance", "expenses", "receipts", "exams", "marks", "timetable", "classes", "calendar", "staff", "staff-attendance", "notices", "invoices", "password-requests" -> Accent.Gold
     "homework", "diary", "library", "notifications" -> Accent.Red
     else -> when {
         key.startsWith("web:academics/periods") || key.startsWith("web:academics/timetable") || key.startsWith("web:accounts") || key.startsWith("web:question") || key.startsWith("web:attendance") -> Accent.Gold
