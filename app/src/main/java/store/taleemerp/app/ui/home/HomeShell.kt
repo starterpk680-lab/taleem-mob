@@ -48,10 +48,12 @@ fun iconFor(key: String): ImageVector = when (key) {
     "receipts" -> TkIcons.Document
     "expenses" -> TkIcons.Cash
     "web:students/create", "web:students/promotion", "web:students/import" -> TkIcons.Students
+    "web:students/logins", "web:users/password-requests" -> TkIcons.Key
     "web:academics/sessions", "web:academics/subjects", "web:academics/class-subjects" -> TkIcons.Book
     "web:academics/periods", "web:academics/timetable" -> TkIcons.Calendar
     "web:attendance/periods", "web:attendance/staff", "web:attendance/reports" -> TkIcons.Attendance
     "web:question-papers" -> TkIcons.Document
+    "web:question-bank" -> TkIcons.Library
     "web:diary" -> TkIcons.Diary
     "web:homework" -> TkIcons.Book
     "web:users", "web:roles", "web:staff" -> TkIcons.People
@@ -185,7 +187,10 @@ fun HomeShell(
         if (r.type == "outbox") { outboxOpen = true; return@LaunchedEffect }
         if (r.type == "chat") chatThread = r.thread
         r.child?.let { parentVm.selectChild(it) }
+        // No app screen for it, but it is about a website page this person has: that page.
+        val page = if (r.screen == "notifications") RoleNav.webItemFor(r.url, m.school.slug, items) else null
         selected = r.screen.takeIf { k -> items.any { it.key == k } } ?: "notifications".takeIf { k -> items.any { it.key == k } } ?: "home"
+        page?.let(openPage)
         notifVm?.load()
     }
 
@@ -241,12 +246,12 @@ fun HomeShell(
         val item = items.firstOrNull { it.key == key } ?: items.first()
         val family = me?.user?.userType == "parent" || me?.user?.userType == "student"
         val layout = me?.let { RoleNav.layout(it.user.userType, it.user.isOwner, it.permissions) } ?: store.taleemerp.app.navigation.Layout.Parent
-        val adminTab = @Composable { adminVm?.let { store.taleemerp.app.ui.admin.AdminTab(it, teacherVm, key, me?.user?.name, me?.school?.name, choose, canAdmit = items.any { i -> i.key == "admit" }, has = { k -> items.any { i -> i.key == k } }) } }
+        val adminTab = @Composable { adminVm?.let { store.taleemerp.app.ui.admin.AdminTab(it, teacherVm, key, me?.user?.name, me?.school?.name, choose, canAdmit = items.any { i -> i.key == "admit" }, has = { k -> items.any { i -> i.key == k } }, canReadmit = me?.let { it.user.isOwner || "students.create" in it.permissions || "students.withdraw" in it.permissions } == true) } }
         when (hostFor(key, layout)) {
             ScreenHost.School -> schoolVm?.let { store.taleemerp.app.ui.school.SchoolTab(it, key, family, parentVm) }
             ScreenHost.TeacherClasses -> if (schoolVm != null && teacherVm != null) store.taleemerp.app.ui.school.TeacherClassesTab(teacherVm, schoolVm) else Unit
             ScreenHost.Chat -> chatVm?.let { store.taleemerp.app.ui.chat.ChatTab(it, me?.user?.userType ?: "parent", chatThread) { chatThread = null } }
-            ScreenHost.Notifications -> notifVm?.let { NotificationsScreen(it, me?.push) { n -> openRequests?.value = OpenRequest(me?.school?.slug, n.type, n.child) } }
+            ScreenHost.Notifications -> notifVm?.let { NotificationsScreen(it, me?.push) { n -> openRequests?.value = OpenRequest(me?.school?.slug, n.type, n.child, url = n.url) } }
             ScreenHost.Parent -> store.taleemerp.app.ui.parent.ParentTab(parentVm, key, choose)
             ScreenHost.Admin -> adminTab()
             ScreenHost.Teacher -> teacherVm?.let { store.taleemerp.app.ui.teacher.TeacherTab(it, key, me?.user?.name, choose) }

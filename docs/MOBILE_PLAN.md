@@ -62,6 +62,15 @@ A professional app that looks like the website (navy sidebar, TaleemERP green, s
 - If the website session ends, the app gets a fresh one-time link once.
 - Downloads (receipts, exports) are saved to the phone's Downloads folder.
 
+- **A notification about a website page opens that page** ("needs a new password" → Password requests). Only a page in the person's own menu can open (`RoleNav.webItemFor`); any other address is ignored and the notifications list is shown.
+
+## A student comes back (Re-admit)
+
+- `ui/admin/Readmit.kt`: the card on the student's page, the questions, and `ReadmitController`. The rules (same or new admission number, roll number, old fee) are the website's: `GET`/`POST /api/v1/admin/students/{id}/readmit`.
+- The school is asked only when the student has no roll number (left, passed out, or in no class) and the person has `students.create` or `students.withdraw`.
+- New admission of someone who left: the alert offers **Open and re-admit** (`errors.left_student`), and "Another child: admit as new" when only the name and father are the same.
+- It needs internet: it is not kept in the outbox, because the roll number and the plan's limit are decided by the school at that moment.
+
 ## Signed-in website pages
 
 1. The app calls `POST /api/v1/web-link {to: "fees/generate"}`.

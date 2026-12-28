@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,7 +26,8 @@ import store.taleemerp.core.designsystem.Told
 val ADMIN_KEYS = setOf("home", "students", "admit", "staff", "attendance", "fees", "collect", "receipts", "expenses", "staff-attendance", "notices")
 
 @Composable
-fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name: String?, schoolName: String?, onOpenTab: (String) -> Unit, canAdmit: Boolean = false, has: (String) -> Boolean = { false }) {
+fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name: String?, schoolName: String?, onOpenTab: (String) -> Unit, canAdmit: Boolean = false, has: (String) -> Boolean = { false }, canReadmit: Boolean = false) {
+    SideEffect { vm.readmit.allowed = canReadmit }
     val context = androidx.compose.ui.platform.LocalContext.current
     val told by vm.money.told.collectAsStateWithLifecycle()
     val messages = LocalMessages.current
@@ -61,7 +63,14 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
                     res, q, cls, classes, total, paging.more, { vm.search(q = it, debounce = true) }, { vm.search(classId = it) }, { vm.search() }, vm::moreStudents, vm::openStudent,
                     onAdmit = if (canAdmit) ({ onOpenTab("admit") }) else null, paging = paging, onCollect = collect,
                 )
-            }) { (id, student) -> StudentScreen(student, schoolName, { vm.openStudent(id) }, collect?.let { c -> { c(id) } }) }
+            }) { (id, student) ->
+                val back by vm.readmit.state.collectAsStateWithLifecycle()
+                val here = back.takeIf { it.student == id }
+                val card = here?.takeIf { it.info != null || it.loadError != null }
+                OpenOver(here?.takeIf { it.open }, onBack = vm.readmit::close, Modifier.fillMaxSize(), name = "readmit", under = {
+                    StudentScreen(student, schoolName, { vm.openStudent(id) }, onCollect = collect?.let { c -> { c(id) } }, wayBack = if (card == null) null else ({ ReadmitCard(card, vm.readmit::open) { vm.readmit.load(id) } }))
+                }) { ReadmitForm(it, student.data?.name ?: "Student", student.data?.admissionNo, vm.readmit) }
+            }
         }
         "staff-attendance" -> {
             val s by vm.staffDay.collectAsStateWithLifecycle()
@@ -96,6 +105,7 @@ fun AdminTab(vm: AdminViewModel, teacherVm: TeacherViewModel?, key: String, name
                 onRetry = vm::openAdmission,
                 onOpenProfile = { id -> onOpenTab("students"); vm.openStudent(id) },
                 onAnother = vm::admitAnother,
+                onReadmit = { id -> onOpenTab("students"); vm.openAndReadmit(id) },
             )
         }
         "staff" -> {

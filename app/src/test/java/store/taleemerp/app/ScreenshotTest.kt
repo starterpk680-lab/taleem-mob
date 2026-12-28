@@ -1,6 +1,7 @@
 package store.taleemerp.app
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -858,6 +859,44 @@ class ScreenshotTest {
             ),
             {}, {}, {}, { null }, {}, {}, {}, {}, {}, {}, {},
         )
+    }
+
+    private val wentAway = store.taleemerp.core.network.StudentProfile(7, "Hamza Tariq", "ANS-00142", "Tariq Mehmood", className = "Left the school", guardians = listOf(store.taleemerp.core.network.GuardianContact("Tariq Mehmood", "father", "0301-2223334", primary = true)))
+    private val backSoon = store.taleemerp.app.ui.admin.ReadmitState(
+        7, store.taleemerp.app.ui.admin.ReadmitInfo(leftOn = "2026-12-10", days = 18, last = store.taleemerp.app.ui.admin.LastPlace("Class 1 B", 2, 4, 18, true), owes = true, balance = 5000.0),
+        listOf(store.taleemerp.core.network.ClassOption(2, "Class 1", listOf(store.taleemerp.core.network.IdName(3, "A"), store.taleemerp.core.network.IdName(4, "B")))),
+        draft = store.taleemerp.app.ui.admin.ReadmitDraft("same", 2, 4, date = "2026-12-28"),
+    )
+
+    @Composable
+    private fun LeftPicture() = adminFrame("students") { Pushed { store.taleemerp.app.ui.admin.StudentScreen(Resource(wentAway), "Al-Noor Public School", {}, onCollect = {}, wayBack = { store.taleemerp.app.ui.admin.ReadmitCard(backSoon, {}, {}) }) } }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun student_who_left() = shot("89_student_left") { LeftPicture() }
+
+    @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
+    fun student_who_left_dark() = shot("89b_student_left_dark", dark = true) { LeftPicture() }
+
+    @Test @Config(qualifiers = "w360dp-h1100dp-xhdpi")
+    fun readmit_form() = shot("90_readmit") { Pushed { store.taleemerp.app.ui.admin.ReadmitForm(backSoon, "Hamza Tariq", "ANS-00142", {}, {}, {}) } }
+
+    @Test @Config(qualifiers = "w320dp-h1900dp-xhdpi")
+    fun readmit_form_large_text() = shot("90b_readmit_text_200", fontScale = 2f) {
+        Pushed {
+            store.taleemerp.app.ui.admin.ReadmitForm(
+                backSoon.copy(draft = backSoon.draft.copy(number = "new", roll = "18"), errors = mapOf("roll_no" to "Roll number 18 is already used in this section.", "reason" to "Write the reason.")),
+                "Hamza Tariq", "ANS-00142", {}, {}, {},
+            )
+        }
+    }
+
+    @Test @Config(qualifiers = "w360dp-h520dp-xhdpi")
+    fun admission_of_someone_who_left() = shot("91_admission_was_here") {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+            store.taleemerp.core.designsystem.ConfirmContent(
+                "This student was here before", "Hamza Tariq (admission no. ANS-00142) was already a student here and left the school on 10 Dec 2026. Old unpaid fee: Rs 5,000.", "Open and re-admit", {}, {}, danger = false, cancel = "Go back",
+            ) { store.taleemerp.core.designsystem.SoftButton(onClick = {}, modifier = Modifier.fillMaxWidth()) { androidx.compose.material3.Text("Another child: admit as new") } }
+        }
     }
 
     @Test @Config(qualifiers = "w360dp-h800dp-xhdpi")
